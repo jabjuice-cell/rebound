@@ -1,0 +1,110 @@
+# Handover: Rebound
+
+For the next Claude picking up this project. Read this first, then `CLAUDE.md` (project rules) and `C:\GameDesign\CLAUDE.md` (workspace rules). Last updated 2026-11-22.
+
+## What this is
+**Rebound** (working title) is a precision-hard 3D platformer in **Godot 4.7.2** (Forward+, Jolt physics, 120 Hz physics tick), PC + gamepad first.
+
+- **Setting:** a game designer's workbench. Every level is a prototype board game.
+- **Hero:** a **Pawn** who gets "promoted" into board-game pieces.
+- **Always-available move:** curl into a **Marble** that rebounds off everything.
+- **Levels:** meant to be **fully procedural**, generated from rule files and proven fair by an **automated playtester** bot before anyone plays them.
+
+- Repo: `C:\GameDesign\rebound`, private GitHub repo `jabjuice-cell/rebound`, branch `main`. Your account needs access to it to pull.
+- Engine binaries: `C:\GameDesign\Godot_v4.7.2-stable_win64.exe` and `..._console.exe`
+- Engine source for API checks: `C:\GameDesign\godot-master` (4.8-dev, read-only reference)
+
+## Where things stand
+- **Design:** a broad first pass covering vision, moveset, pieces, world web, generator rules, playtester, marble-run track, bullet hell, game feel and setting. Everything is in `design/` (start at `design/00-vision.md`).
+- **Playable:** one hand-built test level, **TL-00 Move Lab** (the main scene). It has 10 sections plus a practice arena (walk *backwards* off the start pad).
+- **Not built yet:** the level generator, the playtester, the world web / pinboard hub, enemies, menus, assist options, ledge assist, real art.
+- **Not verified:** nobody has hand-played every gap in TL-00. The scripted autotests pass, but gap sizes may need tuning by feel.
+
+## Decided (don't re-ask these)
+| Topic | Decision |
+|---|---|
+| Camera | Mixed per section: fixed/rail on precision parts, free orbit elsewhere (`CameraRig` + camera zones) |
+| Difficulty | Precision-hard, short sections (10–30 s), instant warp to the section start on death, no lives |
+| Structure | A world web shown as a pinboard: pick any first board; boards between two pieces need both. **Provisional**, because the piece ring isn't chosen yet |
+| Art | Glossy toy-like: fresh paint, varnish, acrylic, glitter, bloom, lots of particles |
+| Setting | The Designer's Workshop (`design/06-setting.md`) |
+| Hero | A Pawn who promotes into pieces |
+| Decided pieces | **King** (blink) and **Checker** (stack & drop). Everything else is a *candidate* (`design/02-pieces.md`) |
+| Marble | Hold RT to curl. **Tap A at impact** (0.15 s before or after) for a Perfect; untapped walls bounce, untapped floors just land. **Air Charge on LB.** **Arcade steering** |
+| Buttons | Each decided piece has its own button: **B = King's Step**, **X = Checker**. No piece swapping |
+| King | Blinks 2 m in 8 directions, keeps velocity, passes through thin bars, brief invulnerability, and **"can't move into check"** (a blink into a hazard or bullet is refused) |
+| Checker | Picked up by landing on or rolling over it (max 8). X drops one: mid-air under your feet (a foothold), on the ground in front of you. Two stacked = "kinged" spring jump. Resets on death |
+| Wall rebound | A sharp **crack** sound. Each perfect in a row plays the next note of a major scale (`design/10-game-feel.md`) |
+| Bullet hell | Rook turrets fire deterministic patterns; you blink *through* bullet walls (`design/11-bullet-hell.md`) |
+| Assist mode | Yes, as separate toggles. Designed, not built |
+| Ghost | The playtester's solution route can be watched after 20 deaths in a section (designed) |
+
+## Controls (gamepad / keyboard)
+| Input | Pawn | Marble |
+|---|---|---|
+| L-stick / WASD | Move | Steer (pull back = brake) |
+| R-stick / Arrows | Camera | Camera |
+| A / Space | Jump (hold = higher) | Ground: hold = charge, release = launch. Any impact: tap = PERFECT |
+| RT / Shift (hold) | Curl into the Marble | Release in the air = pop |
+| LT / Ctrl | — | Slam |
+| LB / C (hold) | — | Air Charge (in the air): hang, aim, release |
+| B / Q | King's Step | King's Step |
+| X / E | Drop a checker | Drop a checker |
+| Back / Backspace | Restart section | |
+| Esc | Quit | |
+
+## Code map
+```
+project.godot                    autoloads: Rules, InputSetup; main scene: TL-00
+data/rules/physics.json          SINGLE source of truth for movement numbers (never hard-code them)
+data/rules/*.json                generator rule families + playtester.json + track_pieces.json
+data/pieces/pieces.json          pieces: status (decided/candidate), params, reach envelopes
+data/web/web.json                world web (PROVISIONAL until the ring is chosen)
+scripts/core/rules.gd            loads the JSON, derives gravity / jump velocity
+scripts/core/input_setup.gd      registers input actions in code
+scripts/player/input_frame.gd    one tick of input
+scripts/player/*_input_source.gd Human (pad/keys) and Scripted (autotests / future playtester)
+scripts/player/player.gd         Pawn + Marble + King + Checker controller, visuals, sounds
+scripts/camera/camera_rig.gd     orbit camera, camera zones, shake, blink FOV kick
+scripts/ui/hud.gd                section help (top-left), status (top-right), pops, controls card
+scripts/world/level_builder.gd   builds geometry/triggers in code + inner node classes
+scripts/world/bullet_emitter.gd  rook turrets: fixed-tick bullets, MultiMesh, direct hit-tests
+scripts/world/move_lab.gd        TL-00 layout, sections, arena, banking, autotests
+audio/sfx/crack.wav, chime.wav   copied from C:\GameDesign\sound-library
+```
+**Collision layers:** 1 = world, 2 = player, 4 = thin (the King blinks through), 8 = hazards.
+**Groups:** `level`, `player`, `resettable` (has `reset()`, called on death), `emitter`, `placed_checker`, `kinged`, `felt`, `jelly`, `glass`.
+
+**Architecture rule:** the controller only reads `InputFrame`s from an `InputSource`, at a fixed tick, with no randomness in gameplay. That determinism is what lets the playtester drive the real controller. Keep it that way.
+
+## How to run and test
+```powershell
+& "C:\GameDesign\Godot_v4.7.2-stable_win64.exe" --path "C:\GameDesign\rebound"
+```
+Headless checks (each must end with `AUTOTEST DONE` and print no `SCRIPT ERROR`):
+```powershell
+& "C:\GameDesign\Godot_v4.7.2-stable_win64_console.exe" --headless --path "C:\GameDesign\rebound" -- --autotest
+```
+The other runs are `--autotest-pieces`, `--autotest-bullets` and `--autotest-arena`. What each checks is listed in `design/05-test-level.md`.
+
+**Gotcha:** after adding a new `class_name` script, run `--headless --path . --import` once first. Otherwise other scripts fail with "Could not resolve external class member".
+
+## Working with the user
+- They are designing the game and like to be **asked questions with clear options and a recommendation**. They often answer with their own twist, so read their answers closely.
+- Keep explanations plain. **They don't follow git.** Per the workspace rules, when work is ready to try: commit to `main`, push, and tell them in one sentence that the latest version is on `main`.
+- Board-game pieces and boards must be **generic classic games**. Never copy a branded game's name, art or rules.
+- Before relying on a Godot API, check it against `C:\GameDesign\godot-master/doc/classes/<Class>.xml` (the engine source is newer than the 4.7 target, so watch for version skew).
+
+## Open questions (full list in `design/open-questions.md`)
+1. Which pieces complete the ring, and is it 6 or 8? Recommended: King, Checker, Knight, Die, Reversi *or* Coin, Spinning Top. The Bishop is also written up.
+2. When more pieces are decided, which buttons do they get (Y is free), or do boards choose which pieces are active?
+3. Adopt the proposed Pawn moves En Passant (side-hop) and Tap Down (stamp shockwave)?
+4. Is the King's "can't move into check" too forgiving for a precision-hard game?
+5. Is the designer ever seen or heard?
+
+## Suggested next steps
+1. **Hand-tune TL-00** with the user's feedback (gap sizes, steering feel, tap window, bullet rhythm).
+2. **Ledge assist** and **assist options**: both are designed in `design/01-moveset.md` and still missing.
+3. **First playtester slice:** a reachability check and a scripted solve of one TL-00 section using `ScriptedInputSource` (`design/07-playtester.md`).
+4. **First generator slice:** generate one section from the beat library in `design/04-level-generator.md` using `LevelBuilder`, then validate it with the playtester.
+5. Once the ring is chosen, rebuild `data/web/web.json` and `design/03-world-web.md`.
