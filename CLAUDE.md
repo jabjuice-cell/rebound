@@ -19,3 +19,8 @@ Also follow `C:\GameDesign\CLAUDE.md` (engine source reference, git workflow).
 - Generation is deterministic: `hash(world_seed, node_id, generator_version)`. Same inputs → same level.
 - Surface language is global, not per-biome: jelly / felt / glass / hazard / piece surfaces look the same in every biome.
 - Pieces and boards are generic classic games — never copy a branded game's name, art or rules.
+
+## Running
+- Godot: `C:\GameDesign\Godot_v4.7.2-stable_win64.exe` (console build alongside). Main scene: TL-00 Move Lab.
+- Headless smoke tests: `Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --autotest` (and `--autotest-pieces`). They must finish with `AUTOTEST DONE` and no script errors.
+- Levels are built in code with `scripts/world/level_builder.gd`; collision layers: 1 world, 2 player, 4 thin (King blinks through), 8 hazards.

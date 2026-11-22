@@ -1,0 +1,50 @@
+extends Node
+## Autoload "InputSetup": registers the game's input actions in code (gamepad first, keyboard fallback).
+## Layout matches design/01-moveset.md.
+
+
+func _ready() -> void:
+	_axis("move_left", JOY_AXIS_LEFT_X, -1.0, [KEY_A], 0.2)
+	_axis("move_right", JOY_AXIS_LEFT_X, 1.0, [KEY_D], 0.2)
+	_axis("move_forward", JOY_AXIS_LEFT_Y, -1.0, [KEY_W], 0.2)
+	_axis("move_back", JOY_AXIS_LEFT_Y, 1.0, [KEY_S], 0.2)
+	_axis("cam_left", JOY_AXIS_RIGHT_X, -1.0, [KEY_LEFT], 0.2)
+	_axis("cam_right", JOY_AXIS_RIGHT_X, 1.0, [KEY_RIGHT], 0.2)
+	_axis("cam_up", JOY_AXIS_RIGHT_Y, -1.0, [KEY_UP], 0.2)
+	_axis("cam_down", JOY_AXIS_RIGHT_Y, 1.0, [KEY_DOWN], 0.2)
+	_axis("curl", JOY_AXIS_TRIGGER_RIGHT, 1.0, [KEY_SHIFT], 0.4)
+	_axis("slam", JOY_AXIS_TRIGGER_LEFT, 1.0, [KEY_CTRL], 0.4)
+	_button("jump", JOY_BUTTON_A, [KEY_SPACE])
+	_button("ability", JOY_BUTTON_X, [KEY_E])
+	_button("swap_prev", JOY_BUTTON_LEFT_SHOULDER, [KEY_Q])
+	_button("swap_next", JOY_BUTTON_RIGHT_SHOULDER, [KEY_R])
+	_button("restart", JOY_BUTTON_BACK, [KEY_BACKSPACE])
+
+
+func _ensure(action: String, deadzone: float) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action, deadzone)
+
+
+func _keys(action: String, keys: Array) -> void:
+	for k in keys:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = k
+		InputMap.action_add_event(action, ev)
+
+
+func _axis(action: String, axis: JoyAxis, dir: float, keys: Array, deadzone: float) -> void:
+	_ensure(action, deadzone)
+	var ev := InputEventJoypadMotion.new()
+	ev.axis = axis
+	ev.axis_value = dir
+	InputMap.action_add_event(action, ev)
+	_keys(action, keys)
+
+
+func _button(action: String, button: JoyButton, keys: Array) -> void:
+	_ensure(action, 0.5)
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = button
+	InputMap.action_add_event(action, ev)
+	_keys(action, keys)

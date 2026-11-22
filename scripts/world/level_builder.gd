@@ -1,0 +1,475 @@
+class_name LevelBuilder
+extends RefCounted
+## Builds greybox geometry, triggers and pickups in code, so test levels (and later the generator)
+## can describe a level as data instead of hand-edited scenes.
+## Collision layers: value 1 = world (solid), 2 = player, 4 = thin (King blinks through), 8 = hazards.
+
+const LAYER_WORLD := 1
+const LAYER_PLAYER := 2
+const LAYER_THIN := 4
+const LAYER_HAZARD := 8
+
+const RED_WOOD := Color(0.85, 0.2, 0.15)
+const JELLY := Color(1.0, 0.42, 0.75)
+const FELT := Color(0.52, 0.52, 0.56)
+const HAZARD := Color(0.95, 0.08, 0.12)
+const THIN := Color(1.0, 0.86, 0.1)
+const GOLD := Color(1.0, 0.8, 0.2)
+
+var root: Node3D
+var _mats: Dictionary = {}
+
+
+func _init(p_root: Node3D) -> void:
+	root = p_root
+
+
+# ---------------------------------------------------------------- environment
+
+func environment() -> void:
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.98, 0.84, 0.62)
+	sm.sky_horizon_color = Color(1.0, 0.96, 0.9)
+	sm.ground_horizon_color = Color(0.9, 0.84, 0.76)
+	sm.ground_bottom_color = Color(0.5, 0.38, 0.28)
+	sky.sky_material = sm
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.8
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.glow_enabled = true
+	env.glow_intensity = 0.9
+	env.glow_bloom = 0.12
+	env.ssao_enabled = true
+	we.environment = env
+	root.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
+	sun.light_energy = 1.25
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 90.0
+	root.add_child(sun)
+
+
+# ---------------------------------------------------------------- materials
+
+func mat(color: Color, kind: String = "plastic") -> StandardMaterial3D:
+	var key := "%s_%s" % [color.to_html(), kind]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	match kind:
+		"felt":
+			m.roughness = 1.0
+		"jelly":
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color = Color(color, 0.78)
+			m.roughness = 0.05
+			m.emission_enabled = true
+			m.emission = color * 0.35
+		"glass":
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color = Color(0.75, 0.95, 1.0, 0.32)
+			m.roughness = 0.02
+			m.metallic_specular = 1.0
+		"glow":
+			m.emission_enabled = true
+			m.emission = color
+			m.emission_energy_multiplier = 1.6
+		_:
+			m.roughness = 0.28
+			m.clearcoat_enabled = true
+			m.clearcoat = 0.7
+			m.clearcoat_roughness = 0.15
+	_mats[key] = m
+	return m
+
+
+func _kind_for(groups: Array) -> String:
+	if "jelly" in groups:
+		return "jelly"
+	if "felt" in groups:
+		return "felt"
+	if "glass" in groups:
+		return "glass"
+	return "plastic"
+
+
+# ---------------------------------------------------------------- solids
+
+func _fill_box(body: CollisionObject3D, size: Vector3, color: Color, kind: String) -> void:
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	body.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat(color, kind)
+	body.add_child(mi)
+
+
+## A solid box from its centre and size.
+func box(center: Vector3, size: Vector3, color: Color, groups: Array = [], layer: int = LAYER_WORLD, body: StaticBody3D = null) -> StaticBody3D:
+	if body == null:
+		body = StaticBody3D.new()
+	body.collision_layer = layer
+	body.collision_mask = 0
+	_fill_box(body, size, color, _kind_for(groups))
+	for g in groups:
+		body.add_to_group(g)
+	root.add_child(body)
+	body.position = center
+	return body
+
+
+## A solid box from its min/max extents.
+func block(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, color: Color, groups: Array = [], layer: int = LAYER_WORLD) -> StaticBody3D:
+	var lo := Vector3(minf(x0, x1), minf(y0, y1), minf(z0, z1))
+	var hi := Vector3(maxf(x0, x1), maxf(y0, y1), maxf(z0, z1))
+	return box((lo + hi) * 0.5, hi - lo, color, groups, layer)
+
+
+## A platform: top height, running from z_start to z_end (the course runs toward -Z).
+func plat(x: float, top: float, z_start: float, z_end: float, width: float, color: Color, groups: Array = [], thick: float = 1.0) -> StaticBody3D:
+	return block(x - width * 0.5, x + width * 0.5, top - thick, top, z_start, z_end, color, groups)
+
+
+## A slope whose top surface runs along the centre line from a to b.
+func ramp(a: Vector3, b: Vector3, width: float, color: Color, thick: float = 0.6) -> StaticBody3D:
+	var fwd := (b - a).normalized()
+	var right := fwd.cross(Vector3.UP).normalized()
+	var up := right.cross(fwd)
+	var body := StaticBody3D.new()
+	body.collision_layer = LAYER_WORLD
+	body.collision_mask = 0
+	_fill_box(body, Vector3(width, thick, a.distance_to(b)), color, "plastic")
+	root.add_child(body)
+	body.global_transform = Transform3D(Basis(right, up, -fwd), (a + b) * 0.5 - up * thick * 0.5)
+	return body
+
+
+## A row of thin bars (layer "thin"): solid to walk into, but the King can blink through them.
+func bars(x0: float, x1: float, z: float, y0: float, y1: float, spacing: float = 0.34) -> void:
+	var x := x0
+	while x <= x1 + 0.001:
+		block(x - 0.06, x + 0.06, y0, y1, z - 0.06, z + 0.06, THIN, [], LAYER_THIN)
+		x += spacing
+	block(x0 - 0.08, x1 + 0.08, y1, y1 + 0.12, z - 0.08, z + 0.08, THIN, [], LAYER_THIN)
+
+
+func glass(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> StaticBody3D:
+	var lo := Vector3(minf(x0, x1), minf(y0, y1), minf(z0, z1))
+	var hi := Vector3(maxf(x0, x1), maxf(y0, y1), maxf(z0, z1))
+	return box((lo + hi) * 0.5, hi - lo, Color.WHITE, ["glass", "resettable"], LAYER_WORLD, GlassPane.new())
+
+
+func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
+	var body := PlacedChecker.new()
+	body.collision_layer = LAYER_WORLD
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = 0.6
+	sh.height = 0.3
+	cs.shape = sh
+	body.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.6
+	cm.bottom_radius = 0.6
+	cm.height = 0.3
+	mi.mesh = cm
+	mi.material_override = mat(Color(0.92, 0.16, 0.2))
+	body.add_child(mi)
+	if kinged:
+		var rim := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.42
+		tm.outer_radius = 0.55
+		rim.mesh = tm
+		rim.material_override = mat(GOLD, "glow")
+		rim.position.y = 0.16
+		body.add_child(rim)
+		body.add_to_group("kinged")
+	body.add_to_group("placed_checker")
+	body.add_to_group("resettable")
+	root.add_child(body)
+	body.global_position = center
+	return body
+
+
+# ---------------------------------------------------------------- areas
+
+func _area(area: Area3D, center: Vector3, size: Vector3, layer: int = 0) -> Area3D:
+	area.collision_layer = layer
+	area.collision_mask = LAYER_PLAYER
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	area.add_child(cs)
+	root.add_child(area)
+	area.position = center
+	return area
+
+
+## Red striped pins: instant death (warp to section start).
+func hazard(x0: float, x1: float, z0: float, z1: float, floor_y: float) -> void:
+	var lo := Vector3(minf(x0, x1), floor_y, minf(z0, z1))
+	var hi := Vector3(maxf(x0, x1), floor_y + 0.5, maxf(z0, z1))
+	_area(Hazard.new(), (lo + hi) * 0.5, hi - lo, LAYER_HAZARD)
+	var base := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(hi.x - lo.x, 0.08, hi.z - lo.z)
+	base.mesh = bm
+	base.material_override = mat(Color(0.1, 0.05, 0.05))
+	root.add_child(base)
+	base.position = Vector3((lo.x + hi.x) * 0.5, floor_y + 0.04, (lo.z + hi.z) * 0.5)
+	var pin := CylinderMesh.new()
+	pin.top_radius = 0.0
+	pin.bottom_radius = 0.1
+	pin.height = 0.45
+	var x := lo.x + 0.2
+	while x < hi.x:
+		var z := lo.z + 0.2
+		while z < hi.z:
+			var mi := MeshInstance3D.new()
+			mi.mesh = pin
+			mi.material_override = mat(HAZARD, "glow")
+			root.add_child(mi)
+			mi.position = Vector3(x, floor_y + 0.3, z)
+			z += 0.4
+		x += 0.4
+
+
+func checker_pickup(pos: Vector3) -> void:
+	var a := _area(CheckerPickup.new(), pos, Vector3(1.2, 1.2, 1.2)) as CheckerPickup
+	a.add_to_group("resettable")
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.42
+	cm.bottom_radius = 0.42
+	cm.height = 0.16
+	mi.mesh = cm
+	mi.material_override = mat(Color(0.92, 0.16, 0.2), "glow")
+	mi.rotation_degrees.x = 70.0
+	a.add_child(mi)
+	a.visual = mi
+
+
+func token(pos: Vector3, level: Node) -> void:
+	var t := _area(Token.new(), pos, Vector3(1.4, 1.4, 1.4)) as Token
+	t.level = level
+	t.add_to_group("resettable")
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.25
+	tm.outer_radius = 0.45
+	mi.mesh = tm
+	mi.material_override = mat(GOLD, "glow")
+	mi.rotation_degrees.x = 90.0
+	t.add_child(mi)
+	t.visual = mi
+
+
+func pedestal(pos: Vector3, piece_id: String, color: Color) -> void:
+	var base := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.8
+	cm.bottom_radius = 0.95
+	cm.height = 0.25
+	base.mesh = cm
+	base.material_override = mat(color, "glow")
+	root.add_child(base)
+	base.position = pos + Vector3(0, 0.12, 0)
+	var p := _area(Pedestal.new(), pos + Vector3(0, 1.0, 0), Vector3(1.8, 2.0, 1.8)) as Pedestal
+	p.piece_id = piece_id
+
+
+func section_trigger(index: int, center: Vector3, size: Vector3, level: Node) -> void:
+	var t := _area(SectionTrigger.new(), center, size) as SectionTrigger
+	t.index = index
+	t.level = level
+
+
+func camera_zone(center: Vector3, size: Vector3, yaw: float, pitch: float, distance: float, screen_aim: bool, rig: Node) -> void:
+	var z := _area(CameraZone.new(), center, size) as CameraZone
+	z.yaw = yaw
+	z.pitch = pitch
+	z.distance = distance
+	z.screen_aim = screen_aim
+	z.rig = rig
+
+
+func finish(pos: Vector3, level: Node) -> void:
+	block(pos.x - 0.08, pos.x + 0.08, pos.y, pos.y + 3.5, pos.z - 0.08, pos.z + 0.08, Color(0.9, 0.9, 0.9), [], LAYER_THIN)
+	var flag := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.4, 0.9, 0.05)
+	flag.mesh = bm
+	flag.material_override = mat(GOLD, "glow")
+	root.add_child(flag)
+	flag.position = pos + Vector3(0.75, 3.0, 0)
+	var f := _area(FinishFlag.new(), pos + Vector3(0, 1.5, 0), Vector3(4.0, 3.0, 3.0)) as FinishFlag
+	f.level = level
+
+
+## A billboard sign that explains a move and its buttons.
+func signpost(pos: Vector3, text: String) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.font_size = 30
+	l.outline_size = 12
+	l.pixel_size = 0.0065
+	l.width = 900.0
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.modulate = Color(0.14, 0.11, 0.22)
+	l.outline_modulate = Color(1.0, 1.0, 1.0, 0.95)
+	root.add_child(l)
+	l.position = pos
+	return l
+
+
+# ---------------------------------------------------------------- inner node types
+
+class Hazard extends Area3D:
+	func _ready() -> void:
+		body_entered.connect(_on_body)
+
+	func _on_body(body: Node3D) -> void:
+		if body is Player:
+			body.call_deferred("hit_hazard")
+
+
+class CheckerPickup extends Area3D:
+	var visual: Node3D
+	var taken := false
+
+	func _ready() -> void:
+		body_entered.connect(_on_body)
+
+	func _process(delta: float) -> void:
+		if visual != null:
+			visual.rotate_y(delta * 2.0)
+
+	func _on_body(body: Node3D) -> void:
+		if taken or not (body is Player):
+			return
+		if body.add_checker():
+			taken = true
+			visible = false
+			set_deferred("monitoring", false)
+
+	func reset() -> void:
+		taken = false
+		visible = true
+		set_deferred("monitoring", true)
+
+
+class Token extends Area3D:
+	var visual: Node3D
+	var level: Node
+	var held := false
+	var banked := false
+
+	func _ready() -> void:
+		body_entered.connect(_on_body)
+
+	func _process(delta: float) -> void:
+		if visual != null:
+			visual.rotate_y(delta * 1.5)
+
+	func _on_body(body: Node3D) -> void:
+		if held or banked or not (body is Player):
+			return
+		held = true
+		visible = false
+		set_deferred("monitoring", false)
+		level.call("token_collected", self)
+
+	func reset() -> void:
+		if banked:
+			return
+		held = false
+		visible = true
+		set_deferred("monitoring", true)
+
+
+class GlassPane extends StaticBody3D:
+	func shatter() -> void:
+		collision_layer = 0
+		visible = false
+
+	func reset() -> void:
+		collision_layer = 1
+		visible = true
+
+
+class PlacedChecker extends StaticBody3D:
+	func reset() -> void:
+		queue_free()
+
+
+class Pedestal extends Area3D:
+	var piece_id := ""
+
+	func _ready() -> void:
+		body_entered.connect(_on_body)
+
+	func _on_body(body: Node3D) -> void:
+		if body is Player:
+			body.call_deferred("grant_piece", piece_id)
+
+
+class SectionTrigger extends Area3D:
+	var index := 0
+	var level: Node
+
+	func _ready() -> void:
+		body_entered.connect(_on_body)
+
+	func _on_body(body: Node3D) -> void:
+		if body is Player:
+			level.call_deferred("enter_section", index)
+
+
+class CameraZone extends Area3D:
+	var yaw := 0.0
+	var pitch := 0.0
+	var distance := 8.0
+	var screen_aim := false
+	var rig: Node
+
+	func _ready() -> void:
+		body_entered.connect(_on_enter)
+		body_exited.connect(_on_exit)
+
+	func _on_enter(body: Node3D) -> void:
+		if body is Player:
+			rig.call("enter_zone", self)
+
+	func _on_exit(body: Node3D) -> void:
+		if body is Player:
+			rig.call("exit_zone", self)
+
+
+class FinishFlag extends Area3D:
+	var level: Node
+
+	func _ready() -> void:
+		body_entered.connect(_on_body)
+
+	func _on_body(body: Node3D) -> void:
+		if body is Player:
+			level.call_deferred("finish")
