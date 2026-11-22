@@ -65,26 +65,29 @@ Once one piece is chosen to prototype first, add a **Piece Gym** station for it 
 ---
 
 ## TL-00 Move Lab (playable)
-`scenes/levels/tl00_move_lab.tscn`, the project's main scene. A hand-built, deliberately tricky course that teaches every **decided** move: on-foot basics, every Marble move, the King and the Checker. Each section has a sign in the world, and the same explanation and buttons appear in the HUD (top-left). The full controls card sits bottom-left.
+`scenes/levels/tl00_move_lab.tscn`, the project's main scene. A hand-built, deliberately tricky course that teaches every **decided** move. Each section has a sign in the world, and the same explanation and buttons appear in the HUD (top-left). The full controls card sits bottom-left.
 
 | # | Section | Moves | Buttons (pad / keys) |
 |---|---|---|---|
 | 1 | Run & Jump | Run, variable jump, coyote time, jump buffer | L-stick / WASD, A / Space |
-| 2 | The Marble: Curl, Roll & Pop | Curl, roll, slope speed, **pop** long jump | Hold RT / Shift; release in the air |
+| 2 | The Marble: Curl, Roll & Pop | Curl, arcade steering, slope speed, **pop** long jump | Hold RT / Shift; release in the air |
 | 3 | Charge Launch | Ground charge launch up a kicker; felt stop | Marble on ground: hold A / Space, release |
-| 4 | Prime, Slam & Rebound | Prime, perfect/good rebound, contact ring, slam, glass | Marble in air: tap A / Space; LT / Ctrl |
-| 5 | Wall Rebound Chimney | Wall cracks, perfect chain scale, jelly bands, fixed camera | Tap A / Space before each wall |
-| 6 | Air Charge | Hang, aim, launch; refill on a perfect | Marble in air: hold A / Space, aim, release |
-| 7 | Promotion: King | Blink, thin bars, "can't move into check", mid-jump blink | X / E + stick |
-| 8 | Promotion: Checker | Pick up by landing, mid-air footholds, ground drops, kinged stacks, swap | X / E; LB, RB / Q, R |
-| 9 | Finale: Swap! | Blink through mid-air bars, swap, foothold, reach the flag | Everything |
+| 4 | Tap, Slam & Rebound | Tap at impact for a perfect, landing ring, slam, glass | A / Space as you hit; LT / Ctrl |
+| 5 | Wall Rebound Chimney | Wall cracks, perfect chain scale, jelly bands, fixed camera | Tap A / Space on each wall |
+| 6 | Air Charge | Hang, aim, launch; refill on a perfect | Marble in air: hold LB / C, aim, release |
+| 7 | Promotion: King | Blink, thin bars, "can't move into check", mid-jump blink | B / Q + stick |
+| 8 | Promotion: Checker | Pick up by landing, mid-air footholds, ground drops, kinged stacks | X / E |
+| 9 | Mix It Up | Blink through mid-air bars, drop a foothold, reach the next platform | B, X |
+| 10 | Bullet Hell | Blink through bullet walls, cross a spinning turret, then the flag | B / Q |
+
+**Practice arena:** walk **backwards** off the start pad. Every move is unlocked, checkers are infinite, and you respawn in the arena. Stations: glass to slam through, a chimney, blink fences with a check zone, jelly trampolines to high ledges, a slope and kicker with felt, a checker ledge, a bullet-wall lane and a spinning turret. Walk back onto the start pad to return to the course with your real progress.
 
 **Secrets:** 3 Tokens: under the first platform (jelly notch), under the glass in section 4 (slam through), and above the chimney (keep chaining perfects). Tokens are banked when you reach the next section.
 
-**How it's built:** the geometry is generated in code (`scripts/world/move_lab.gd` using `scripts/world/level_builder.gd`), the same way the generator will build levels.
+**Automated checks** (headless, scripted input, the same path the playtester will use):
+- `-- --autotest`: jump, blink, empty-stack drop, charge launch, tap-at-impact perfect, Air Charge on LB, slam landing
+- `-- --autotest-pieces`: "check" refusal, safe-lane blink, blink through a fence, mid-air foothold, kinged stack
+- `-- --autotest-bullets`: blink through a bullet wall survives; standing still for the next wall dies
+- `-- --autotest-arena`: walking backwards enters the arena with both pieces and infinite checkers
 
-**Automated checks:** run headless with a scripted input source (the same path the playtester will use):
-- `-- --autotest`: jump, blink, swap, empty-stack drop, charge launch, prime/rebound, Air Charge, slam
-- `-- --autotest-pieces`: King "check" refusal, safe-lane blink, blink through a fence, mid-air checker foothold, kinged stack
-
-**Not yet:** ledge assist, assist options, hit-stop tuning, and hand-playing every gap to confirm it's beatable. The numbers come from the design docs and still need tuning by feel.
+**Not yet:** ledge assist, assist options, and hand-playing every gap to confirm it's beatable. The numbers need tuning by feel.

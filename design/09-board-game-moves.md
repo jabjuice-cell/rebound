@@ -12,7 +12,7 @@ Your idea: the Marble can charge up mid-air and pick a direction to blast toward
 
 | Step | What happens |
 |---|---|
-| **Start** | As a marble in the air, **hold A** for more than 0.12 s. (A tap still means *prime*.) |
+| **Start** | As a marble in the air, **hold LB** (keyboard C). A taps stay free for perfect rebounds. |
 | **Hang** | The marble almost stops: momentum bleeds to 20 % and gravity drops to 20 %. It shudders, a ring fills, and a pencil-drawn arrow shows your aim. |
 | **Aim** | **Fixed camera**: the stick aims anywhere in the screen plane (soft-snaps to 8 directions within ±10°). **Free camera**: the stick picks a camera-relative horizontal direction (+10° upward); neutral stick = straight up; hold LT = 45° downward. |
 | **Release** | Launch at 12 m/s (minimum charge) up to 20 m/s (full charge, 0.5 s). If you hold too long, it auto-launches at 0.8 s, so you can't hover forever. |

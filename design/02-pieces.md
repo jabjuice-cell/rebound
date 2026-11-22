@@ -17,10 +17,13 @@ You are the **Pawn**. Each board you clear **promotes** you into a new board gam
 5. **It must have a surface or object** the generator can place to "ask" for it.
 6. **Air abilities refresh on the ground or on any perfect rebound.**
 
-## Instant swap (multi-piece boards)
-- **LB / RB** swap instantly (0 frames), keeping momentum, airborne state and Marble state. Each piece keeps its own charge, so swap-chaining is the advanced tech.
-- On the finale board you carry every piece, selected with the D-pad + bumpers.
-- You **become** the piece: your silhouette changes, with a pop of confetti, so you always know which piece you are.
+## Buttons: one per decided piece
+Each decided piece has **its own button**, so there is no swapping:
+- **B = King's Step** (blink)
+- **X = Checker** (drop one)
+
+Once you have both, both work at any moment, which is what makes combos like "blink through the bars, then drop a foothold" possible mid-jump.
+*Open question:* when the ring grows past the face buttons (Y is still free), do later pieces swap onto a shared button, or does each board choose which pieces are active?
 
 ---
 

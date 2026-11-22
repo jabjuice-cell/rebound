@@ -3,11 +3,15 @@
 Decide these as we go. Move each to the relevant doc once answered.
 
 ## Decided recently
+- Marble: **tap at impact** (0.15 s either side) for perfects, untapped walls bounce and floors land; **Air Charge on LB**; **arcade steering**.
+- Pieces each get their own button: **B = King's Step**, **X = Checker**. No swapping.
+- **Bullet hell** moments with rook turrets, beaten by blinking through (`11-bullet-hell.md`).
 - Marble input: **hold RT**. Assist mode: **yes**, separate toggles.
 - Marble **Air Charge**: adopted. The wall rebound has a **crack** sound (`10-game-feel.md`).
 - **King** (blink, "can't move into check") and **Checker** (pick up by landing, drop as platforms until you run out) are decided.
 
 ## Pieces
+0. Buttons: King = B, Checker = X, Air Charge = LB. When more pieces are decided, which buttons do they get (Y is free), or do later boards pick which pieces are active?
 1. **Which pieces complete the ring, and is it 6 or 8?** Recommended six: King, Checker, Knight, Die, Reversi *or* Coin, Spinning Top (`02-pieces.md`).
 2. Checker: does a placed checker also count as a "kinged" spring when stacked 2 high, or keep stacking simple?
 3. King: is "can't move into check" (blink refused into hazards) too forgiving for a precision-hard game, or just right?

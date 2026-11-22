@@ -1,0 +1,130 @@
+class_name BulletEmitter
+extends Node3D
+## Rook turret for "bullet hell" moments. Fires deterministic patterns on a fixed tick clock (no randomness),
+## so the playtester can solve them and every attempt plays out identically. Resets on death.
+## Bullets are drawn with one MultiMesh and hit-tested against the player directly (cheap and exact).
+## Patterns:
+##   "wall"   - a grid of bullets marching along `direction`. Too tall to jump: blink THROUGH it.
+##   "spiral" - rotating arms from the centre. Slip between the arms, blink across when trapped.
+
+const BULLET_RADIUS := 0.25
+
+var pattern: String = "wall"
+var direction: Vector3 = Vector3.BACK  # travel direction for "wall"
+var speed: float = 6.0
+var period: float = 1.1  # seconds between volleys
+var phase: float = 0.0  # delay before the first volley
+var width: float = 6.0  # wall width, across `direction`
+var rows: Array = [0.4, 1.3, 2.2]  # heights above the emitter
+var spacing: float = 0.5
+var arms: int = 3
+var spin: float = 1.4  # spiral: radians per second
+var max_distance: float = 24.0
+var max_bullets: int = 800
+
+var _pos := PackedVector3Array()
+var _vel := PackedVector3Array()
+var _dist := PackedFloat32Array()
+var _tick: int = 0
+var _mm: MultiMesh
+var _player: Node
+
+
+func _ready() -> void:
+	add_to_group("emitter")
+	add_to_group("resettable")
+	_mm = MultiMesh.new()
+	_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var sm := SphereMesh.new()
+	sm.radius = BULLET_RADIUS
+	sm.height = BULLET_RADIUS * 2.0
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.25, 0.3)
+	sm.material = mat
+	_mm.mesh = sm
+	_mm.instance_count = max_bullets
+	_mm.visible_instance_count = 0
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = _mm
+	mmi.top_level = true
+	add_child(mmi)
+	mmi.global_transform = Transform3D.IDENTITY
+
+
+func reset() -> void:
+	_tick = 0
+	_pos.clear()
+	_vel.clear()
+	_dist.clear()
+	_mm.visible_instance_count = 0
+
+
+func _physics_process(delta: float) -> void:
+	var phase_ticks := int(round(phase / delta))
+	var period_ticks := maxi(int(round(period / delta)), 1)
+	if _tick >= phase_ticks and (_tick - phase_ticks) % period_ticks == 0:
+		_fire(_tick * delta)
+	_tick += 1
+
+	var keep := 0
+	for i in _pos.size():
+		var p := _pos[i] + _vel[i] * delta
+		var d := _dist[i] + _vel[i].length() * delta
+		if d <= max_distance:
+			_pos[keep] = p
+			_vel[keep] = _vel[i]
+			_dist[keep] = d
+			keep += 1
+	_pos.resize(keep)
+	_vel.resize(keep)
+	_dist.resize(keep)
+
+	if _player == null:
+		_player = get_tree().get_first_node_in_group("player")
+	if _player != null and float(_player.get("invuln")) <= 0.0:
+		for p in _pos:
+			if _player.call("touches_sphere", p, BULLET_RADIUS):
+				_player.call("hit_hazard")
+				break
+
+	var n := mini(_pos.size(), max_bullets)
+	for i in n:
+		_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, _pos[i]))
+	_mm.visible_instance_count = n
+
+
+## Would a body (radius r, half-height `half` of its centre segment) at `at` touch any bullet?
+func danger_at(at: Vector3, r: float, half: float) -> bool:
+	for p in _pos:
+		var y := clampf(p.y, at.y - half, at.y + half)
+		if Vector3(at.x, y, at.z).distance_to(p) < r + BULLET_RADIUS:
+			return true
+	return false
+
+
+func _fire(t: float) -> void:
+	var origin := global_position
+	match pattern:
+		"wall":
+			var dir := direction.normalized()
+			var right := Vector3.UP.cross(dir).normalized()
+			var count := int(round(width / spacing)) + 1
+			for h in rows:
+				for i in count:
+					_spawn(origin + right * (-width * 0.5 + i * spacing) + Vector3.UP * float(h), dir * speed)
+		"spiral":
+			var base := t * spin
+			for a in arms:
+				var ang := base + TAU * float(a) / float(arms)
+				var dir := Vector3(cos(ang), 0.0, sin(ang))
+				for h in rows:
+					_spawn(origin + Vector3.UP * float(h) + dir * 0.8, dir * speed)
+
+
+func _spawn(p: Vector3, v: Vector3) -> void:
+	if _pos.size() >= max_bullets:
+		return
+	_pos.append(p)
+	_vel.append(v)
+	_dist.append(0.0)

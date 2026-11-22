@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody3D
-## The Pawn and its Marble form, plus the decided pieces (King, Checker).
+## The Pawn and its Marble form, plus the decided pieces (King = B, Checker = X).
 ## Reads one InputFrame per physics tick from an InputSource, so a playtester can drive it exactly like a human.
 ## Every tuning number comes from Rules (data/rules/physics.json, data/pieces/pieces.json).
 
@@ -29,11 +29,12 @@ var input_source: InputSource = HumanInputSource.new()
 var camera_basis: Basis = Basis.IDENTITY  # written by the camera rig
 var aim_screen_plane: bool = false  # fixed-camera zones aim Air Charge in the screen plane
 var shake_request: float = 0.0  # read by the camera rig
+var fov_kick: float = 0.0  # read by the camera rig
 
 var form: Form = Form.FOOT
 var pieces_owned: Array[String] = []
-var piece_index: int = -1
 var checker_stack: int = 0
+var infinite_checkers: bool = false  # practice arena
 var deaths: int = 0
 var facing: Vector3 = Vector3.FORWARD
 
@@ -54,18 +55,20 @@ var launch_max: float
 var launch_up_deg: float
 var pop_height: float
 var slam_speed: float
-var perfect_window: float
-var perfect_late_grace: float
-var good_window: float
+var tap_before: float
+var tap_after: float
 var perfect_e: float
 var perfect_boost: float
 var good_e: float
-var passive_e: float
 var wall_bonus: float
 var max_apex: float
 var max_speed: float
 var jelly_bonus: float
-var ac_hold: float
+var turn_rate: float
+var brake_decel: float
+var brake_angle: float
+var air_control: float
+var coast_decel: float
 var ac_keep: float
 var ac_gravity: float
 var ac_full: float
@@ -90,10 +93,9 @@ var air_charging: bool = false
 var air_charge_t: float = 0.0
 var air_charge_entry: Vector3 = Vector3.ZERO
 var air_charge_cling: Vector3 = Vector3.ZERO
-var jump_hold_t: float = 0.0
-var primed: bool = false
-var prime_age: float = 0.0
-var late_t: float = -1.0
+var tapped: bool = false  # A tapped in the air, waiting for an impact
+var tap_age: float = 0.0
+var late_t: float = -1.0  # time since an untapped impact (a tap now still = perfect)
 var late_v: Vector3 = Vector3.ZERO
 var late_n: Vector3 = Vector3.ZERO
 var late_collider: Object = null
@@ -121,9 +123,11 @@ var _shadow: MeshInstance3D
 var _preview: Array[MeshInstance3D] = []
 var _snd_crack: AudioStreamPlayer
 var _snd_chime: AudioStreamPlayer
+var _vis_tw: Tween
 
 
 func _ready() -> void:
+	add_to_group("player")
 	_load_tuning()
 	collision_layer = 2
 	collision_mask = MASK_WORLD | MASK_THIN
@@ -146,6 +150,7 @@ func _load_tuning() -> void:
 	var m: Dictionary = p["marble"]
 	var rb: Dictionary = m["rebound"]
 	var ac: Dictionary = m["air_charge"]
+	var st: Dictionary = m.get("steering", {})
 	run_speed = foot["run_speed"]
 	ground_accel = foot["ground_accel"]
 	air_accel = foot["air_accel"]
@@ -162,18 +167,20 @@ func _load_tuning() -> void:
 	launch_up_deg = m["launch_up_angle_deg"]
 	pop_height = m["pop_height"]
 	slam_speed = m["slam_speed"]
-	perfect_window = rb["perfect_window"]
-	perfect_late_grace = rb["perfect_late_grace"]
-	good_window = rb["good_window"]
+	tap_before = rb.get("tap_window_before", 0.15)
+	tap_after = rb.get("tap_window_after", 0.15)
 	perfect_e = rb["perfect_restitution"]
 	perfect_boost = rb["perfect_boost"]
 	good_e = rb["good_restitution"]
-	passive_e = rb["passive_restitution"]
 	wall_bonus = rb["wall_perfect_vertical_bonus"]
 	max_apex = rb["max_apex_above_contact"]
 	max_speed = rb["max_speed"]
 	jelly_bonus = p["surfaces"]["jelly"]["rebound_bonus"]
-	ac_hold = ac["hold_threshold"]
+	turn_rate = st.get("turn_rate", 7.0)
+	brake_decel = st.get("brake_decel", 30.0)
+	brake_angle = deg_to_rad(st.get("brake_angle_deg", 130.0))
+	air_control = st.get("air_control", 1.0)
+	coast_decel = st.get("coast_decel", 4.0)
 	ac_keep = ac["hang_momentum_keep"]
 	ac_gravity = ac["hang_gravity_scale"]
 	ac_full = ac["charge_time_full"]
@@ -203,8 +210,10 @@ func _physics_process(delta: float) -> void:
 		die()
 		return
 	_tick_timers(delta)
-	if f.swap_next or f.swap_prev:
-		_swap(1 if f.swap_next else -1)
+	if f.blink_pressed and has_piece("king"):
+		_king_blink(f)
+	if f.checker_pressed and has_piece("checker"):
+		_checker_drop()
 	if form == Form.FOOT:
 		_physics_foot(f, delta)
 	else:
@@ -219,7 +228,7 @@ func _tick_timers(delta: float) -> void:
 	king_cooldown = maxf(king_cooldown - delta, 0.0)
 	if invuln > 0.0:
 		invuln -= delta
-		if invuln <= 0.0 and _overlaps(global_position, MASK_HAZARD, true):
+		if invuln <= 0.0 and _danger_at(global_position):
 			die()
 
 
@@ -241,8 +250,7 @@ func _physics_foot(f: InputFrame, delta: float) -> void:
 	if on_floor:
 		hv = hv.move_toward(target, ground_accel * delta)
 	elif hv.length() > run_speed:
-		# keep pop / launch momentum in the air, but let the stick steer it
-		if wish.length() > 0.1:
+		if wish.length() > 0.1:  # keep pop / launch momentum, but let the stick steer it
 			hv = hv.move_toward(wish.normalized() * hv.length(), air_accel * delta)
 	else:
 		hv = hv.move_toward(target, air_accel * delta)
@@ -267,8 +275,6 @@ func _physics_foot(f: InputFrame, delta: float) -> void:
 
 	if wish.length() > 0.1:
 		facing = wish.normalized()
-	if f.ability_pressed:
-		_use_ability(f)
 	if f.curl_held:
 		_set_form(Form.MARBLE)
 	move_and_slide()
@@ -279,15 +285,15 @@ func _physics_foot(f: InputFrame, delta: float) -> void:
 func _physics_marble(f: InputFrame, delta: float) -> void:
 	var on_floor := is_on_floor()
 
-	# Late grace: pressing A just AFTER an unprimed impact still counts as a perfect.
+	# A tap just AFTER an impact also counts as a perfect.
 	if late_t >= 0.0:
 		late_t += delta
-		if f.jump_pressed and late_t <= perfect_late_grace:
+		if f.jump_pressed and late_t <= tap_after:
 			late_t = -1.0
 			_rebound(late_v, late_n, Grade.PERFECT, late_collider)
 			move_and_slide()
 			return
-		if late_t > perfect_late_grace:
+		if late_t > tap_after:
 			late_t = -1.0
 
 	if not f.curl_held:
@@ -297,12 +303,9 @@ func _physics_marble(f: InputFrame, delta: float) -> void:
 		move_and_slide()
 		return
 
-	if f.ability_pressed:
-		_use_ability(f)
-
 	if on_floor and not air_charging:
 		_refill_air()
-		primed = false
+		tapped = false
 		slamming = false
 		perfect_chain = 0
 		_roll(f, delta)
@@ -322,7 +325,6 @@ func _roll(f: InputFrame, delta: float) -> void:
 	velocity -= n * 0.5  # stay pressed onto the surface
 	var wish := _wish_dir(f.move)
 
-	jump_hold_t = 0.0
 	if f.jump_released and ground_charge >= 0.08:  # a quick tap is not a launch
 		var t := clampf(ground_charge / charge_time_max, 0.0, 1.0)
 		var speed := lerpf(launch_min, launch_max, t)
@@ -335,23 +337,44 @@ func _roll(f: InputFrame, delta: float) -> void:
 	elif f.jump_held:
 		ground_charge = minf(ground_charge + delta, charge_time_max)
 		velocity = velocity.move_toward(Vector3.ZERO, 30.0 * delta)
+		if wish.length() > 0.2:
+			facing = wish.normalized()  # aim the launch while charging
 	else:
 		ground_charge = 0.0
-		var flat := Vector3(velocity.x, 0.0, velocity.z)
-		if flat.length() < roll_max_speed or wish.dot(flat) < 0.0:
-			velocity += wish * roll_accel * delta
-		if flat.length() > roll_max_speed:
-			velocity -= flat.normalized() * minf(8.0 * delta, flat.length() - roll_max_speed)
-		if wish.length() < 0.1 and along.length() < 0.5:
-			velocity = velocity.move_toward(Vector3.ZERO, 3.0 * delta)
+		_steer(wish, delta, 1.0)
 
 	if _floor_in_group("felt"):
 		velocity = velocity.move_toward(Vector3.ZERO, 25.0 * delta)
 	var flat2 := Vector3(velocity.x, 0.0, velocity.z)
-	if flat2.length() > 0.5:
+	if flat2.length() > 0.5 and not f.jump_held:
 		facing = flat2.normalized()
 	if velocity.length() > max_speed:
 		velocity = velocity.normalized() * max_speed
+
+
+## Arcade steering: the rolling direction turns toward the stick, pulling back brakes.
+func _steer(wish: Vector3, delta: float, strength: float) -> void:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var speed := flat.length()
+	if wish.length() > 0.1:
+		var wdir := wish.normalized()
+		if speed > 0.5:
+			var cur := flat / speed
+			var ang := cur.signed_angle_to(wdir, Vector3.UP)
+			if absf(ang) > brake_angle:
+				speed = maxf(speed - brake_decel * strength * delta, 0.0)
+			else:
+				var max_turn := turn_rate * strength * delta
+				cur = cur.rotated(Vector3.UP, clampf(ang, -max_turn, max_turn))
+			flat = cur * speed
+		if speed < roll_max_speed * wish.length():
+			flat += wdir * roll_accel * strength * delta
+		elif speed > roll_max_speed:
+			flat -= flat.normalized() * minf(8.0 * delta, speed - roll_max_speed)
+	elif strength >= 1.0:
+		flat = flat.move_toward(Vector3.ZERO, coast_decel * delta)
+	velocity.x = flat.x
+	velocity.z = flat.z
 
 
 func _air_marble(f: InputFrame, delta: float) -> void:
@@ -361,21 +384,18 @@ func _air_marble(f: InputFrame, delta: float) -> void:
 	var g: float = Rules.gravity_up if velocity.y > 0.0 else Rules.gravity_down
 	velocity.y = maxf(velocity.y - g * delta, -max_fall)
 	if not slamming:
-		velocity += _wish_dir(f.move) * roll_accel * 0.5 * delta  # light air steering
+		_steer(_wish_dir(f.move), delta, air_control * 0.6)
 
 	if f.jump_pressed:
-		primed = true
-		prime_age = 0.0
-		jump_hold_t = 0.0
-	if f.jump_held:
-		jump_hold_t += delta
-		if jump_hold_t > ac_hold and air_charge_ready:
-			_air_charge_begin()
-			return
-	if primed:
-		prime_age += delta
-		if prime_age > good_window:
-			primed = false  # tapped too early
+		tapped = true
+		tap_age = 0.0
+	if tapped:
+		tap_age += delta
+		if tap_age > tap_before:
+			tapped = false  # tapped too early
+	if f.air_charge_pressed and air_charge_ready:
+		_air_charge_begin()
+		return
 	if f.slam_pressed and not slamming:
 		velocity = Vector3(0.0, -slam_speed, 0.0)
 		slamming = true
@@ -388,7 +408,7 @@ func _air_charge_begin() -> void:
 	air_charge_t = 0.0
 	air_charge_entry = velocity
 	air_charge_cling = Vector3.ZERO
-	primed = false
+	tapped = false
 	slamming = false
 
 
@@ -405,7 +425,7 @@ func _air_charge_update(f: InputFrame, delta: float) -> void:
 	if air_charge_cling != Vector3.ZERO and dir.dot(air_charge_cling) < 0.0:
 		dir = (dir - air_charge_cling * 2.0 * dir.dot(air_charge_cling)).normalized()
 	_show_preview(dir * speed)
-	if f.jump_released or air_charge_t >= ac_auto:
+	if not f.air_charge_held or air_charge_t >= ac_auto:
 		velocity = dir * speed
 		air_charging = false
 		_hide_preview()
@@ -454,11 +474,14 @@ func _marble_contacts(v_before: Vector3, was_on_floor: bool) -> void:
 		return  # just rolling
 	if best_vn > -2.0:
 		return  # grazing touch
+	# Tap at impact: tapped in the window = PERFECT. Untapped walls rebound (GOOD), untapped floors land.
 	var grade := Grade.PASSIVE
-	if primed:
-		grade = Grade.PERFECT if prime_age <= perfect_window else Grade.GOOD
+	if tapped:
+		grade = Grade.PERFECT
+	elif absf(best_n.y) < 0.7:
+		grade = Grade.GOOD
 	_rebound(v_before, best_n, grade, best_c)
-	if grade == Grade.PASSIVE:
+	if grade != Grade.PERFECT:
 		late_t = 0.0
 		late_v = v_before
 		late_n = best_n
@@ -466,8 +489,10 @@ func _marble_contacts(v_before: Vector3, was_on_floor: bool) -> void:
 
 
 func _rebound(v_in: Vector3, n: Vector3, grade: Grade, collider: Object) -> void:
-	primed = false
-	var node := collider as Node
+	tapped = false
+	var node: Node = null
+	if collider != null and is_instance_valid(collider):
+		node = collider as Node
 	var is_wall := absf(n.y) < 0.7
 	if node != null and node.is_in_group("felt"):
 		velocity = (v_in - n * v_in.dot(n)) * (1.0 if is_wall else 0.3)
@@ -481,9 +506,9 @@ func _rebound(v_in: Vector3, n: Vector3, grade: Grade, collider: Object) -> void
 		_say("Smash!", Color(0.7, 0.95, 1.0))
 		return
 	var jelly := node != null and node.is_in_group("jelly")
-	if jelly and grade != Grade.PASSIVE:
-		grade = Grade.PERFECT
-	var e := passive_e
+	if jelly:
+		grade = Grade.PERFECT  # jelly always bounces perfectly
+	var e := 0.0
 	if grade == Grade.PERFECT:
 		e = perfect_e
 	elif grade == Grade.GOOD:
@@ -501,8 +526,8 @@ func _rebound(v_in: Vector3, n: Vector3, grade: Grade, collider: Object) -> void
 			if outward < 9.0:
 				out += nh * (9.0 - outward)
 			out.y = maxf(v_in.y, 0.0) * 0.5 + sqrt(2.0 * Rules.gravity_up * wall_bonus)
-	elif grade == Grade.PASSIVE and not is_wall and absf(vn) < 6.0:
-		out = vt  # too soft to bounce: just land
+	elif grade == Grade.PASSIVE:
+		out = vt  # floors just land
 	out.y = minf(out.y, sqrt(2.0 * Rules.gravity_up * max_apex))
 	if out.length() > max_speed:
 		out = out.normalized() * max_speed
@@ -529,7 +554,6 @@ func _rebound(v_in: Vector3, n: Vector3, grade: Grade, collider: Object) -> void
 		Grade.GOOD:
 			perfect_chain = 0
 			_play(_snd_crack, randf_range(0.82, 0.88), lerpf(-10.0, -3.0, loud))
-			_say("Good", Color(0.75, 0.9, 1.0))
 			_burst(hit_pos, Color(0.7, 0.9, 1.0), 1.2)
 		_:
 			perfect_chain = 0
@@ -547,15 +571,14 @@ func _uncurl(on_floor: bool) -> void:
 
 # ---------------------------------------------------------------- pieces
 
-func current_piece() -> String:
-	return pieces_owned[piece_index] if piece_index >= 0 else ""
+func has_piece(id: String) -> bool:
+	return id in pieces_owned
 
 
 func grant_piece(id: String) -> void:
-	if id in pieces_owned:
+	if has_piece(id):
 		return
 	pieces_owned.append(id)
-	piece_index = pieces_owned.size() - 1
 	_say("PROMOTED: %s!" % id.capitalize(), GOLD)
 	_play(_snd_chime, 1.0, 0.0)
 	_apply_piece_color()
@@ -570,26 +593,6 @@ func add_checker() -> bool:
 	_play(_snd_chime, 1.5, -10.0)
 	status_changed.emit()
 	return true
-
-
-func _swap(dir: int) -> void:
-	if pieces_owned.size() < 2:
-		return
-	piece_index = posmod(piece_index + dir, pieces_owned.size())
-	_apply_piece_color()
-	_say(current_piece().capitalize(), PIECE_COLORS.get(current_piece(), Color.WHITE))
-	_burst(global_position, PIECE_COLORS.get(current_piece(), Color.WHITE), 1.4)
-	status_changed.emit()
-
-
-func _use_ability(f: InputFrame) -> void:
-	match current_piece():
-		"king":
-			_king_blink(f)
-		"checker":
-			_checker_drop()
-		_:
-			pass
 
 
 func _king_blink(f: InputFrame) -> void:
@@ -610,27 +613,26 @@ func _king_blink(f: InputFrame) -> void:
 	var rel := snappedf(wrapf(atan2(dir.x, dir.z) - cam_yaw, -PI, PI), PI / 4.0)
 	var a := cam_yaw + rel
 	dir = Vector3(sin(a), 0.0, cos(a))
-	var target := global_position + dir * blink_distance
-	if _overlaps(target, MASK_HAZARD, true):
+	var from := global_position
+	var target := from + dir * blink_distance
+	if _danger_at(target):
 		_say("CHECK!  Can't blink into a hazard", Color(1.0, 0.3, 0.3))
 		_play(_snd_chime, 0.5, -6.0)
 		return
-	if _blink_blocked(global_position, target):
+	if _blink_blocked(from, target):
 		_say("Blocked: only thin bars can be blinked through", Color(0.7, 0.7, 0.7))
 		return
-	_burst(global_position, GOLD, 1.0)
 	global_position = target
 	invuln = blink_invuln + 2.0 / 120.0
 	if on_floor:
 		king_cooldown = blink_ground_cd
 	else:
 		king_air_ready = false
-	_play(_snd_chime, 2.0, -8.0)
-	_burst(global_position, GOLD, 1.6)
+	_blink_fx(from, target)
 
 
 func _checker_drop() -> void:
-	if checker_stack <= 0:
+	if checker_stack <= 0 and not infinite_checkers:
 		_say("Stack empty! Land on checkers to pick them up", Color(0.7, 0.7, 0.7))
 		_play(_snd_crack, 0.4, -16.0)
 		return
@@ -644,7 +646,8 @@ func _checker_drop() -> void:
 	else:
 		center = Vector3(global_position.x, feet - 0.16, global_position.z)
 	level.call("place_checker", center)
-	checker_stack -= 1
+	if not infinite_checkers:
+		checker_stack -= 1
 	_rebuild_stack()
 	_play(_snd_crack, 0.55, -4.0)
 	status_changed.emit()
@@ -669,7 +672,7 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	velocity = Vector3.ZERO
 	facing = -xf.basis.z
 	air_charging = false
-	primed = false
+	tapped = false
 	slamming = false
 	ground_charge = 0.0
 	late_t = -1.0
@@ -683,6 +686,16 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	_rebuild_stack()
 	_hide_preview()
 	status_changed.emit()
+
+
+## True if a sphere at p (radius r) touches the player's body. Used by bullet emitters.
+func touches_sphere(p: Vector3, r: float) -> bool:
+	var c := global_position
+	if form == Form.MARBLE:
+		return c.distance_to(p) < r + MARBLE_RADIUS
+	var half := FOOT_HEIGHT * 0.5 - FOOT_RADIUS
+	var y := clampf(p.y, c.y - half, c.y + half)
+	return Vector3(c.x, y, c.z).distance_to(p) < r + FOOT_RADIUS
 
 
 func _refill_air() -> void:
@@ -705,7 +718,7 @@ func _set_form(new_form: Form) -> void:
 		floor_stop_on_slope = true
 		air_charging = false
 		ground_charge = 0.0
-		primed = false
+		tapped = false
 	_pawn.visible = form == Form.FOOT
 	_marble.visible = form == Form.MARBLE
 	_stack_root.position.y = 0.85 if form == Form.FOOT else 0.55
@@ -751,6 +764,18 @@ func _overlaps(at: Vector3, mask: int, areas: bool) -> bool:
 	var ex: Array[RID] = [get_rid()]
 	q.exclude = ex
 	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Hazard areas or live bullets at this position?
+func _danger_at(at: Vector3) -> bool:
+	if _overlaps(at, MASK_HAZARD, true):
+		return true
+	var r := FOOT_RADIUS if form == Form.FOOT else MARBLE_RADIUS
+	var half := FOOT_HEIGHT * 0.5 - FOOT_RADIUS if form == Form.FOOT else 0.0
+	for e in get_tree().get_nodes_in_group("emitter"):
+		if e.call("danger_at", at, r + 0.1, half):
+			return true
+	return false
 
 
 func _blink_blocked(from: Vector3, to: Vector3) -> bool:
@@ -874,7 +899,8 @@ func _build_visuals() -> void:
 
 
 func _apply_piece_color() -> void:
-	var c: Color = PIECE_COLORS.get(current_piece(), PIECE_COLORS[""])
+	var last: String = pieces_owned.back() if not pieces_owned.is_empty() else ""
+	var c: Color = PIECE_COLORS.get(last, PIECE_COLORS[""])
 	_pawn_mat.albedo_color = c
 	_marble_mat.albedo_color = c
 
@@ -887,7 +913,8 @@ func _rebuild_stack() -> void:
 	disc.bottom_radius = 0.28
 	disc.height = 0.09
 	var mat := _glossy(PIECE_COLORS["checker"])
-	for i in checker_stack:
+	var count := checker_max if infinite_checkers else checker_stack
+	for i in count:
 		_mesh(disc, mat, _stack_root, Vector3(0, i * 0.1, 0))
 
 
@@ -928,11 +955,11 @@ func _update_ring() -> void:
 	var n: Vector3 = hit["normal"]
 	_ring.visible = true
 	_ring.global_transform = Transform3D(_basis_from_up(n), hit["position"] + n * 0.04)
-	var s := clampf(t / good_window, 0.12, 1.6)
+	var s := clampf(t / (tap_before * 2.0), 0.12, 1.6)
 	_ring.scale = Vector3(s, 1.0, s)
-	if primed:
+	if tapped:
 		_ring_mat.albedo_color = GOLD
-	elif t <= perfect_window:
+	elif t <= tap_before:
 		_ring_mat.albedo_color = Color(0.3, 1.0, 0.4)  # tap now!
 	else:
 		_ring_mat.albedo_color = Color(1, 1, 1, 0.8)
@@ -1004,3 +1031,84 @@ func _burst(pos: Vector3, color: Color, size: float) -> void:
 	tw.tween_property(mi, "scale", Vector3.ONE * size, 0.25)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.25)
 	tw.chain().tween_callback(mi.queue_free)
+
+
+## King's Step: gold afterimages along the path, a light streak, a crown flash, and a stretch-pop on arrival.
+func _blink_fx(from: Vector3, to: Vector3) -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	var ghost_mesh: Mesh
+	if form == Form.FOOT:
+		var cap := CapsuleMesh.new()
+		cap.radius = FOOT_RADIUS
+		cap.height = FOOT_HEIGHT
+		ghost_mesh = cap
+	else:
+		var sph := SphereMesh.new()
+		sph.radius = MARBLE_RADIUS
+		sph.height = MARBLE_RADIUS * 2.0
+		ghost_mesh = sph
+	# afterimages: ghost pieces along the path that fade one after another
+	for i in 4:
+		var k := float(i) / 4.0
+		var gmat := _unshaded(Color(1.0, 0.85, 0.3, 0.55 - k * 0.1))
+		var g := MeshInstance3D.new()
+		g.mesh = ghost_mesh
+		g.material_override = gmat
+		parent.add_child(g)
+		g.global_position = from.lerp(to, k)
+		var tw := g.create_tween()
+		tw.tween_interval(0.03 * i)
+		tw.set_parallel(true)
+		tw.tween_property(g, "scale", Vector3(0.2, 1.3, 0.2), 0.22)
+		tw.tween_property(gmat, "albedo_color:a", 0.0, 0.22)
+		tw.chain().tween_callback(g.queue_free)
+	# a streak of light from start to end
+	var streak := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.12, 0.12, from.distance_to(to))
+	streak.mesh = bm
+	var smat := _unshaded(Color(1.0, 0.95, 0.6, 0.9))
+	streak.material_override = smat
+	parent.add_child(streak)
+	streak.look_at_from_position((from + to) * 0.5, to, Vector3.UP)
+	var stw := streak.create_tween()
+	stw.set_parallel(true)
+	stw.tween_property(streak, "scale", Vector3(3.0, 3.0, 1.0), 0.15)
+	stw.tween_property(smat, "albedo_color:a", 0.0, 0.15)
+	stw.chain().tween_callback(streak.queue_free)
+	# a crown flash above the arrival point
+	var crown := Node3D.new()
+	parent.add_child(crown)
+	crown.global_position = to + Vector3.UP * (_half_height() + 0.5)
+	var cmat := _unshaded(Color(1.0, 0.82, 0.2, 1.0))
+	var band := TorusMesh.new()
+	band.inner_radius = 0.22
+	band.outer_radius = 0.3
+	_mesh(band, cmat, crown, Vector3.ZERO)
+	var spike := CylinderMesh.new()
+	spike.top_radius = 0.0
+	spike.bottom_radius = 0.07
+	spike.height = 0.25
+	for i in 5:
+		var ang := TAU * float(i) / 5.0
+		_mesh(spike, cmat, crown, Vector3(cos(ang) * 0.26, 0.13, sin(ang) * 0.26))
+	var ctw := crown.create_tween()
+	ctw.set_parallel(true)
+	ctw.tween_property(crown, "position:y", crown.position.y + 0.6, 0.35)
+	ctw.tween_property(crown, "rotation:y", PI, 0.35)
+	ctw.tween_property(cmat, "albedo_color:a", 0.0, 0.25).set_delay(0.1)
+	ctw.chain().tween_callback(crown.queue_free)
+	# bursts at both ends, a stretch-pop on arrival, sound and a camera kick
+	_burst(from, GOLD, 1.2)
+	_burst(to, Color(1.0, 0.95, 0.7), 1.8)
+	if _vis_tw != null:
+		_vis_tw.kill()
+	_visual.scale = Vector3(0.35, 1.5, 0.35)
+	_vis_tw = create_tween()
+	_vis_tw.tween_property(_visual, "scale", Vector3(1.15, 0.9, 1.15), 0.08)
+	_vis_tw.tween_property(_visual, "scale", Vector3.ONE, 0.12)
+	_play(_snd_chime, 2.0, -6.0)
+	_play(_snd_crack, 1.8, -10.0)
+	fov_kick = 6.0

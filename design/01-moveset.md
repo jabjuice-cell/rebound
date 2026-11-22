@@ -7,12 +7,12 @@ All numbers live in `data/rules/physics.json`. The values here are **starting po
 |---|---|---|
 | Left stick | Run | Steer / roll |
 | Right stick | Camera (free-cam sections only) | Camera |
-| **A** | Jump (hold = higher) | Ground: hold to **charge**, release to **launch**. Air: tap to **prime** a rebound, hold to **Air Charge** |
+| **A** | Jump (hold = higher) | Ground: hold to **charge**, release to **launch**. On any impact: **tap** for a PERFECT rebound |
 | **RT** (hold) | Curl into the Marble | Release = **pop** out (small hop, keeps momentum) |
 | **LT** | — | **Slam** straight down |
-| **X** | Current piece's ability | Current piece's ability |
-| **LB / RB** | Instant piece swap (combo boards) | Instant piece swap |
-| **D-pad** | Direct piece select (finale board) | Direct piece select |
+| **X** | **Checker**: drop one (air = under your feet, ground = in front) | Same |
+| **B** | **King's Step** (blink) + stick | Same |
+| **LB** (hold) | — | **Air Charge** (in the air): hang, aim, release to blast |
 | Back/View | Instant restart section | |
 
 ## On foot
@@ -29,11 +29,11 @@ The signature move. The Pawn curls into a marble (painted in the current piece's
 |---|---|---|
 | **Curl** | Hold RT | Become the Marble. Rolls with momentum, faster downhill, less grip. |
 | **Charge launch** | As marble on ground, hold A (up to 0.6 s), release | Launch along stick direction, 10 → 18 m/s by charge. Like a spin-dash. |
-| **Prime** | As marble in the air, tap A | Marble glows. Next surface you touch, you rebound off it. |
-| **Perfect rebound** | Prime within **0.10 s** before contact (0.03 s late grace) | Rebound at 115 % of incoming speed + small boost. Big flash, chime, screen-pulse. |
-| **Good rebound** | Prime 0.10–0.35 s before contact | Rebound at 85 %. Energy slowly dies away. |
-| **Passive bounce** | No prime | 35 %. You basically just land. |
-| **Air Charge** | As marble in the air, hold A (> 0.12 s), aim with stick, release | Hang almost still, then blast in the aimed direction at 12 → 20 m/s. One per airtime; refills on ground or a perfect. Full spec in `09-board-game-moves.md`. |
+| **Steer** | Stick | Arcade steering: the marble turns toward the stick quickly (7 rad/s); pull back to brake. Air control is weaker but real. |
+| **Perfect rebound** | **Tap A within 0.15 s of any impact, before or after** | Rebound at 115 % of incoming speed + a boost. Crack, chime, flash. Refills Air Charge and blink. |
+| **Wall bounce** | Hit a wall without tapping | Rebound at 85 %. Energy slowly dies away. |
+| **Landing** | Hit a floor without tapping | You just land and keep rolling. No dud bounces. |
+| **Air Charge** | As marble in the air, **hold LB**, aim with the stick, release | Hang almost still, then blast in the aimed direction at 12 → 20 m/s. One per airtime; refills on ground or a perfect. |
 | **Slam** | LT in the air | Drop fast (25 m/s). Slam + perfect = convert height into a big rebound. |
 | **Wall rebound** | Primed marble hits a wall | Reflect off it with a sharp **crack** (`10-game-feel.md`). Perfect adds +1.5 m of height → climb chimneys wall-to-wall. |
 | **Pop** | Release RT in the air | Uncurl with a 1.2 m hop, keep horizontal speed → long jumps. |

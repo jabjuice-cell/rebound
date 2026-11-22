@@ -63,3 +63,13 @@ If nothing has a bright enough crack, record one: two glass marbles knocked toge
 - **Floor rebounds** use the same layers, with a lower Body pitch.
 - **Rebounds off your own checkers** get a light wooden *clack*, like draughts pieces knocked together.
 - **The King's blink** gets a quick ascending "ting" so you never confuse it with a rebound.
+
+
+## King's Step (blink)
+The blink must feel instant but readable:
+- **Afterimages**: 4 gold ghost copies of you along the 2 m path, fading one after another (30 ms apart) and stretching thin.
+- **Light streak** from start to end that flares and fades in 0.15 s.
+- **Crown flash**: a small gold crown pops above the arrival point, spins and floats up as it fades (0.35 s).
+- **Stretch-pop**: you arrive stretched tall and thin, overshoot wide, then settle (0.2 s).
+- **Bursts** at both ends, a high "ting" plus a soft crack, and a 6° camera FOV kick.
+- **Check!**: a refused blink plays a low buzz and a red "CHECK!" pop instead.

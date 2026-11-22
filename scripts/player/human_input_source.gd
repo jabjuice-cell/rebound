@@ -12,8 +12,9 @@ func sample() -> InputFrame:
 	f.curl_held = Input.is_action_pressed("curl")
 	f.slam_pressed = Input.is_action_just_pressed("slam")
 	f.slam_held = Input.is_action_pressed("slam")
-	f.ability_pressed = Input.is_action_just_pressed("ability")
-	f.swap_prev = Input.is_action_just_pressed("swap_prev")
-	f.swap_next = Input.is_action_just_pressed("swap_next")
+	f.checker_pressed = Input.is_action_just_pressed("checker")
+	f.blink_pressed = Input.is_action_just_pressed("blink")
+	f.air_charge_pressed = Input.is_action_just_pressed("air_charge")
+	f.air_charge_held = Input.is_action_pressed("air_charge")
 	f.restart = Input.is_action_just_pressed("restart")
 	return f

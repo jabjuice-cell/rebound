@@ -15,9 +15,9 @@ func _ready() -> void:
 	_axis("curl", JOY_AXIS_TRIGGER_RIGHT, 1.0, [KEY_SHIFT], 0.4)
 	_axis("slam", JOY_AXIS_TRIGGER_LEFT, 1.0, [KEY_CTRL], 0.4)
 	_button("jump", JOY_BUTTON_A, [KEY_SPACE])
-	_button("ability", JOY_BUTTON_X, [KEY_E])
-	_button("swap_prev", JOY_BUTTON_LEFT_SHOULDER, [KEY_Q])
-	_button("swap_next", JOY_BUTTON_RIGHT_SHOULDER, [KEY_R])
+	_button("checker", JOY_BUTTON_X, [KEY_E])
+	_button("blink", JOY_BUTTON_B, [KEY_Q])
+	_button("air_charge", JOY_BUTTON_LEFT_SHOULDER, [KEY_C])
 	_button("restart", JOY_BUTTON_BACK, [KEY_BACKSPACE])
 
 

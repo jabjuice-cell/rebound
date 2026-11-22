@@ -1,7 +1,8 @@
 extends Node3D
 ## TL-00 Move Lab: a hand-built, deliberately tricky test level that teaches every decided move.
 ## Each section has a sign in the world and the same explanation in the HUD.
-## Run with `-- --autotest` to drive the player with a scripted input sequence and print its state.
+## Walk BACKWARDS off the start pad to reach the practice arena (every move unlocked, infinite checkers).
+## Headless checks: `-- --autotest`, `-- --autotest-pieces`, `-- --autotest-bullets`.
 
 const KILL_Y := -22.0
 
@@ -14,6 +15,15 @@ const C_ORG := Color(1.0, 0.56, 0.26)
 const C_PUR := Color(0.64, 0.48, 0.95)
 const C_IVORY := Color(0.96, 0.94, 0.88)
 const C_WALL := Color(0.78, 0.7, 0.92)
+const C_ARENA := Color(0.86, 0.9, 0.96)
+const C_LANE := Color(0.55, 0.12, 0.16)
+
+const ARENA_TITLE := "PRACTICE ARENA"
+const ARENA_HINT := "Every move is unlocked here and checkers are infinite. Die and you respawn in the arena.\n" \
+	+ "Stations: glass to SLAM through (left), a wall-rebound CHIMNEY (back left), BLINK fences and a check zone (centre),\n" \
+	+ "JELLY trampolines to high ledges (centre back), a slope + kicker for ROLL / POP / CHARGE LAUNCH (right),\n" \
+	+ "a high ledge for CHECKER stacks (right), and two ROOK TURRETS for bullet-hell blink practice (back).\n" \
+	+ "Walk back onto the start pad to return to the course."
 
 var b: LevelBuilder
 var player: Player
@@ -26,6 +36,9 @@ var tokens_banked: int = 0
 var tokens_pending: Array = []
 var start_ms: int = 0
 var finished: bool = false
+var in_arena: bool = false
+var arena_spawn := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.85, 10.5))
+var _pieces_before_arena: Array[String] = []
 
 var _autotest: bool = false
 var _tick: int = 0
@@ -46,14 +59,26 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	player.feedback.connect(hud.flash)
 	_build()
+	_build_arena()
 	enter_section(0, true)
 	player.respawn(sections[0]["spawn"], 0)
 	rig.snap_to_target()
 	start_ms = Time.get_ticks_msec()
-	if "--autotest" in OS.get_cmdline_user_args():
+	var args := OS.get_cmdline_user_args()
+	if "--autotest" in args:
 		_start_autotest()
-	elif "--autotest-pieces" in OS.get_cmdline_user_args():
+	elif "--autotest-pieces" in args:
 		_start_autotest_pieces()
+	elif "--autotest-bullets" in args:
+		_start_autotest_bullets()
+	elif "--autotest-arena" in args:
+		_autotest = true
+		player.input_source = ScriptedInputSource.new([
+			{"from": 10, "to": 150, "input": "move", "value": Vector2(0, 1)},  # walk backwards into the arena
+			{"from": 200, "to": 201, "input": "checker"},
+			{"from": 230, "to": 231, "input": "checker"},
+		])
+		get_tree().create_timer(4.0).timeout.connect(func() -> void: print("in_arena=%s pieces=%s infinite=%s" % [in_arena, player.pieces_owned, player.infinite_checkers]))
 
 
 func _physics_process(_delta: float) -> void:
@@ -69,7 +94,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().quit()
 
 
-# ---------------------------------------------------------------- sections & death
+# ---------------------------------------------------------------- sections, arena & death
 
 func _section(title: String, hint: String, pad_center_top: Vector3, pad_size: Vector2, spawn: Vector3) -> void:
 	var i := sections.size()
@@ -79,7 +104,12 @@ func _section(title: String, hint: String, pad_center_top: Vector3, pad_size: Ve
 
 
 func enter_section(i: int, force: bool = false) -> void:
-	if i <= current and not force:
+	if i < 0:
+		_enter_arena()
+		return
+	if in_arena:
+		_exit_arena()
+	elif i <= current and not force:
 		return
 	current = i
 	section_stack = player.checker_stack
@@ -92,11 +122,37 @@ func enter_section(i: int, force: bool = false) -> void:
 	hud.set_section(sections[i]["title"], sections[i]["hint"])
 
 
+func _enter_arena() -> void:
+	if in_arena:
+		return
+	in_arena = true
+	_pieces_before_arena = player.pieces_owned.duplicate()
+	player.grant_piece("king")
+	player.grant_piece("checker")
+	player.infinite_checkers = true
+	player.call("_rebuild_stack")
+	hud.set_section(ARENA_TITLE, ARENA_HINT)
+	hud.flash("PRACTICE ARENA", C_PAD)
+
+
+func _exit_arena() -> void:
+	in_arena = false
+	player.infinite_checkers = false
+	player.pieces_owned = _pieces_before_arena.duplicate()
+	player.call("_apply_piece_color")
+	player.call("_rebuild_stack")
+
+
 func _on_player_died() -> void:
 	tokens_pending.clear()
 	for n in get_tree().get_nodes_in_group("resettable"):
 		n.call("reset")
-	player.respawn(sections[current]["spawn"], section_stack)
+	if in_arena:
+		player.respawn(arena_spawn, 0)
+		rig.yaw = PI
+	else:
+		player.respawn(sections[current]["spawn"], section_stack)
+		rig.yaw = 0.0
 	rig.snap_to_target()
 
 
@@ -126,7 +182,7 @@ func finish() -> void:
 		return
 	finished = true
 	var secs := (Time.get_ticks_msec() - start_ms) / 1000.0
-	hud.set_section("BOARD CLEARED!", "Deaths: %d\nTime: %.1f s\nTokens: %d / 3\n\nEvery move works. Press Back / Backspace to replay the last section, or Esc to quit." % [player.deaths, secs, tokens_banked + tokens_pending.size()])
+	hud.set_section("BOARD CLEARED!", "Deaths: %d\nTime: %.1f s\nTokens: %d / 3\n\nEvery move works. Walk back to the start for the practice arena, press Back / Backspace to replay this section, or Esc to quit." % [player.deaths, secs, tokens_banked + tokens_pending.size()])
 	hud.flash("BOARD CLEARED!", LevelBuilder.GOLD)
 
 
@@ -134,23 +190,23 @@ func _refresh_hud() -> void:
 	var pieces := "none yet"
 	if not player.pieces_owned.is_empty():
 		pieces = ""
-		for i in player.pieces_owned.size():
-			var n := player.pieces_owned[i].capitalize()
-			pieces += ("[%s]  " % n) if i == player.piece_index else ("%s  " % n)
+		for id in player.pieces_owned:
+			pieces += "%s (%s)  " % [id.capitalize(), "B / Q" if id == "king" else "X / E"]
 	var form := "Pawn" if player.form == Player.Form.FOOT else "Marble"
-	if player.primed:
-		form += " (primed)"
+	if player.tapped:
+		form += " (tapped)"
 	if player.air_charging:
 		form += " (charging)"
-	hud.set_status("Form: %s\nPieces: %s\nCheckers: %d / %d\nAir Charge: %s    Blink: %s\nPerfect chain: %d\nDeaths: %d    Tokens: %d (+%d held)\nSection %d / %d" % [
-		form, pieces, player.checker_stack, player.checker_max,
+	var checkers := "infinite" if player.infinite_checkers else "%d / %d" % [player.checker_stack, player.checker_max]
+	var where := "Practice arena" if in_arena else "Section %d / %d" % [current + 1, sections.size()]
+	hud.set_status("Form: %s\nPieces: %s\nCheckers: %s\nAir Charge: %s    Blink: %s\nPerfect chain: %d\nDeaths: %d    Tokens: %d (+%d held)\n%s" % [
+		form, pieces, checkers,
 		"ready" if player.air_charge_ready else "used",
 		"ready" if player.king_air_ready else "used",
-		player.perfect_chain, player.deaths, tokens_banked, tokens_pending.size(),
-		current + 1, sections.size()])
+		player.perfect_chain, player.deaths, tokens_banked, tokens_pending.size(), where])
 
 
-# ---------------------------------------------------------------- the level
+# ---------------------------------------------------------------- the course
 
 func _build() -> void:
 	# ---- 1: Run & Jump --------------------------------------------------
@@ -161,6 +217,7 @@ func _build() -> void:
 		+ "You can still jump a split second after leaving a ledge, and an early press is remembered.\n"
 		+ "Gaps get wider and landings smaller. Die and you're back here instantly.\n"
 		+ "Restart a section any time: Back / Backspace.\n"
+		+ "PRACTICE ARENA: walk backwards off this pad to try every move freely.\n"
 		+ "SECRET: something odd sticks out under the first platform...",
 		Vector3(0, 0, 0), Vector2(6, 6), Vector3(0, 0.85, 1.5))
 	b.plat(0, 0.0, -6.5, -9.5, 3.0, C_CARD)
@@ -174,6 +231,7 @@ func _build() -> void:
 	b.plat(0, 2.0, -24.4, -28.4, 6.0, C_PAD)
 	_section("2 - THE MARBLE: CURL, ROLL & POP",
 		"Hold RT / Shift to curl into the Marble. Let go to stand back up.\n"
+		+ "Steer with the stick: the Marble turns toward it quickly. Pull back to brake.\n"
 		+ "Roll down the slope to build speed: the Marble keeps its momentum.\n"
 		+ "POP: let go of RT / Shift while in the AIR for a small hop that keeps all your speed.\n"
 		+ "The gap at the bottom is too long to just roll off. Roll off the edge, THEN pop.",
@@ -185,21 +243,21 @@ func _build() -> void:
 	b.plat(0, -2.5, -53.6, -59.6, 6.0, C_PAD)
 	_section("3 - CHARGE LAUNCH",
 		"As the Marble ON THE GROUND: hold A / Space to charge (up to 0.6 s), release to launch.\n"
-		+ "Aim with the stick (no stick = the way you're facing).\n"
+		+ "Aim with the stick while charging (no stick = the way you're facing).\n"
 		+ "Only a FULL charge up the kicker ramp clears this gap.\n"
 		+ "The grey felt pad kills all bounce, so you stop dead on it.",
 		Vector3(0, -2.5, -56.6), Vector2(6, 6), Vector3(0, -1.65, -54.6))
 	b.ramp(Vector3(0, -2.5, -59.6), Vector3(0, -1.3, -62.1), 4.0, C_ORG, 0.5)
 	b.plat(0, -4.0, -68.6, -74.6, 6.0, LevelBuilder.FELT, ["felt"])
 
-	# ---- 4: Prime, slam & rebound -----------------------------------------
+	# ---- 4: Tap, slam & rebound -------------------------------------------
 	b.plat(0, -4.0, -74.6, -78.6, 6.0, C_PAD)
-	_section("4 - PRIME, SLAM & REBOUND",
-		"As the Marble in the AIR, TAP A / Space to PRIME: you'll rebound off the next surface.\n"
-		+ "A ring shows where you'll land. It shrinks to nothing at impact and turns GREEN when it's time: tap then.\n"
-		+ "PERFECT (last 0.1 s) = more height than you fell.  GOOD = less.  No tap = you just land.\n"
-		+ "SLAM: LT / Ctrl drops you straight down, fast. Slam + Prime turns height into a big bounce.\n"
-		+ "Drop into the pit, slam, prime, and rebound onto the HIGHER ledge ahead.\n"
+	_section("4 - TAP, SLAM & REBOUND",
+		"As the Marble, TAP A / Space as you hit something: tapping just before OR just after counts.\n"
+		+ "A ring shows where you'll land and turns GREEN when it's time to tap.\n"
+		+ "PERFECT = you bounce higher than you fell. No tap = walls bounce you a little, floors just land.\n"
+		+ "SLAM: LT / Ctrl drops you straight down, fast. Slam + tap turns height into a big bounce.\n"
+		+ "Drop into the pit, slam, tap, and rebound onto the HIGHER ledge ahead.\n"
 		+ "SECRET: glass breaks if you slam it.",
 		Vector3(0, -4.0, -76.6), Vector2(6, 4), Vector3(0, -3.15, -75.8))
 	b.block(-3.0, -1.0, -9.0, -8.0, -78.6, -84.6, C_BLUE)
@@ -213,10 +271,10 @@ func _build() -> void:
 	# ---- 5: Wall rebound chimney ------------------------------------------
 	b.block(-3.0, 3.0, -9.0, -3.0, -84.6, -88.6, C_PAD)
 	_section("5 - WALL REBOUND CHIMNEY",
-		"A primed Marble rebounds off WALLS with a sharp CRACK. Perfect wall hits lift you higher.\n"
-		+ "Start: jump, curl in the air, push toward a wall, and tap A / Space just before you hit it.\n"
-		+ "Keep tapping just before each wall: crack, crack, crack. Every perfect in a row plays the next note.\n"
-		+ "Pink jelly bands make any primed hit a perfect.  At the top, steer forward onto the ledge.\n"
+		"Walls always bounce the Marble back. Tap A / Space as you hit one for a PERFECT CRACK that lifts you higher.\n"
+		+ "Start: jump, curl in the air, push toward a wall, tap as you hit it.\n"
+		+ "Keep tapping on each wall: crack, crack, crack. Every perfect in a row plays the next note.\n"
+		+ "Pink jelly bands always give a perfect.  At the top, steer forward onto the ledge.\n"
 		+ "SECRET: keep chaining perfects past the top.",
 		Vector3(0, -3.0, -86.6), Vector2(6, 4), Vector3(0, -2.15, -86.0))
 	b.block(-1.5, 1.5, -4.0, -3.0, -88.6, -91.6, C_WALL)
@@ -232,12 +290,12 @@ func _build() -> void:
 	# ---- 6: Air charge -----------------------------------------------------
 	b.plat(0, 7.0, -92.6, -98.6, 6.0, C_PAD)
 	_section("6 - AIR CHARGE",
-		"As the Marble in the AIR, HOLD A / Space: you hang almost still while it charges.\n"
+		"As the Marble in the AIR, HOLD LB / C: you hang almost still while it charges.\n"
 		+ "Aim with the stick: push = that way (slightly upward). No stick = straight up. Hold LT / Ctrl = aim downward.\n"
-		+ "Release to blast off: stronger the longer you hold (full at 0.5 s). Dots preview your path.\n"
+		+ "Let go of LB / C to blast off: stronger the longer you hold (full at 0.5 s). Dots preview your path.\n"
 		+ "One per jump. It refills when you land OR on any PERFECT rebound.\n"
 		+ "Part 1: jump, curl, Air Charge across the gap.\n"
-		+ "Part 2: drop onto the pink jelly (perfect rebound = Air Charge refilled), then Air Charge across again.",
+		+ "Part 2: drop onto the pink jelly (a perfect = Air Charge refilled), then Air Charge across again.",
 		Vector3(0, 7.0, -95.6), Vector2(6, 6), Vector3(0, 7.85, -94.0))
 	b.plat(0, 4.5, -107.6, -111.6, 4.0, C_GRN)
 	b.plat(0, 0.0, -113.6, -117.6, 4.0, LevelBuilder.JELLY, ["jelly"])
@@ -246,7 +304,7 @@ func _build() -> void:
 	b.plat(0, 1.5, -124.6, -129.6, 6.0, C_PAD)
 	_section("7 - PROMOTION: KING",
 		"Step on the gold pedestal to become the KING.\n"
-		+ "KING'S STEP: X / E + stick = blink one square (2 m) in any of 8 directions. You keep your speed.\n"
+		+ "KING'S STEP: B / Q (+ stick) = blink one square (2 m) in any of 8 directions. You keep your speed.\n"
 		+ "Blinks pass through THIN YELLOW BARS (not solid walls). You're briefly invulnerable.\n"
 		+ "CAN'T MOVE INTO CHECK: a blink into a hazard is refused. Find the safe square.\n"
 		+ "One blink per jump (refills on landing or a perfect). Blink MID-JUMP to cross the long gap at the end.",
@@ -265,9 +323,9 @@ func _build() -> void:
 	# ---- 8: Checker --------------------------------------------------------
 	b.plat(0, 1.5, -152.1, -156.1, 6.0, C_PAD)
 	_section("8 - PROMOTION: CHECKER",
-		"Step on the red pedestal to gain the CHECKER. You keep the King: swap instantly with LB / RB (Q / R).\n"
+		"Step on the red pedestal to gain the CHECKER. You keep the King on B / Q.\n"
 		+ "Walk over or land on loose checkers to stack them on your head (max 8).\n"
-		+ "X / E as Checker: in the AIR = drop one under your feet (a foothold = another jump). On the GROUND = drop one in front.\n"
+		+ "X / E: in the AIR = drop one under your feet (a foothold = another jump). On the GROUND = drop one in front.\n"
 		+ "Drop onto a placed checker to stack it: 2 high = KINGED, a springy jump (gold rim).\n"
 		+ "Cross the big gap on footholds, then build your way up the wall. Run out and you're stuck, so don't waste them!",
 		Vector3(0, 1.5, -154.1), Vector2(6, 4), Vector3(0, 2.35, -152.6))
@@ -278,23 +336,110 @@ func _build() -> void:
 	b.checker_pickup(Vector3(-1.0, 2.1, -170.0))
 	b.checker_pickup(Vector3(1.0, 2.1, -170.0))
 
-	# ---- 9: Finale ---------------------------------------------------------
+	# ---- 9: Mix it up ------------------------------------------------------
 	b.block(-3.0, 3.0, 0.5, 5.0, -172.1, -178.1, C_PAD)
-	_section("9 - FINALE: SWAP!",
-		"Everything at once. Jump off the edge, BLINK through the hanging bars mid-air (King),\n"
-		+ "swap to the Checker (LB / RB), drop a foothold, jump again to the far platform.\n"
-		+ "Then reach the gold flag on the high platform any way you like: Air Charge, blink or checkers.\n"
-		+ "Swapping is instant and keeps your speed and charges.",
+	_section("9 - MIX IT UP",
+		"Everything at once. Jump off the edge, BLINK (B / Q) through the hanging bars mid-air,\n"
+		+ "drop a checker (X / E) under your feet, and jump again to the far platform.\n"
+		+ "Then get up onto the next platform any way you like: Air Charge, blink or checkers.",
 		Vector3(0, 5.0, -175.1), Vector2(6, 6), Vector3(0, 5.85, -173.4))
 	b.checker_pickup(Vector3(-1.0, 5.6, -176.5))
 	b.checker_pickup(Vector3(1.0, 5.6, -176.5))
 	b.bars(-2.9, 2.9, -182.6, 3.0, 10.0)
 	b.plat(0, 5.0, -187.1, -191.1, 5.0, C_GRN)
-	b.plat(0, 6.5, -196.1, -200.1, 5.0, LevelBuilder.GOLD)
-	b.finish(Vector3(0, 6.5, -198.1), self)
+
+	# ---- 10: Bullet hell ---------------------------------------------------
+	b.plat(0, 6.5, -196.1, -200.1, 5.0, C_PAD)
+	_section("10 - BULLET HELL",
+		"ROOK TURRETS fire walls of bullets down the corridor. They're too tall to jump over and too wide to dodge.\n"
+		+ "BLINK THROUGH each wall (B / Q) just before it reaches you: a blink makes you briefly invulnerable.\n"
+		+ "Blinking INTO a bullet is refused (check!), so blink when the wall is right in front of you.\n"
+		+ "Ground blinks recharge in 0.3 s: find the rhythm. Every volley is the same every attempt.\n"
+		+ "Then cross the spinning turret's platform: slip between the arms, blink across one when you're trapped.",
+		Vector3(0, 6.5, -198.1), Vector2(5, 4), Vector3(0, 7.35, -197.0))
+	b.plat(0, 6.5, -200.1, -224.1, 6.0, C_IVORY)
+	b.plat(0, 6.5, -224.1, -236.1, 9.0, C_WALL)
+	b.rook_turret(Vector3(0, 6.5, -225.0), {"pattern": "wall", "direction": Vector3.BACK, "width": 6.0,
+		"rows": [0.4, 1.3, 2.2], "speed": 6.0, "period": 1.1, "phase": 0.5, "max_distance": 24.8})
+	b.rook_turret(Vector3(0, 6.5, -231.1), {"pattern": "spiral", "rows": [0.6, 1.5], "speed": 5.0,
+		"period": 0.08, "arms": 3, "spin": 1.3, "max_distance": 5.2})
+	b.plat(0, 6.5, -236.1, -240.1, 6.0, LevelBuilder.GOLD)
+	b.finish(Vector3(0, 6.5, -238.6), self)
 
 
-# ---------------------------------------------------------------- autotest
+# ---------------------------------------------------------------- the practice arena (behind the start)
+
+func _build_arena() -> void:
+	b.plat(0, 0.0, 8.0, 3.0, 3.0, C_ARENA)  # bridge from the start pad
+	b.block(-20.0, 20.0, -1.0, 0.0, 8.0, 48.0, C_ARENA)
+	b.block(-20.6, -20.0, 0.0, 0.6, 8.0, 48.0, C_WALL)  # low rim
+	b.block(20.0, 20.6, 0.0, 0.6, 8.0, 48.0, C_WALL)
+	b.block(-20.6, 20.6, 0.0, 0.6, 48.0, 48.6, C_WALL)
+	b.block(-20.6, -1.5, 0.0, 0.6, 7.4, 8.0, C_WALL)
+	b.block(1.5, 20.6, 0.0, 0.6, 7.4, 8.0, C_WALL)
+	b.section_trigger(-1, Vector3(0, 6.0, 28.0), Vector3(40.0, 12.0, 40.0), self)
+	b.signpost(Vector3(-6.0, 4.5, 9.0), ARENA_TITLE + "\n" + ARENA_HINT)
+
+	# glass platform with a slam hole (left)
+	b.block(-19.0, -17.0, 0.0, 3.0, 14.0, 20.0, C_BLUE)
+	b.block(-15.0, -13.0, 0.0, 3.0, 14.0, 20.0, C_BLUE)
+	b.block(-17.0, -15.0, 0.0, 3.0, 14.0, 16.0, C_BLUE)
+	b.block(-17.0, -15.0, 0.0, 3.0, 18.0, 20.0, C_BLUE)
+	b.glass(-17.0, -15.0, 2.7, 3.0, 16.0, 18.0)
+	b.block(-12.5, -11.0, 0.0, 1.0, 14.0, 16.0, C_CARD)
+	b.block(-12.5, -11.0, 0.0, 2.0, 16.0, 18.0, C_CARD)
+	b.label(Vector3(-16.0, 5.5, 17.0), "SLAM THROUGH GLASS\nMarble in the air + LT / Ctrl")
+
+	# wall-rebound chimney (back left)
+	b.block(-18.0, -17.0, 0.0, 10.0, 38.0, 41.0, C_WALL)
+	b.block(-14.0, -13.0, 0.0, 10.0, 38.0, 41.0, C_WALL)
+	b.block(-18.0, -13.0, 0.0, 10.0, 41.0, 42.0, C_WALL)
+	for band in [[2.0, 3.5], [6.0, 7.5]]:
+		b.block(-17.0, -16.9, band[0], band[1], 38.0, 41.0, LevelBuilder.JELLY, ["jelly"])
+		b.block(-14.1, -14.0, band[0], band[1], 38.0, 41.0, LevelBuilder.JELLY, ["jelly"])
+	b.label(Vector3(-15.5, 11.5, 39.5), "WALL REBOUND CHIMNEY\nTap A / Space on each wall")
+
+	# blink lane: fences, a pin strip and a check zone (centre)
+	b.bars(-2.9, 2.9, 17.0, 0.0, 4.5)
+	b.bars(-2.9, 2.9, 19.8, 0.0, 4.5)
+	b.hazard(-3.0, 3.0, 20.0, 20.4, 0.0)
+	b.bars(-2.9, 2.9, 20.6, 0.0, 4.5)
+	b.bars(-2.9, 2.9, 22.8, 0.0, 4.5)
+	b.hazard(-3.0, 0.6, 23.0, 25.0, 0.0)
+	b.hazard(0.6, 3.0, 23.0, 23.6, 0.0)
+	b.bars(-2.9, 2.9, 25.6, 0.0, 4.5)
+	b.label(Vector3(0.0, 5.5, 20.0), "KING'S STEP: B / Q\nThrough bars, never into check")
+
+	# jelly trampolines up to high ledges (centre back)
+	for x in [-4.0, 0.0, 4.0]:
+		b.plat(x, 0.15, 31.0, 33.0, 2.0, LevelBuilder.JELLY, ["jelly"], 0.15)
+	b.block(-6.0, -2.0, 0.0, 5.0, 35.0, 37.0, C_GRN)
+	b.block(2.0, 6.0, 0.0, 7.0, 35.0, 37.0, C_ORG)
+	b.label(Vector3(0.0, 9.0, 34.0), "JELLY: always a perfect bounce\nCurl, drop on it, reach the ledges")
+
+	# slope, kicker and felt (right)
+	b.block(16.0, 20.0, 0.0, 4.0, 42.0, 46.0, C_YEL)
+	b.block(13.5, 16.0, 0.0, 2.0, 43.0, 45.0, C_CARD)
+	b.ramp(Vector3(18.0, 4.0, 42.0), Vector3(18.0, 0.0, 30.0), 4.0, C_YEL)
+	b.ramp(Vector3(18.0, 0.0, 27.0), Vector3(18.0, 1.2, 24.5), 4.0, C_ORG, 0.5)
+	b.block(15.0, 20.0, 0.0, 0.08, 12.0, 18.0, LevelBuilder.FELT, ["felt"])
+	b.label(Vector3(18.0, 6.5, 44.0), "ROLL, POP & CHARGE LAUNCH\nRT / Shift, release in the air = pop")
+
+	# checker ledge (right)
+	b.block(9.0, 13.0, 0.0, 4.0, 30.0, 34.0, C_PUR)
+	b.label(Vector3(11.0, 6.5, 32.0), "CHECKERS: X / E (infinite here)\nFootholds in the air, stack 2 = kinged")
+
+	# rook turrets for bullet-hell practice (back)
+	b.block(-10.0, -6.0, 0.0, 0.02, 26.5, 46.0, C_LANE)
+	b.rook_turret(Vector3(-8.0, 0.0, 46.5), {"pattern": "wall", "direction": Vector3.FORWARD, "width": 4.0,
+		"rows": [0.4, 1.3, 2.2], "speed": 5.0, "period": 1.4, "max_distance": 20.0})
+	b.label(Vector3(-8.0, 4.8, 28.0), "BULLET WALLS\nBlink through them with B / Q")
+	b.rook_turret(Vector3(5.0, 0.0, 44.0), {"pattern": "spiral", "rows": [0.6, 1.5], "speed": 5.0,
+		"period": 0.08, "arms": 3, "spin": 1.3, "max_distance": 5.0})
+	b.label(Vector3(5.0, 5.5, 39.5), "SPINNING TURRET\nSlip between the arms")
+
+
+# ---------------------------------------------------------------- autotests
 
 func _start_autotest() -> void:
 	_autotest = true
@@ -303,21 +448,19 @@ func _start_autotest() -> void:
 	player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
 	player.input_source = ScriptedInputSource.new([
 		{"from": 30, "to": 60, "input": "jump"},             # full jump
-		{"from": 100, "to": 101, "input": "swap_prev"},      # -> King
-		{"from": 110, "to": 111, "input": "ability"},        # blink forward on the ground
-		{"from": 140, "to": 141, "input": "swap_next"},      # -> Checker
+		{"from": 110, "to": 111, "input": "blink"},          # blink forward on the ground
 		{"from": 160, "to": 190, "input": "jump"},
-		{"from": 180, "to": 181, "input": "ability"},        # no checkers yet: "stack empty"
+		{"from": 180, "to": 181, "input": "checker"},        # foothold mid-air (none yet: "stack empty")
 		{"from": 260, "to": 700, "input": "curl"},           # Marble
 		{"from": 300, "to": 372, "input": "jump"},           # ground charge 0.6 s, launch forward
-		{"from": 380, "to": 381, "input": "jump"},           # prime in the air
-		{"from": 400, "to": 460, "input": "jump"},           # Air Charge (hold), straight up
-		{"from": 520, "to": 521, "input": "slam"},
+		{"from": 404, "to": 405, "input": "jump"},           # tap at impact
+		{"from": 430, "to": 490, "input": "air_charge"},     # Air Charge (hold LB), straight up
+		{"from": 540, "to": 541, "input": "slam"},
 	])
 
 
 func _start_autotest_pieces() -> void:
-	# Starts in front of the second fence in section 7 with both pieces and 3 checkers.
+	# Starts in front of the second fence in section 7.
 	_autotest = true
 	player.grant_piece("king")
 	player.grant_piece("checker")
@@ -325,18 +468,27 @@ func _start_autotest_pieces() -> void:
 	player.global_position = Vector3(0.0, 2.3, -137.2)
 	player.checker_stack = 3
 	player.input_source = ScriptedInputSource.new([
-		{"from": 20, "to": 21, "input": "swap_prev"},                      # -> King
-		{"from": 30, "to": 31, "input": "ability"},                        # blink forward into the pins: CHECK!
+		{"from": 30, "to": 31, "input": "blink"},                          # blink forward into the pins: CHECK!
 		{"from": 40, "to": 61, "input": "move", "value": Vector2(1, 0)},   # walk right into the safe lane
 		{"from": 118, "to": 122, "input": "move", "value": Vector2(0, -1)},
-		{"from": 120, "to": 121, "input": "ability"},                      # blink forward: allowed
+		{"from": 120, "to": 121, "input": "blink"},                        # blink forward: allowed
 		{"from": 163, "to": 167, "input": "move", "value": Vector2(0, -1)},
-		{"from": 165, "to": 166, "input": "ability"},                      # blink through the exit fence (after the 0.3 s ground cooldown)
-		{"from": 180, "to": 181, "input": "swap_next"},                    # -> Checker
+		{"from": 165, "to": 166, "input": "blink"},                        # through the exit fence
 		{"from": 200, "to": 240, "input": "jump"},
-		{"from": 230, "to": 231, "input": "ability"},                      # foothold under feet mid-air
-		{"from": 330, "to": 331, "input": "ability"},                      # ground drop in front
-		{"from": 360, "to": 361, "input": "ability"},                      # drop again: stacks (kinged)
+		{"from": 230, "to": 231, "input": "checker"},                      # foothold under feet mid-air
+		{"from": 330, "to": 331, "input": "checker"},                      # ground drop in front
+		{"from": 360, "to": 361, "input": "checker"},                      # drop again: stacks (kinged)
+	])
+
+
+func _start_autotest_bullets() -> void:
+	# Stands in the bullet corridor; blinks through the first wall, then gets hit by the second.
+	_autotest = true
+	player.grant_piece("king")
+	player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
+	player.global_position = Vector3(0.0, 7.3, -210.0)
+	player.input_source = ScriptedInputSource.new([
+		{"from": 340, "to": 341, "input": "blink"},
 	])
 
 
@@ -344,9 +496,9 @@ func _autotest_tick() -> void:
 	_tick += 1
 	if _tick % 30 == 0:
 		var p := player.global_position
-		print("[t=%d] pos=(%.2f, %.2f, %.2f) vel=(%.1f, %.1f, %.1f) form=%s floor=%s deaths=%d section=%d" % [
+		print("[t=%d] pos=(%.2f, %.2f, %.2f) vel=(%.1f, %.1f, %.1f) form=%s floor=%s deaths=%d" % [
 			_tick, p.x, p.y, p.z, player.velocity.x, player.velocity.y, player.velocity.z,
-			"FOOT" if player.form == Player.Form.FOOT else "MARBLE", player.is_on_floor(), player.deaths, current + 1])
+			"FOOT" if player.form == Player.Form.FOOT else "MARBLE", player.is_on_floor(), player.deaths])
 	if _tick == 600:
 		var placed := get_tree().get_nodes_in_group("placed_checker").size()
 		var kinged := get_tree().get_nodes_in_group("kinged").size()

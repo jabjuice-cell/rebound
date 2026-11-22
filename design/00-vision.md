@@ -62,5 +62,6 @@
 - `07-playtester.md`: the automated playtester
 - `08-marble-run.md`: marble-run track pieces and adhesion physics
 - `09-board-game-moves.md`: Air Charge, proposed Pawn moves, more piece ideas, board objects
-- `10-game-feel.md`: the wall crack and rebound feedback
+- `10-game-feel.md`: the wall crack, rebound and blink feedback
+- `11-bullet-hell.md`: rook turrets and blink-through bullet patterns
 - `open-questions.md`: things still to decide

@@ -12,8 +12,8 @@ config_version=5
 
 config/name="Rebound"
 config/description="Precision-hard 3D platformer with a charge-and-bounce ball, board-game-piece transformations and procedurally generated levels."
-config/features=PackedStringArray("4.7", "Forward Plus")
 run/main_scene="res://scenes/levels/tl00_move_lab.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 

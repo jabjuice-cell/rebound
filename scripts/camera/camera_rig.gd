@@ -71,6 +71,10 @@ func _physics_process(delta: float) -> void:
 	if _shake > 0.0:
 		off = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * _shake * 0.25
 		_shake = maxf(_shake - delta, 0.0)
+	if target.fov_kick > 0.0:  # blink punch: widen the view for a moment
+		cam.fov = 62.0 + target.fov_kick
+		target.fov_kick = 0.0
+	cam.fov = lerpf(cam.fov, 62.0, 1.0 - exp(-10.0 * delta))
 	cam.global_position = desired + off
 	if cam.global_position.distance_to(_focus) > 0.05:
 		cam.look_at(_focus + off, Vector3.UP)

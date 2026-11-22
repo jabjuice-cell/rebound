@@ -1,6 +1,6 @@
 {
   "_doc": "Single source of truth for movement. Read by the player controller AND the level generator. Units: metres, seconds. Tune in scenes/gym.",
-  "version": 2,
+  "version": 3,
   "foot": {
     "run_speed": 8.0,
     "ground_accel": 60.0,
@@ -41,7 +41,8 @@
         "ground",
         "perfect_rebound"
       ],
-      "wall_cling": true
+      "wall_cling": true,
+      "button": "LB (hold) / C"
     },
     "rebound": {
       "perfect_window": 0.1,
@@ -53,7 +54,19 @@
       "passive_restitution": 0.35,
       "wall_perfect_vertical_bonus": 1.5,
       "max_apex_above_contact": 8.0,
-      "max_speed": 22.0
+      "max_speed": 22.0,
+      "mode": "tap_at_impact",
+      "_doc": "Tap A within tap_window_before before OR tap_window_after after any impact = PERFECT. Untapped: walls rebound at good_restitution, floors just land. Jelly always rebounds as perfect.",
+      "tap_window_before": 0.15,
+      "tap_window_after": 0.15
+    },
+    "steering": {
+      "_doc": "Arcade steering: velocity turns toward the stick, pulling back brakes.",
+      "turn_rate": 7.0,
+      "brake_decel": 30.0,
+      "brake_angle_deg": 130.0,
+      "air_control": 1.0,
+      "coast_decel": 4.0
     }
   },
   "track": {

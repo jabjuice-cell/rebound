@@ -6,10 +6,11 @@ extends CanvasLayer
 
 const CONTROLS := "CONTROLS   (gamepad  /  keyboard)\n" \
 	+ "Move: Left stick / WASD        Camera: Right stick / Arrow keys\n" \
-	+ "A / Space: Jump.  As Marble: hold on ground = Charge Launch, tap in air = Prime, hold in air = Air Charge\n" \
+	+ "A / Space: Jump.  As Marble: hold on ground = Charge Launch, tap as you hit something = PERFECT rebound\n" \
 	+ "RT / Shift (hold): curl into the Marble.  Release in the air = Pop\n" \
+	+ "LB / C (hold, Marble in the air): Air Charge, aim with the stick, release to blast\n" \
 	+ "LT / Ctrl: Slam (Marble, in the air).  Hold during Air Charge = aim downward\n" \
-	+ "X / E: piece ability (King = Blink, Checker = Drop)     LB, RB / Q, R: swap piece\n" \
+	+ "B / Q: King's Step (blink)      X / E: drop a Checker\n" \
 	+ "Back / Backspace: restart section     Esc: quit"
 
 var _title: Label

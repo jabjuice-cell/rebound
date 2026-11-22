@@ -341,6 +341,30 @@ func signpost(pos: Vector3, text: String) -> Label3D:
 	return l
 
 
+## A rook turret (bullet emitter) with a castle-tower body. `opts` sets BulletEmitter fields.
+func rook_turret(pos: Vector3, opts: Dictionary) -> BulletEmitter:
+	block(pos.x - 0.7, pos.x + 0.7, pos.y, pos.y + 2.6, pos.z - 0.7, pos.z + 0.7, Color(0.35, 0.1, 0.14))
+	for i in 4:
+		var ang := TAU * float(i) / 4.0 + PI / 4.0
+		var c := pos + Vector3(cos(ang) * 0.55, 2.6, sin(ang) * 0.55)
+		block(c.x - 0.18, c.x + 0.18, c.y, c.y + 0.4, c.z - 0.18, c.z + 0.18, Color(0.35, 0.1, 0.14))
+	var e := BulletEmitter.new()
+	for k in opts:
+		e.set(k, opts[k])
+	root.add_child(e)
+	e.global_position = pos
+	return e
+
+
+## A small floating label (station names in the arena).
+func label(pos: Vector3, text: String) -> Label3D:
+	var l := signpost(pos, text)
+	l.font_size = 40
+	l.width = 600.0
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
 # ---------------------------------------------------------------- inner node types
 
 class Hazard extends Area3D:
@@ -410,6 +434,7 @@ class GlassPane extends StaticBody3D:
 	func shatter() -> void:
 		collision_layer = 0
 		visible = false
+		get_tree().create_timer(4.0).timeout.connect(reset)  # glass grows back, so it can be practised
 
 	func reset() -> void:
 		collision_layer = 1
