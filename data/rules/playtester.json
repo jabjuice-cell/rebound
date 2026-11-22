@@ -3,17 +3,77 @@
   "version": 1,
   "tick_hz": 120,
   "profiles": {
-    "novice":  { "reaction_ms": 350, "timing_sigma_ms": 45, "stick_sigma_deg": 8, "perfect_rate": 0.30 },
-    "skilled": { "reaction_ms": 250, "timing_sigma_ms": 25, "stick_sigma_deg": 4, "perfect_rate": 0.65 },
-    "expert":  { "reaction_ms": 200, "timing_sigma_ms": 15, "stick_sigma_deg": 2, "perfect_rate": 0.85 }
+    "novice": {
+      "reaction_ms": 350,
+      "timing_sigma_ms": 45,
+      "stick_sigma_deg": 8,
+      "perfect_rate": 0.3
+    },
+    "skilled": {
+      "reaction_ms": 250,
+      "timing_sigma_ms": 25,
+      "stick_sigma_deg": 4,
+      "perfect_rate": 0.65
+    },
+    "expert": {
+      "reaction_ms": 200,
+      "timing_sigma_ms": 15,
+      "stick_sigma_deg": 2,
+      "perfect_rate": 0.85
+    },
+    "assist_max": {
+      "base": "novice",
+      "apply_assist": "all_max",
+      "use": "smoke_test_softlocks_only"
+    }
   },
   "monte_carlo_runs": 100,
   "tiers": {
-    "1": { "window_min_frames": 10, "window_max_frames": 24, "expert_beat_success_min": 0.95, "skilled_section_success": [0.40, 0.70] },
-    "2": { "window_min_frames": 8,  "window_max_frames": 20, "expert_beat_success_min": 0.92, "skilled_section_success": [0.25, 0.50] },
-    "3": { "window_min_frames": 7,  "window_max_frames": 16, "expert_beat_success_min": 0.90, "skilled_section_success": [0.15, 0.35] },
-    "4": { "window_min_frames": 6,  "window_max_frames": 13, "expert_beat_success_min": 0.87, "skilled_section_success": [0.08, 0.20] },
-    "5": { "window_min_frames": 5,  "window_max_frames": 10, "expert_beat_success_min": 0.85, "skilled_section_success": [0.03, 0.12] }
+    "1": {
+      "window_min_frames": 10,
+      "window_max_frames": 24,
+      "expert_beat_success_min": 0.95,
+      "skilled_section_success": [
+        0.4,
+        0.7
+      ]
+    },
+    "2": {
+      "window_min_frames": 8,
+      "window_max_frames": 20,
+      "expert_beat_success_min": 0.92,
+      "skilled_section_success": [
+        0.25,
+        0.5
+      ]
+    },
+    "3": {
+      "window_min_frames": 7,
+      "window_max_frames": 16,
+      "expert_beat_success_min": 0.9,
+      "skilled_section_success": [
+        0.15,
+        0.35
+      ]
+    },
+    "4": {
+      "window_min_frames": 6,
+      "window_max_frames": 13,
+      "expert_beat_success_min": 0.87,
+      "skilled_section_success": [
+        0.08,
+        0.2
+      ]
+    },
+    "5": {
+      "window_min_frames": 5,
+      "window_max_frames": 10,
+      "expert_beat_success_min": 0.85,
+      "skilled_section_success": [
+        0.03,
+        0.12
+      ]
+    }
   },
   "fairness": {
     "telegraph_profile": "skilled",
@@ -24,11 +84,34 @@
   "trickiness": {
     "spike_ratio_min": 0.5,
     "greedy_route_must_fail_per_section": 1,
-    "decision_density_tension": [1.5, 4.0],
+    "decision_density_tension": [
+      1.5,
+      4.0
+    ],
     "decision_density_release_max": 1.5,
     "combo_swap_required_beats_per_section": 2
   },
-  "tuning": { "max_iterations": 12, "max_section_regenerations": 20 },
-  "ghost": { "offer_after_deaths": 20 },
-  "budget": { "cpu_seconds_per_section": 3.0 }
+  "tuning": {
+    "max_iterations": 12,
+    "max_section_regenerations": 20
+  },
+  "ghost": {
+    "offer_after_deaths": 20
+  },
+  "budget": {
+    "cpu_seconds_per_section": 3.0
+  },
+  "macro_actions": [
+    "run_to",
+    "jump",
+    "curl",
+    "pop",
+    "charge_launch",
+    "prime",
+    "air_charge",
+    "slam",
+    "ability",
+    "swap",
+    "wait"
+  ]
 }

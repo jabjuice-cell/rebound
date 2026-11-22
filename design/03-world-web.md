@@ -5,18 +5,18 @@ The world is a web of boards pinned to the designer's cork pinboard and joined b
 ```
    Outer ring (combos between neighbours):
 
-        Whirl Flip ─── SPINNING TOP ─── Flick Spin
+        Whirl Flip ─── SPINNING TOP ─── Sky Gallop
              |                               |
-       REVERSI DISC     First Draft      TIDDLYWINK
+       REVERSI DISC     First Draft        KNIGHT
              |          (centre,             |
-      Flipside Puzzle    start)          Chain Shot
+      Flipside Puzzle    start)       Gallop & Topple
              |                               |
        JIGSAW PIECE                       DOMINO
              |                               |
         Lock & Roll ────── DIE ──────── Topple Tower
 
    The First Draft links to all six PIECE boards. Opposite pairs
-   (Top+Die, Tiddlywink+Jigsaw, Domino+Reversi) cut across the
+   (Top+Die, Knight+Jigsaw, Domino+Reversi) cut across the
    middle as ring 3. Promotion (the finale) is pinned above it all.
 ```
 *(Data lives in `data/web/web.json`.)*

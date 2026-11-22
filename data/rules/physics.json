@@ -1,6 +1,6 @@
 {
   "_doc": "Single source of truth for movement. Read by the player controller AND the level generator. Units: metres, seconds. Tune in scenes/gym.",
-  "version": 1,
+  "version": 2,
   "foot": {
     "run_speed": 8.0,
     "ground_accel": 60.0,
@@ -9,7 +9,7 @@
     "jump_time_to_apex": 0.36,
     "fall_gravity_multiplier": 1.6,
     "jump_cut_multiplier": 0.5,
-    "coyote_time": 0.10,
+    "coyote_time": 0.1,
     "jump_buffer": 0.12,
     "ledge_assist_height": 0.25,
     "max_fall_speed": 30.0
@@ -24,8 +24,27 @@
     "launch_up_angle_deg": 12.0,
     "pop_height": 1.2,
     "slam_speed": 25.0,
+    "air_charge": {
+      "hold_threshold": 0.12,
+      "hang_momentum_keep": 0.2,
+      "hang_gravity_scale": 0.2,
+      "charge_time_full": 0.5,
+      "auto_release": 0.8,
+      "launch_speed_min": 12.0,
+      "launch_speed_max": 20.0,
+      "free_cam_up_pitch_deg": 10.0,
+      "free_cam_down_pitch_deg": 45.0,
+      "aim_snap_deg": 10.0,
+      "preview_time": 0.4,
+      "per_airtime": 1,
+      "refill": [
+        "ground",
+        "perfect_rebound"
+      ],
+      "wall_cling": true
+    },
     "rebound": {
-      "perfect_window": 0.10,
+      "perfect_window": 0.1,
       "perfect_late_grace": 0.03,
       "good_window": 0.35,
       "perfect_restitution": 1.15,
@@ -40,15 +59,33 @@
   "track": {
     "_doc": "Marble-run adhesion physics. See design/08-marble-run.md.",
     "adhesion_rule": "v2_over_r_ge_g_cos_theta",
-    "track_assist_by_tier": { "1": 0.6, "2": 0.4, "3": 0.25, "4": 0.1, "5": 0.0 },
+    "track_assist_by_tier": {
+      "1": 0.6,
+      "2": 0.4,
+      "3": 0.25,
+      "4": 0.1,
+      "5": 0.0
+    },
     "prime_launch_off_track": true,
     "rail_friction": 0.02
   },
   "surfaces": {
-    "jelly": { "rebound_bonus": 0.20, "always_perfect": true },
-    "felt": { "rebound_allowed": false },
-    "ice": { "friction": 0.0 },
-    "glass": { "breaks_on": ["perfect_rebound", "slam"] }
+    "jelly": {
+      "rebound_bonus": 0.2,
+      "always_perfect": true
+    },
+    "felt": {
+      "rebound_allowed": false
+    },
+    "ice": {
+      "friction": 0.0
+    },
+    "glass": {
+      "breaks_on": [
+        "perfect_rebound",
+        "slam"
+      ]
+    }
   },
   "death": {
     "warp_flash_frames": 3,
@@ -60,5 +97,47 @@
     "jump_velocity": 12.22,
     "flat_jump_max_distance": 5.16,
     "marble_pop_long_jump_at_max_roll": 6.67
+  },
+  "pawn_moves_proposed": {
+    "_doc": "Proposed in design/09-board-game-moves.md; not final.",
+    "en_passant": {
+      "distance": 1.5,
+      "air_per_airtime": 1
+    },
+    "tap_down": {
+      "speed": 25.0,
+      "shockwave_radius": 2.0
+    },
+    "capture_hop": {
+      "bounce_height": 2.6,
+      "refills": [
+        "jump",
+        "air_charge",
+        "piece_charges"
+      ]
+    }
+  },
+  "assist": {
+    "game_speed": [
+      0.7,
+      1.0
+    ],
+    "perfect_window_mult": [
+      1.0,
+      2.0
+    ],
+    "coyote_mult": [
+      1.0,
+      2.0
+    ],
+    "air_charge_hang_mult": [
+      1.0,
+      2.0
+    ],
+    "extra_air_charges": [
+      0,
+      1
+    ],
+    "hazard_outlines": false
   }
 }

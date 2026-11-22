@@ -33,7 +33,7 @@ Each piece's world is a prototype board for a game built around that piece. All 
 |---|---|---|
 | Start | **The First Draft** | Graph paper, pencil route lines, cardboard blocks, rulers. Morning sun. |
 | Spinning Top | **Carousel Board** | A board on a spinning lazy-susan, wind-up gears, candy-stripe paint |
-| Tiddlywink | **The Felt Pot** | Green felt mat, coloured cups as targets, rubber-band catapults |
+| Knight | **Chequered Keep** | A 3D chessboard: squares raised to different heights, card castle towers, felt banners. Built on a 2 m grid so L-leaps land exactly on squares |
 | Domino | **Domino Yard** | Ivory tiles with black pips, long toppling lines, glossy black lacquer |
 | Die | **Dice Tower** | Stacked jewel-tone acrylic dice, tower baffles, velvet dice tray |
 | Jigsaw | **Puzzle Mat** | A half-finished jigsaw landscape; missing pieces are pits, and the picture on the box is the skybox |

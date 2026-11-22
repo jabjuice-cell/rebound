@@ -7,7 +7,7 @@ All numbers live in `data/rules/physics.json`. The values here are **starting po
 |---|---|---|
 | Left stick | Run | Steer / roll |
 | Right stick | Camera (free-cam sections only) | Camera |
-| **A** | Jump (hold = higher) | Ground: hold to **charge**, release to **launch**. Air: tap to **prime** a rebound |
+| **A** | Jump (hold = higher) | Ground: hold to **charge**, release to **launch**. Air: tap to **prime** a rebound, hold to **Air Charge** |
 | **RT** (hold) | Curl into the Marble | Release = **pop** out (small hop, keeps momentum) |
 | **LT** | — | **Slam** straight down |
 | **X** | Current piece's ability | Current piece's ability |
@@ -33,6 +33,7 @@ The signature move. The Pawn curls into a marble (painted in the current piece's
 | **Perfect rebound** | Prime within **0.10 s** before contact (0.03 s late grace) | Rebound at 115 % of incoming speed + small boost. Big flash, chime, screen-pulse. |
 | **Good rebound** | Prime 0.10–0.35 s before contact | Rebound at 85 %. Energy slowly dies away. |
 | **Passive bounce** | No prime | 35 %. You basically just land. |
+| **Air Charge** | As marble in the air, hold A (> 0.12 s), aim with stick, release | Hang almost still, then blast in the aimed direction at 12 → 20 m/s. One per airtime; refills on ground or a perfect. Full spec in `09-board-game-moves.md`. |
 | **Slam** | LT in the air | Drop fast (25 m/s). Slam + perfect = convert height into a big rebound. |
 | **Wall rebound** | Primed marble hits a wall | Reflect off it. Perfect adds +1.5 m of height → climb chimneys wall-to-wall. |
 | **Pop** | Release RT in the air | Uncurl with a 1.2 m hop, keep horizontal speed → long jumps. |
@@ -52,6 +53,19 @@ The signature move. The Pawn curls into a marble (painted in the current piece's
 | **Glass** | Clear with cracks | Shatters on a perfect rebound or slam → usually a secret |
 | **Hazard** | Red/black striped drawing pins, craft-knife edges | Death → instant warp |
 | **Piece surfaces** | Defined per piece (jigsaw-edged walls, black/white discs, cardboard) | Only interact with that piece |
+
+## Assist options
+Separate toggles in the options menu, all off by default. They never change level layouts.
+| Option | Range |
+|---|---|
+| Game speed | 70 % – 100 % |
+| Perfect rebound window | ×1.0 – ×2.0 |
+| Coyote time | ×1.0 – ×2.0 |
+| Air Charge hang time | ×1.0 – ×2.0 |
+| Extra Air Charge per airtime | 0 or 1 |
+| Hazard outlines | on / off |
+
+Assist only ever widens windows, so a level that is fair at default settings stays beatable with any assist on. The playtester runs a quick smoke test with all assists maxed to catch the rare case where extra help creates a softlock.
 
 ## Death & warp
 - Touch a hazard or fall below the kill plane → a 3-frame eraser-smudge wipe → you are at the section start, standing, camera reset. Target < 0.25 s total.

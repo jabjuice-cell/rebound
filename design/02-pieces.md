@@ -14,7 +14,7 @@ You are the **Pawn**. Each board you clear **promotes** you into a new board gam
 On combo boards you carry two pieces and **swap between them instantly, at any moment**.
 - **LB / RB** swap to the other piece (on combo boards) or cycle (on the finale board).
 - A swap takes **0 frames**. You keep momentum, airborne state and Marble state.
-- **Each piece keeps its own charge.** Flick with the Tiddlywink, swap to the Top mid-air, then hover. Swap-chaining is the advanced tech that combo boards are built around.
+- **Each piece keeps its own charge.** Knight-leap over a wall, swap to the Top at the top of the arc, then hover. Swap-chaining is the advanced tech that combo boards are built around.
 - On the finale board you carry all six: **D-pad + bumpers** select each one directly.
 - You **become** the piece: your silhouette changes and a pop of confetti plays on every swap, so you can always read which piece you are.
 
@@ -22,7 +22,7 @@ On combo boards you carry two pieces and **swap between them instantly, at any m
 | # | Piece | Verb | On foot | As Marble | Asks for it | Charges |
 |---|---|---|---|---|---|---|
 | 1 | **Spinning Top** | Hover | Hold X: spin and hover/slow-fall for up to 1.2 s | Spin-glide: keep horizontal speed, fall slowly | Long voids, desk-fan updrafts | Meter, refills on ground or a perfect |
-| 2 | **Tiddlywink** | Flick | X + stick: snap-flick dash, 5 m, 8 directions | Flick the marble mid-air to redirect a rebound | Flick hoops, cup targets (land in a cup to be launched) | 1 flick, refills on ground or a perfect |
+| 2 | **Knight** | L-leap | Hold X: 8 ghost-knight landing markers appear in an L pattern (2 squares + 1 square, 1 square = 2 m). Point the stick and release: a high arc (3 m apex) that **passes over walls and hazards** and lands **exactly** on the marker | The marble leaps in an L and keeps its rolling speed on landing | Walls you can't climb, hazard fields with safe squares, **Knight's Tour** squares that fall after you leave them | 1 leap per airtime (unlimited on the ground), refills on ground or a perfect |
 | 3 | **Domino** | Place & topple | X: stand a domino up in front of you (up to 2 alive). Upright = a wall or pillar to stand on. X again (or hit it as a marble) = it topples and becomes a 2.4 m bridge | Upright dominoes are perfect walls to wall-rebound off. **Place the missing chimney wall yourself** | Gaps with nothing to land on, one-walled chimneys, domino-switch tracks | 2 alive; the oldest vanishes |
 | 4 | **Die** | Weight & tumble | X toggles die form: heavy (sinks in water, ignores fans and conveyors, presses heavy switches, smashes cardboard), tumbles up 1-block steps | Heavy marble: no rebound, but smashes through cardboard and keeps momentum | Cardboard walls, fans, heavy plates, water trays. *Twist:* **pip doors** open only when the right face is up | Toggle |
 | 5 | **Jigsaw Piece** | Snap | Snap onto jigsaw-edged walls and ceilings and walk on them | Marble locks into seam rails, rolls along them, and flings off the end | Jigsaw walls, ceiling routes, seam rails | Unlimited, but only on jigsaw surfaces |
@@ -32,7 +32,7 @@ On combo boards you carry two pieces and **swap between them instantly, at any m
 ```
              Spinning Top
           /               \
-   Reversi Disc          Tiddlywink
+   Reversi Disc            Knight
         |                     |
    Jigsaw Piece            Domino
           \               /
@@ -40,14 +40,14 @@ On combo boards you carry two pieces and **swap between them instantly, at any m
 ```
 | Combo board | Pieces | The new trick |
 |---|---|---|
-| **Flick Spin** | Top + Tiddlywink | Flick, swap, hover: long sweeping air lines |
-| **Chain Shot** | Tiddlywink + Domino | Place a domino, flick off it, then topple it behind you as a bridge |
+| **Sky Gallop** | Top + Knight | Hover to line up a leap, leap from the hover: L-leaps across open sky |
+| **Gallop & Topple** | Knight + Domino | Place a domino, leap over it, then topple it behind you as a bridge for the way back |
 | **Topple Tower** | Domino + Die | Die slams topple domino chains from a distance; heavy bridges |
 | **Lock & Roll** | Die + Jigsaw | Heavy die locks loose jigsaw sections into place; snap-and-smash ceiling routes |
 | **Flipside Puzzle** | Jigsaw + Reversi | Jigsaw walls that only exist in black or white |
 | **Whirl Flip** | Reversi + Top | Hover while flipping the floor in and out beneath you |
 
-Opposite pairs (third ring, hardest): **Top + Die** (*Featherweight*: light/heavy swapping), **Tiddlywink + Jigsaw** (*Snap Shot*: flick between jigsaw walls), **Domino + Reversi** (*Monochrome*: black and white dominoes).
+Opposite pairs (third ring, hardest): **Top + Die** (*Featherweight*: light/heavy swapping), **Knight + Jigsaw** (*Knight's Tour*: L-leap between jigsaw walls and ceilings), **Domino + Reversi** (*Monochrome*: black and white dominoes).
 
 The finale board, **Promotion**, uses all six. Clearing it makes the Pawn a **Queen**.
 
@@ -56,7 +56,7 @@ All of these are classic, generic game pieces. Swap any into the ring, or keep t
 
 | Piece | Verb | As Marble | Notes |
 |---|---|---|---|
-| **Knight** | L-leap: a fixed 2-forward, 1-sideways hop that passes over thin walls | Marble leaps in an L mid-bounce | **Strongest bench pick**, a verb no other platformer has |
+| **Tiddlywink** | Shoot winks at targets (switches, bells, cups): a ranged interaction | — | Its old flick-dash is now the Marble's **Air Charge** |
 | **Rook** | Unstoppable straight charge along the board grid; *castling* = swap places with a rook marker | Charges straight through cardboard | Grid boards only |
 | **Bishop** | Diagonal dash | Diagonal redirect | Pairs with chequered boards |
 | **Checker** | Hop chain: jumping on a piece gives you another jump; *crowning* adds a second hop | Bounce-chains off pieces | Great with enemies as stepping stones |
@@ -69,6 +69,8 @@ All of these are classic, generic game pieces. Swap any into the ring, or keep t
 | **Dice Cup** | Cover yourself: block one hazard hit | Shield the marble | Defensive; maybe assist-only |
 | **Jack** | Spike-stick to any wood surface | Marble sticks for 0.5 s, then launches | Overlaps with Jigsaw |
 | **Mahjong Tile** | Stack tiles into a staircase | — | Placement like Domino |
+
+More ideas (King, Checker Captor, Doubling Cube, Playing Card, Mancala Stone, Chess Clock, marble types) and the board objects are in `09-board-game-moves.md`.
 
 ## Cosmetics
 Cosmetics are **paint jobs** for the Pawn and its pieces (gold leaf, glitter, wood grain, marbled). They're found as paint pots hidden in the hardest secrets, one per board.

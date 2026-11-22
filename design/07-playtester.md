@@ -24,6 +24,7 @@ Raw frame-by-frame input is too big to search, so the bot plans in **macro actio
 | `curl` / `pop` | frame |
 | `charge_launch` | charge time, direction |
 | `prime` | offset from predicted contact (frames) |
+| `air_charge` | start frame, hold time, aim direction |
 | `slam` | frame |
 | `ability` | piece, frame, direction |
 | `swap` | to piece, frame |
@@ -103,6 +104,9 @@ Each validated level produces `output/playtest/<seed>/<node>.json`, containing:
 - any rule flags
 
 The **generator preview scene** overlays all of this: colour-coded beats, ghost playback, heatmap.
+
+## Assist
+Assist options only widen windows, so levels fair at default stay beatable. One extra smoke-test run with every assist maxed (`assist_max` profile) checks for softlocks that extra help could create.
 
 ## Calibration and regression
 - **Human data**: playtests record inputs and deaths. Profile noise values are fitted so the bot's predicted death rates match real players. Better data means better fairness.

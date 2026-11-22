@@ -1,27 +1,27 @@
 {
   "_doc": "World web (the pinboard). A board unlocks when all 'requires_cleared' are cleared and 'requires_tokens' are owned. 'verbs' is what the generator may (and must) use. 'grants_piece' = promotion on clear.",
-  "version": 2,
+  "version": 3,
   "nodes": [
     { "id": "first_draft", "ring": 0, "name": "The First Draft", "biome": "first_draft", "verbs": [], "tier": [2, 2], "sections": 5, "requires_cleared": [], "requires_tokens": 0 },
 
     { "id": "n_top",     "ring": 1, "name": "Carousel Board", "biome": "carousel_board", "verbs": ["top"],     "grants_piece": "top",     "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
-    { "id": "n_wink",    "ring": 1, "name": "The Felt Pot",   "biome": "felt_pot",       "verbs": ["wink"],    "grants_piece": "wink",    "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
+    { "id": "n_knight",  "ring": 1, "name": "Chequered Keep", "biome": "chequered_keep", "verbs": ["knight"],  "grants_piece": "knight",    "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
     { "id": "n_domino",  "ring": 1, "name": "Domino Yard",    "biome": "domino_yard",    "verbs": ["domino"],  "grants_piece": "domino",  "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
     { "id": "n_die",     "ring": 1, "name": "Dice Tower",     "biome": "dice_tower",     "verbs": ["die"],     "grants_piece": "die",     "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
     { "id": "n_jigsaw",  "ring": 1, "name": "Puzzle Mat",     "biome": "puzzle_mat",     "verbs": ["jigsaw"],  "grants_piece": "jigsaw",  "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
     { "id": "n_reversi", "ring": 1, "name": "Flip Board",     "biome": "flip_board",     "verbs": ["reversi"], "grants_piece": "reversi", "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
 
-    { "id": "c_flick_spin",      "ring": 2, "name": "Flick Spin",      "biome": ["carousel_board", "felt_pot"],   "verbs": ["top", "wink"],       "tier": [3, 4], "sections": 7, "requires_cleared": ["n_top", "n_wink"],         "requires_tokens": 0 },
-    { "id": "c_chain_shot",      "ring": 2, "name": "Chain Shot",      "biome": ["felt_pot", "domino_yard"],      "verbs": ["wink", "domino"],    "tier": [3, 4], "sections": 7, "requires_cleared": ["n_wink", "n_domino"],      "requires_tokens": 0 },
+    { "id": "c_sky_gallop",      "ring": 2, "name": "Sky Gallop",      "biome": ["carousel_board", "chequered_keep"], "verbs": ["top", "knight"],       "tier": [3, 4], "sections": 7, "requires_cleared": ["n_top", "n_knight"],         "requires_tokens": 0 },
+    { "id": "c_gallop_topple",   "ring": 2, "name": "Gallop & Topple", "biome": ["chequered_keep", "domino_yard"], "verbs": ["knight", "domino"],    "tier": [3, 4], "sections": 7, "requires_cleared": ["n_knight", "n_domino"],      "requires_tokens": 0 },
     { "id": "c_topple_tower",    "ring": 2, "name": "Topple Tower",    "biome": ["domino_yard", "dice_tower"],    "verbs": ["domino", "die"],     "tier": [3, 4], "sections": 7, "requires_cleared": ["n_domino", "n_die"],       "requires_tokens": 0 },
     { "id": "c_lock_and_roll",   "ring": 2, "name": "Lock & Roll",     "biome": ["dice_tower", "puzzle_mat"],     "verbs": ["die", "jigsaw"],     "tier": [3, 4], "sections": 7, "requires_cleared": ["n_die", "n_jigsaw"],       "requires_tokens": 0 },
     { "id": "c_flipside_puzzle", "ring": 2, "name": "Flipside Puzzle", "biome": ["puzzle_mat", "flip_board"],     "verbs": ["jigsaw", "reversi"], "tier": [3, 4], "sections": 7, "requires_cleared": ["n_jigsaw", "n_reversi"],   "requires_tokens": 0 },
     { "id": "c_whirl_flip",      "ring": 2, "name": "Whirl Flip",      "biome": ["flip_board", "carousel_board"], "verbs": ["reversi", "top"],    "tier": [3, 4], "sections": 7, "requires_cleared": ["n_reversi", "n_top"],      "requires_tokens": 0 },
 
     { "id": "o_featherweight", "ring": 3, "name": "Featherweight", "biome": ["carousel_board", "dice_tower"], "verbs": ["top", "die"],        "tier": [4, 5], "sections": 8, "requires_cleared": ["n_top", "n_die"],        "requires_tokens": 12 },
-    { "id": "o_snap_shot",     "ring": 3, "name": "Snap Shot",     "biome": ["felt_pot", "puzzle_mat"],      "verbs": ["wink", "jigsaw"],     "tier": [4, 5], "sections": 8, "requires_cleared": ["n_wink", "n_jigsaw"],    "requires_tokens": 12 },
+    { "id": "o_knights_tour",  "ring": 3, "name": "Knight's Tour", "biome": ["chequered_keep", "puzzle_mat"], "verbs": ["knight", "jigsaw"],     "tier": [4, 5], "sections": 8, "requires_cleared": ["n_knight", "n_jigsaw"],    "requires_tokens": 12 },
     { "id": "o_monochrome",    "ring": 3, "name": "Monochrome",    "biome": ["domino_yard", "flip_board"],   "verbs": ["domino", "reversi"],  "tier": [4, 5], "sections": 8, "requires_cleared": ["n_domino", "n_reversi"], "requires_tokens": 12 },
 
-    { "id": "promotion", "ring": 4, "name": "Promotion", "biome": "queens_board", "verbs": ["top", "wink", "domino", "die", "jigsaw", "reversi"], "swap_mode": "direct_select", "tier": [5, 5], "sections": 8, "requires_cleared": ["o_featherweight", "o_snap_shot", "o_monochrome"], "requires_tokens": 30, "grants_piece": "queen" }
+    { "id": "promotion", "ring": 4, "name": "Promotion", "biome": "queens_board", "verbs": ["top", "wink", "domino", "die", "jigsaw", "reversi"], "swap_mode": "direct_select", "tier": [5, 5], "sections": 8, "requires_cleared": ["o_featherweight", "o_knights_tour", "o_monochrome"], "requires_tokens": 30, "grants_piece": "queen" }
   ]
 }

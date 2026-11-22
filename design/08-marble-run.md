@@ -46,7 +46,8 @@ The marble's **speed ring** glows the same colour when your current speed meets 
 | Piece | Track trick |
 |---|---|
 | Spinning Top | Spin-glide between track sections; hover to wait for a paddle lift |
-| Tiddlywink | Flick to top up speed before a loop, or to jump tracks |
+| Knight | L-leap from one track to a parallel track, keeping rolling speed |
+| *(base)* Air Charge | Top up speed before a loop, or blast from a track end onto the next |
 | Domino | Place a domino as a **wall end** on a curved wall ride, or topple one into a flip-flop switch |
 | Die | Heavy marble flattens tippers and smashes card tube walls (secret exits) |
 | Jigsaw Piece | Jigsaw seam rails are track that works upside down at **any** speed |
