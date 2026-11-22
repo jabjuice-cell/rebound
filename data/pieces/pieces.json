@@ -1,6 +1,6 @@
 {
   "_doc": "Piece (transformation) definitions. 'envelope' tells the generator and playtester how much each piece extends reach on top of the base moveset (metres). 'asks_with' lists level elements the generator can place to require the piece. Swap rules apply to multi-piece boards.",
-  "version": 3,
+  "version": 4,
   "base_form": "pawn",
   "always_available": [
     "marble"
@@ -24,6 +24,83 @@
   },
   "pieces": [
     {
+      "id": "king",
+      "name": "King",
+      "status": "decided",
+      "verb": "blink",
+      "params": {
+        "distance": 2.0,
+        "directions": 8,
+        "blink_ticks": 2,
+        "keeps_velocity": true,
+        "passes_through": [
+          "thin"
+        ],
+        "invuln_after": 0.1,
+        "ground_cooldown": 0.3,
+        "air_per_airtime": 1,
+        "refuse_into_hazard": true
+      },
+      "refill": [
+        "ground",
+        "perfect_rebound"
+      ],
+      "envelope": {
+        "extra_horizontal": 2.0,
+        "extra_vertical": 0.0,
+        "note": "also passes thin walls/bars/pin fences"
+      },
+      "asks_with": [
+        "bar_cage",
+        "checkered_hazard_field",
+        "pin_fence",
+        "thin_beam_correction"
+      ],
+      "surfaces": [
+        "thin"
+      ]
+    },
+    {
+      "id": "checker",
+      "name": "Checker",
+      "status": "decided",
+      "verb": "stack_drop",
+      "params": {
+        "max_stack": 8,
+        "pickup_on": [
+          "land",
+          "marble_roll_over"
+        ],
+        "platform_diameter": 1.2,
+        "platform_thickness": 0.3,
+        "drop_air": "under_feet",
+        "drop_ground": "in_front",
+        "stack_on_placed": true,
+        "kinged_height": 2,
+        "kinged_jump_mult": 1.4,
+        "persist": "until_section_reset"
+      },
+      "refill": [
+        "pickups_only"
+      ],
+      "envelope": {
+        "extra_horizontal": 0.0,
+        "extra_vertical": 0.0,
+        "note": "each carried checker = one foothold; envelope computed per beat from available count"
+      },
+      "asks_with": [
+        "foothold_gap",
+        "checker_shaft",
+        "build_bridge",
+        "risk_pickup"
+      ],
+      "surfaces": [],
+      "generator": {
+        "spare_checkers_tier_1_2": 1,
+        "spare_checkers_tier_3_plus": 0
+      }
+    },
+    {
       "id": "top",
       "name": "Spinning Top",
       "verb": "hover",
@@ -44,7 +121,8 @@
         "long_void",
         "fan_updraft"
       ],
-      "surfaces": []
+      "surfaces": [],
+      "status": "candidate"
     },
     {
       "id": "knight",
@@ -75,7 +153,8 @@
         "hazard_field_safe_squares",
         "knights_tour_squares"
       ],
-      "surfaces": []
+      "surfaces": [],
+      "status": "candidate"
     },
     {
       "id": "domino",
@@ -102,7 +181,8 @@
         "one_wall_chimney",
         "domino_switch_track"
       ],
-      "surfaces": []
+      "surfaces": [],
+      "status": "candidate"
     },
     {
       "id": "die",
@@ -130,7 +210,8 @@
       ],
       "surfaces": [
         "cardboard"
-      ]
+      ],
+      "status": "candidate"
     },
     {
       "id": "jigsaw",
@@ -155,7 +236,8 @@
       ],
       "surfaces": [
         "jigsaw"
-      ]
+      ],
+      "status": "candidate"
     },
     {
       "id": "reversi",
@@ -181,7 +263,8 @@
       "surfaces": [
         "black",
         "white"
-      ]
+      ],
+      "status": "candidate"
     }
   ]
 }

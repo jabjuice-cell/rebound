@@ -48,8 +48,8 @@ These are in addition to the bench in `02-pieces.md`.
 
 | Piece | Game | Verb | Notes |
 |---|---|---|---|
-| **King** | Chess | **King's Step**: blink one square (2 m) in any of 8 directions, with brief invulnerability | Precise dodge piece; great for hazard-dense boards |
-| **Checker (Captor)** | Checkers | Every enemy you capture **stacks under you**; X drops the stack as a block. Two captured = "kinged" (higher jump) | Enemies become building material |
+| **King** | Chess | **King's Step**: blink one square in 8 directions | **Decided**. Full spec in `02-pieces.md` |
+| **Checker** | Checkers | Land on checkers to stack them; drop them as platforms until you run out | **Decided** (your version). Full spec in `02-pieces.md` |
 | **Doubling Cube** | Backgammon | X arms it: your **next** jump, launch or rebound is doubled | One-shot power, timing puzzle |
 | **Tiddlywink** (reworked) | Tiddlywinks | Shoots small winks at targets: switches, bells, cup triggers. A ranged interaction, not a dash. | Keeps the piece, gives it a new job |
 | **Playing Card** | Cards | Throw cards that stick into walls as 1 m ledges (3 max) | Builds your own route |

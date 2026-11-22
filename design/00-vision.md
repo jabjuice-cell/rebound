@@ -26,7 +26,7 @@
 | Art | **Glossy toy-like** |
 | Ghost | The playtester's solution can be watched after **20 deaths** in a section |
 | Marble | **Hold RT** to curl. Two signature moves: the **perfect rebound** and the mid-air **Air Charge** |
-| First ring | Spinning Top, **Knight**, Domino, Die, Jigsaw Piece, Reversi Disc |
+| Pieces | Decided: **King** (blink) and **Checker** (stack & drop). The rest are candidates (`02-pieces.md`) |
 | Assist | Yes: separate toggles (game speed, wider windows), never changes layouts |
 
 ## The gameplay loop
@@ -62,4 +62,5 @@
 - `07-playtester.md`: the automated playtester
 - `08-marble-run.md`: marble-run track pieces and adhesion physics
 - `09-board-game-moves.md`: Air Charge, proposed Pawn moves, more piece ideas, board objects
+- `10-game-feel.md`: the wall crack and rebound feedback
 - `open-questions.md`: things still to decide

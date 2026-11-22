@@ -35,7 +35,7 @@ The signature move. The Pawn curls into a marble (painted in the current piece's
 | **Passive bounce** | No prime | 35 %. You basically just land. |
 | **Air Charge** | As marble in the air, hold A (> 0.12 s), aim with stick, release | Hang almost still, then blast in the aimed direction at 12 → 20 m/s. One per airtime; refills on ground or a perfect. Full spec in `09-board-game-moves.md`. |
 | **Slam** | LT in the air | Drop fast (25 m/s). Slam + perfect = convert height into a big rebound. |
-| **Wall rebound** | Primed marble hits a wall | Reflect off it. Perfect adds +1.5 m of height → climb chimneys wall-to-wall. |
+| **Wall rebound** | Primed marble hits a wall | Reflect off it with a sharp **crack** (`10-game-feel.md`). Perfect adds +1.5 m of height → climb chimneys wall-to-wall. |
 | **Pop** | Release RT in the air | Uncurl with a 1.2 m hop, keep horizontal speed → long jumps. |
 
 ### Why it is satisfying

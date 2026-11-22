@@ -1,76 +1,157 @@
 # 02 — Pieces (Transformations)
 
-You are the **Pawn**. Each board you clear **promotes** you into a new board game piece, and each piece adds one new verb. The **Marble** (curl, charge, rebound) is always available, whatever piece you are: hold RT and you curl into a marble painted in your current piece's colours.
+You are the **Pawn**. Each board you clear **promotes** you into a new board game piece, and each piece adds one new verb. The **Marble** (curl, charge, rebound, Air Charge) is always available: hold RT to curl into a marble painted in your current piece's colours.
+
+## Status
+| Status | Pieces |
+|---|---|
+| **Decided** | **Marble** (always available), **King**, **Checker** |
+| **Candidates** | Spinning Top, Knight, Domino, Die, Jigsaw Piece, Reversi Disc, Rook, Coin (new), Peg (new) and more below |
+| Ring size | Not decided: 6 or 8 boards. The web in `03-world-web.md` is provisional until the ring is chosen. |
 
 ## Rules for every piece
 1. **One piece = one new verb.** If it needs two buttons to explain, it is two pieces.
-2. **It must change how you see a level**, not just make you faster. A good piece makes you look back at old boards and spot new routes.
+2. **It must change how you see a level**, not just make you faster.
 3. **It must combine with the Marble.** Every piece says what it does while curled.
-4. **It must declare a reach envelope** so the generator and the playtester can build fair gaps for it (`data/pieces/pieces.json`).
+4. **It must declare a reach envelope** so the generator and the playtester can build fair gaps (`data/pieces/pieces.json`).
 5. **It must have a surface or object** the generator can place to "ask" for it.
-6. **Air abilities refresh on touching ground or on any perfect rebound**, which rewards the core skill on every board.
+6. **Air abilities refresh on the ground or on any perfect rebound.**
 
 ## Instant swap (multi-piece boards)
-On combo boards you carry two pieces and **swap between them instantly, at any moment**.
-- **LB / RB** swap to the other piece (on combo boards) or cycle (on the finale board).
-- A swap takes **0 frames**. You keep momentum, airborne state and Marble state.
-- **Each piece keeps its own charge.** Knight-leap over a wall, swap to the Top at the top of the arc, then hover. Swap-chaining is the advanced tech that combo boards are built around.
-- On the finale board you carry all six: **D-pad + bumpers** select each one directly.
-- You **become** the piece: your silhouette changes and a pop of confetti plays on every swap, so you can always read which piece you are.
+- **LB / RB** swap instantly (0 frames), keeping momentum, airborne state and Marble state. Each piece keeps its own charge, so swap-chaining is the advanced tech.
+- On the finale board you carry every piece, selected with the D-pad + bumpers.
+- You **become** the piece: your silhouette changes, with a pop of confetti, so you always know which piece you are.
 
-## Recommended first ring (6 pieces)
-| # | Piece | Verb | On foot | As Marble | Asks for it | Charges |
-|---|---|---|---|---|---|---|
-| 1 | **Spinning Top** | Hover | Hold X: spin and hover/slow-fall for up to 1.2 s | Spin-glide: keep horizontal speed, fall slowly | Long voids, desk-fan updrafts | Meter, refills on ground or a perfect |
-| 2 | **Knight** | L-leap | Hold X: 8 ghost-knight landing markers appear in an L pattern (2 squares + 1 square, 1 square = 2 m). Point the stick and release: a high arc (3 m apex) that **passes over walls and hazards** and lands **exactly** on the marker | The marble leaps in an L and keeps its rolling speed on landing | Walls you can't climb, hazard fields with safe squares, **Knight's Tour** squares that fall after you leave them | 1 leap per airtime (unlimited on the ground), refills on ground or a perfect |
-| 3 | **Domino** | Place & topple | X: stand a domino up in front of you (up to 2 alive). Upright = a wall or pillar to stand on. X again (or hit it as a marble) = it topples and becomes a 2.4 m bridge | Upright dominoes are perfect walls to wall-rebound off. **Place the missing chimney wall yourself** | Gaps with nothing to land on, one-walled chimneys, domino-switch tracks | 2 alive; the oldest vanishes |
-| 4 | **Die** | Weight & tumble | X toggles die form: heavy (sinks in water, ignores fans and conveyors, presses heavy switches, smashes cardboard), tumbles up 1-block steps | Heavy marble: no rebound, but smashes through cardboard and keeps momentum | Cardboard walls, fans, heavy plates, water trays. *Twist:* **pip doors** open only when the right face is up | Toggle |
-| 5 | **Jigsaw Piece** | Snap | Snap onto jigsaw-edged walls and ceilings and walk on them | Marble locks into seam rails, rolls along them, and flings off the end | Jigsaw walls, ceiling routes, seam rails | Unlimited, but only on jigsaw surfaces |
-| 6 | **Reversi Disc** | Flip | X flips the board: **black platforms ↔ white platforms** become solid (0.25 s cooldown) | Flip mid-bounce so the surface you're about to hit appears | Two-tone routes, flip-timing beats, *lots* of secrets | Unlimited (cooldown only) |
+---
 
-### Ring order and neighbour combos
-```
-             Spinning Top
-          /               \
-   Reversi Disc            Knight
-        |                     |
-   Jigsaw Piece            Domino
-          \               /
-                 Die
-```
-| Combo board | Pieces | The new trick |
+## Decided
+
+### King: *King's Step* (blink)
+**Fantasy:** the most important piece on the board, moving one careful square at a time.
+
+| | |
+|---|---|
+| **Input** | X + stick direction (snaps to 8 directions). No stick = blink forward. |
+| **Move** | Instantly blink **one square (2 m)**, taking 2 frames with a gold crown flash. Your velocity is kept, so a blink mid-jump shifts your whole arc sideways. |
+| **Passes through** | Thin things: bars, cage walls, pin fences, laser-string hazards, glass panes. Not thick walls. |
+| **Invulnerable** | During the blink + 0.1 s after. |
+| **Charges** | 1 blink per airtime; on the ground, a 0.3 s cooldown. Refills on ground or a perfect. |
+| **As Marble** | The marble blinks 2 m and keeps rolling speed: dodge a bumper, hop rails, skip through a gap in a track wall. |
+| **"Can't move into check"** | If the target square is a hazard, the target marker turns red and the blink is **refused** with a "Check!" buzz. You stay put and keep the charge. Forgiving, readable, and a chess joke. |
+
+**Signature challenges:** cages with bar walls; hazard fields where every second square is safe; moving pin fences you blink through on the beat; mid-jump blinks to correct onto a thin beam.
+**Why it is good:** it is the precision-fixer. On a precision-hard game, a tiny, exact correction move makes hard jumps feel fair, and the "check" rule removes the cheapest deaths.
+**Watch out for:** blink-through-thin-walls must be very readable. Thin = has the striped "thin" edge trim, used everywhere.
+
+### Checker: *Stack & Drop* (your design)
+**Fantasy:** a stack of draughts pieces that you collect and spend as you go.
+
+| | |
+|---|---|
+| **Pick up** | Checkers lie on the board. **Land on one** (or roll over it as the Marble) and it is **added to your stack**, which wobbles on top of your head. Max 8. |
+| **Drop** | X drops the bottom checker **directly under you** as a solid platform (1.2 m wide, 0.3 m thick). On the ground, it drops in front of you as a step. |
+| **Mid-air** | Drop one under your feet mid-air = an instant foothold, which works like an extra jump that **costs a checker**. |
+| **Stacking** | Drop onto a checker you already placed and it stacks: **2 high = "kinged"**, which gives a springy top (a higher jump off it). Build stairs or towers. |
+| **Lasting** | Placed checkers stay for the rest of that attempt, so you can build a bridge, walk back over it, or stand on your own tower. On death, they and the pickups reset with the section. |
+| **Running out** | When the stack is empty, X does nothing (a hollow click and an empty-stack wobble). The count is always visible: it's the height of the stack on your head. |
+| **As Marble** | Drop a checker under the marble: **a rebound surface wherever you need one**. Primed marble + drop = perfect rebound off your own platform, and a perfect refills the Air Charge. |
+
+**Signature challenges:** resource puzzles ("this gap needs 3 footholds and there are exactly 4 checkers before it"); a tall shaft with checkers floating at intervals (collect on the way up to keep climbing); bridges you must build *and* survive crossing; pickups placed just off the safe line as a risk/reward choice.
+**Why it is good:** it is a **building** verb with a budget, which is great for a generator. The generator controls exactly how many checkers exist, and the playtester proves a solution exists with that count. Players who solve it efficiently have spares for secrets.
+**Rules for the generator:** every checker beat must be solvable with *at most* the checkers available before it, minus 1 at tiers 1–2 (a spare for mistakes). Secrets may need the spare.
+
+---
+
+## Candidates in detail
+Each candidate below covers what it is like to play, its best level ideas, how it plays with the decided pieces, its risks, and a verdict.
+
+### Spinning Top: *Hover*
+- **Play:** hold X to spin and hover / slow-fall for up to 1.2 s; as the Marble, spin-glide keeping horizontal speed.
+- **Best levels:** long voids, desk-fan updrafts that lift you while spinning, slow descents past hazard columns.
+- **With the others:** Checker + Top = hover to line up a perfect drop. King + Top = blink-corrections during a hover.
+- **Risk:** hover is common in platformers; it is more comfort than wow. It also overlaps a little with Checker footholds (both extend airtime).
+- **Verdict:** ★★★☆☆. A solid, easy-to-read air piece. Good for a first board players pick.
+
+### Knight: *L-Leap*
+- **Play:** hold X to see 8 ghost-knight landing markers in an L (2 squares + 1); point and release; a high arc that clears walls and lands *exactly* on the marker.
+- **Best levels:** the Chequered Keep (a 3D chessboard of raised squares), walls you can't climb, **Knight's Tour** squares that fall after you leave them (plan a route).
+- **With the others:** King + Knight = short exact + long exact, the "chess board" pair; Checker + Knight = drop a checker to create a landing square that doesn't exist.
+- **Risk:** aiming 8 targets mid-air may be slow; may need "forward L only, stick picks left/right". It is grid-based, so it is strongest on grid boards.
+- **Verdict:** ★★★★☆. The most original verb. Strong pairing with King.
+
+### Domino: *Place & Topple*
+- **Play:** stand a domino up (a wall or pillar), then topple it to become a 2.4 m bridge; rows topple in chains to hit switches.
+- **Best levels:** one-walled chimneys where you place the second wall; domino-chain switch puzzles.
+- **With the others:** with the Marble it is excellent (your own rebound walls).
+- **Risk:** **overlaps heavily with the Checker** (both place platforms). Two placement pieces is one too many.
+- **Verdict:** ★★☆☆☆ now that Checker is decided. The topple-chain idea could live on as a **board object** (domino tracks) instead.
+
+### Die: *Weight & Tumble*
+- **Play:** toggle into a heavy die: sink in water, ignore fans and conveyors, press heavy plates, smash cardboard; tumble up one-block steps. *Pip doors* open when the right face is up.
+- **Best levels:** Dice Tower, water trays with floor routes, fan tunnels you must walk *against*, cardboard walls hiding secrets.
+- **With the others:** Checker + Die = heavy checkers sink as underwater stepping stones; King + Die = blink out of the heavy state's slowness.
+- **Risk:** the heavy toggle is a "state" more than an action; pip doors can turn puzzle-slow in a fast game.
+- **Verdict:** ★★★★☆. It is the only piece that makes you *slower and stronger*, and that contrast is valuable.
+
+### Jigsaw Piece: *Snap*
+- **Play:** snap onto jigsaw-edged walls and ceilings and walk on them; the Marble locks into seam rails and flings off the end.
+- **Best levels:** ceiling routes, wall-running seams.
+- **Risk:** mostly passive: the surface does the work, so there is little skill expression. The camera gets awkward on ceilings.
+- **Verdict:** ★★☆☆☆. Better as marble-run track (seam rails as a track piece) than as a piece.
+
+### Reversi Disc: *Flip the board*
+- **Play:** X flips which platforms are solid, black or white (0.25 s cooldown).
+- **Best levels:** two-tone routes, flip-on-the-beat sections, flipping mid-bounce so the surface you're about to hit appears.
+- **With the others:** Checker + Reversi = black and white checkers; King + Reversi = blink through a wall that's about to vanish.
+- **Risk:** world-state toggles can confuse at speed; colour-blind readability needs pattern, not just colour (black = solid fill, white = outline dots).
+- **Verdict:** ★★★★☆. The best "puzzle-at-speed" piece and very board-game.
+
+### Rook: *Charge & Castle* (new detail)
+- **Play:** X = unstoppable straight charge along your facing until you hit something solid. It smashes cardboard and carries you across gaps at full speed, but you can't steer.
+- **Castling (King combo):** on a King + Rook board, swap places with a placed rook marker: the castling move.
+- **Best levels:** long corridors with breakables, timing charges past moving hazards, castling puzzles.
+- **Risk:** the straight-line commitment is great on grids but awkward in open 3D.
+- **Verdict:** ★★★☆☆, rising to ★★★★☆ if King + Rook castling becomes a signature combo.
+
+### Coin: *Heads or Tails* (new)
+- **Play:** X flips the coin. **Tails = gravity points to the ceiling**, heads = normal. 0.3 s cooldown, momentum kept.
+- **Best levels:** ceiling-and-floor corridors, flipping mid-jump to "fall" upward onto the next platform, Marble rebounds that alternate floor and ceiling.
+- **With the others:** Checker + Coin = drop checkers on the ceiling; King + Coin = blink corrections after a flip.
+- **Risk:** camera: it needs fixed-camera sections to stay readable (the generator can enforce that).
+- **Verdict:** ★★★★☆. Big, memorable, and a classic game component.
+
+### Peg: *Hang & Swing* (new)
+- **Play:** pegboards (cribbage-style hole grids) appear on walls and ceilings. X near one = plant a peg and swing around it; release to fling.
+- **Best levels:** pegboard ceilings over voids, swing chains, swinging the Marble for a huge launch.
+- **Risk:** swing physics must be tight and deterministic for the playtester.
+- **Verdict:** ★★★☆☆. It fills the "grapple" slot nicely if we want one.
+
+## Other ideas (short list)
+| Piece | Verb | Note |
 |---|---|---|
-| **Sky Gallop** | Top + Knight | Hover to line up a leap, leap from the hover: L-leaps across open sky |
-| **Gallop & Topple** | Knight + Domino | Place a domino, leap over it, then topple it behind you as a bridge for the way back |
-| **Topple Tower** | Domino + Die | Die slams topple domino chains from a distance; heavy bridges |
-| **Lock & Roll** | Die + Jigsaw | Heavy die locks loose jigsaw sections into place; snap-and-smash ceiling routes |
-| **Flipside Puzzle** | Jigsaw + Reversi | Jigsaw walls that only exist in black or white |
-| **Whirl Flip** | Reversi + Top | Hover while flipping the floor in and out beneath you |
+| **Bishop** | Diagonal-only dash | Strong only on chequered boards |
+| **Sand Timer** | Pauses the **board's** moving parts for 1.5 s (not you) | Deterministic, so fair; it changes rhythm sections into planning sections |
+| **Buzzer** | Slap it: a sound wave makes pencil-sketched (invisible) platforms solid for 2 s | Fills the "reveal" slot |
+| **Doubling Cube** | Arm it: your next jump, launch or rebound is doubled | One-shot timing puzzle |
+| **Chess Clock** | Slap it: two platform sets swap which one is moving | Strong rhythm verb; maybe a board object instead |
+| **Tangram Tile** | Place a shaped tile (triangle, square, parallelogram) and rotate it to fit | Placement overlaps with Checker |
+| **Tiddlywink** | Shoot winks at switches, bells and cups | Ranged interaction |
+| **Go Stone** | Place an anchor; X pulls you to it | A grapple in disguise; overlaps Peg |
+| **Playing Card / Mahjong Tile / Ladder / Pick-up Stick** | Placement variants | All overlap with Checker. Drop or turn into board objects |
 
-Opposite pairs (third ring, hardest): **Top + Die** (*Featherweight*: light/heavy swapping), **Knight + Jigsaw** (*Knight's Tour*: L-leap between jigsaw walls and ceilings), **Domino + Reversi** (*Monochrome*: black and white dominoes).
+## Recommended ring (for discussion)
+To complete a ring of **six** around the decided King and Checker, choose four pieces with different kinds of verb:
 
-The finale board, **Promotion**, uses all six. Clearing it makes the Pawn a **Queen**.
+| Slot | Pick | Why |
+|---|---|---|
+| Precision | **King** (decided) | Exact corrections |
+| Building | **Checker** (decided) | Budgeted platforms |
+| Leap | **Knight** | Most original; pairs with King |
+| Weight | **Die** | Only "slow but strong" piece |
+| World state | **Reversi** *or* **Coin** | Puzzle at speed (Reversi) or a gravity spectacle (Coin) |
+| Air | **Spinning Top** | Approachable first pick; long air lines |
 
-## Bench: more piece ideas
-All of these are classic, generic game pieces. Swap any into the ring, or keep them for an expansion ring.
-
-| Piece | Verb | As Marble | Notes |
-|---|---|---|---|
-| **Tiddlywink** | Shoot winks at targets (switches, bells, cups): a ranged interaction | — | Its old flick-dash is now the Marble's **Air Charge** |
-| **Rook** | Unstoppable straight charge along the board grid; *castling* = swap places with a rook marker | Charges straight through cardboard | Grid boards only |
-| **Bishop** | Diagonal dash | Diagonal redirect | Pairs with chequered boards |
-| **Checker** | Hop chain: jumping on a piece gives you another jump; *crowning* adds a second hop | Bounce-chains off pieces | Great with enemies as stepping stones |
-| **Ladder** | Place a ladder against any wall and climb | — | Snakes-and-ladders board |
-| **Playing Card** | Glide flat, slip through slits | Marble becomes a thin card wheel on edge rails | Card-house platforms collapse |
-| **Pick-up Stick** | Pole-vault, or drop as a beam bridge | Rolls along the stick | Similar to Domino; keep one |
-| **Go Stone** | Place an anchor stone; X pulls you to it | Swing around it | A grapple in disguise |
-| **Spinner** | Spin an arrow; your momentum is redirected to where it points | Redirect mid-chain | Puzzle-leaning |
-| **Sand Timer** | Slow time for 1 s | Slow-mo perfects | Risky: can trivialise precision |
-| **Dice Cup** | Cover yourself: block one hazard hit | Shield the marble | Defensive; maybe assist-only |
-| **Jack** | Spike-stick to any wood surface | Marble sticks for 0.5 s, then launches | Overlaps with Jigsaw |
-| **Mahjong Tile** | Stack tiles into a staircase | — | Placement like Domino |
-
-More ideas (King, Checker Captor, Doubling Cube, Playing Card, Mancala Stone, Chess Clock, marble types) and the board objects are in `09-board-game-moves.md`.
+A ring of **eight** would add both Reversi and Coin, or Rook for castling with the King.
 
 ## Cosmetics
-Cosmetics are **paint jobs** for the Pawn and its pieces (gold leaf, glitter, wood grain, marbled). They're found as paint pots hidden in the hardest secrets, one per board.
+Paint jobs for the Pawn and its pieces (gold leaf, glitter, wood grain, marbled), found as paint pots in the hardest secrets.

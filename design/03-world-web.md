@@ -21,6 +21,8 @@ The world is a web of boards pinned to the designer's cork pinboard and joined b
 ```
 *(Data lives in `data/web/web.json`.)*
 
+> **Provisional.** Only the King and Checker are decided, so the piece names in this web will change once the ring is chosen (see `02-pieces.md`). The ring structure (start → pieces → neighbour combos → opposite pairs → finale) stays.
+
 ## Rings
 | Ring | Boards | Unlocks when | Verbs required | Tier |
 |---|---|---|---|---|
