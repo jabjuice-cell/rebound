@@ -1,7 +1,7 @@
 {
   "_doc": "Hand-authored level in the generator's beat vocabulary. Used as the first playable level and as a validator fixture. Distances in metres.",
   "id": "tl01_proving_grounds",
-  "biome": "toybox_meadow",
+  "biome": "first_draft",
   "tier": 2,
   "verbs": [],
   "sections": [
@@ -51,8 +51,8 @@
     }
   ],
   "secrets": [
-    { "id": "A", "type": "notch", "section": "s1_front_door", "access": "drop_then_wall_rebound", "tell": "odd_prop:red_toy_block" },
-    { "id": "B", "type": "skyline", "section": "s5_chimney", "access": "perfect_chain:3", "tell": "rising_glints" },
-    { "id": "C", "type": "nook", "section": "s6_glass_garden", "access": "walk_behind:building_block_stack", "tell": "pattern_gap:candy_flower" }
+    { "id": "A", "type": "notch", "section": "s1_front_door", "access": "drop_then_wall_rebound", "tell": "odd_prop:red_wood_block" },
+    { "id": "B", "type": "skyline", "section": "s5_chimney", "access": "perfect_chain:3", "tell": "rising_pips" },
+    { "id": "C", "type": "nook", "section": "s6_glass_garden", "access": "walk_behind:pencil_pot", "tell": "pattern_gap:paperclip" }
   ]
 }

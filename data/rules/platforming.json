@@ -1,5 +1,5 @@
 {
-  "_doc": "Platforming rules. Reach envelopes are computed from physics.json + hats.json; these values only scale and constrain them. See design/04-level-generator.md.",
+  "_doc": "Platforming rules. Reach envelopes are computed from physics.json + pieces.json; these values only scale and constrain them. See design/04-level-generator.md.",
   "version": 1,
   "tiers": {
     "1": { "envelope_use": 0.70, "landing_min_fixed": 3.0, "landing_min_free": 3.5, "max_precision_beats": 6, "hazard_clearance": 0.60, "perfects_required_max": 0 },

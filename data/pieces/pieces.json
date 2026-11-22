@@ -1,0 +1,75 @@
+{
+  "_doc": "Piece (transformation) definitions. 'envelope' tells the generator and playtester how much each piece extends reach on top of the base moveset (metres). 'asks_with' lists level elements the generator can place to require the piece. Swap rules apply to multi-piece boards.",
+  "version": 2,
+  "base_form": "pawn",
+  "always_available": ["marble"],
+  "swap": {
+    "time_frames": 0,
+    "keeps_momentum": true,
+    "per_piece_charges": true,
+    "buttons_combo": ["swap_prev", "swap_next"],
+    "buttons_finale": ["dpad_up", "dpad_right", "dpad_down", "dpad_left", "swap_prev", "swap_next"]
+  },
+  "pieces": [
+    {
+      "id": "top",
+      "name": "Spinning Top",
+      "verb": "hover",
+      "params": { "hover_time": 1.2, "hover_fall_speed": 1.5, "marble_glide_fall_speed": 3.0 },
+      "refill": ["ground", "perfect_rebound"],
+      "envelope": { "extra_horizontal": 9.0, "extra_vertical": 0.0 },
+      "asks_with": ["long_void", "fan_updraft"],
+      "surfaces": []
+    },
+    {
+      "id": "wink",
+      "name": "Tiddlywink",
+      "verb": "flick",
+      "params": { "flick_distance": 5.0, "flick_time": 0.15, "directions": 8, "charges": 1 },
+      "refill": ["ground", "perfect_rebound"],
+      "envelope": { "extra_horizontal": 5.0, "extra_vertical": 3.5 },
+      "asks_with": ["flick_hoop", "cup_target", "air_corner"],
+      "surfaces": []
+    },
+    {
+      "id": "domino",
+      "name": "Domino",
+      "verb": "place_topple",
+      "params": { "max_alive": 2, "height": 2.4, "width": 1.2, "depth": 0.4, "topple_time": 0.3, "upright_surface": "normal" },
+      "refill": ["oldest_replaced"],
+      "envelope": { "extra_horizontal": 2.4, "extra_vertical": 2.4, "note": "upright = +2.4 m step or wall; toppled = 2.4 m bridge" },
+      "asks_with": ["empty_gap", "one_wall_chimney", "domino_switch_track"],
+      "surfaces": []
+    },
+    {
+      "id": "die",
+      "name": "Die",
+      "verb": "weight_tumble",
+      "params": { "toggle": true, "heavy_run_speed": 5.5, "heavy_jump_height": 1.4, "tumble_step_height": 1.0, "underwater_walk": true, "pip_faces": true },
+      "refill": [],
+      "envelope": { "extra_horizontal": 0.0, "extra_vertical": 0.0 },
+      "asks_with": ["cardboard_wall", "fan_tunnel", "heavy_plate", "water_tray", "pip_door"],
+      "surfaces": ["cardboard"]
+    },
+    {
+      "id": "jigsaw",
+      "name": "Jigsaw Piece",
+      "verb": "snap",
+      "params": { "stick_surfaces": ["jigsaw"], "rail_fling_speed": 16.0 },
+      "refill": [],
+      "envelope": { "extra_horizontal": 0.0, "extra_vertical": 0.0, "note": "reach comes from jigsaw geometry, not from the piece" },
+      "asks_with": ["jigsaw_wall", "jigsaw_ceiling", "seam_rail"],
+      "surfaces": ["jigsaw"]
+    },
+    {
+      "id": "reversi",
+      "name": "Reversi Disc",
+      "verb": "flip",
+      "params": { "cooldown": 0.25, "start_state": "black", "flip_scope": "board" },
+      "refill": ["cooldown"],
+      "envelope": { "extra_horizontal": 0.0, "extra_vertical": 0.0, "note": "reach comes from two-tone platforms" },
+      "asks_with": ["two_tone_route", "flip_timing"],
+      "surfaces": ["black", "white"]
+    }
+  ]
+}

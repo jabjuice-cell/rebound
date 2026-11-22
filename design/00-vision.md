@@ -1,51 +1,61 @@
 # Rebound — Vision
 
-> Working title. A precision-hard 3D platformer where you curl into a ball, charge, and **rebound** off everything — and every hat you find gives you one new way to move.
+> Working title. A precision-hard 3D platformer set on a game designer's workbench. You are a **Pawn** testing prototype board games: curl into a **Marble**, charge, and **rebound** off everything. Every board you clear **promotes** you into a new piece with a new way to move.
 
 ## Pillars
 1. **Hard from the first minute, never unfair.** Short brutal sections (10–30 s). Die → you are back at the section start in under 0.25 s. No lives, no game over, no death animation to sit through.
 2. **One perfect bounce feels amazing.** The core verb (charged rebound) has a timing window. Hitting it is loud, bright and gives you more height. Chaining perfects is the skill ceiling.
-3. **Every level hides something.** Each node has a main route plus notches, nooks and skyline secrets with readable tells. Secret-hunting is the reason to replay.
-4. **Hats = new verbs.** Each hat adds exactly one new ability. Late levels demand two hats at once.
-5. **Bright and juicy.** Glossy toy-like materials, saturated colour, bloom, particles on every landing, squash & stretch on everything.
+3. **Every board hides something.** Each board has a main route plus notches, nooks and skyline secrets with readable tells. Secret-hunting is the reason to replay.
+4. **Pieces = new verbs.** Each piece adds exactly one new ability. Late boards need two pieces, swapped instantly.
+5. **Bright and juicy.** Glossy toy-like materials (fresh paint, varnish, acrylic, glitter), bloom, particles on every landing, squash & stretch on everything.
+6. **Tricky but provably fair.** An automated playtester (the designer's Test Pawn) plays and tunes every board before you do.
 
 ## Decisions so far
 | Topic | Decision |
 |---|---|
 | Engine | Godot 4.7, Forward+, Jolt physics, 120 Hz physics tick |
 | Platform | PC + gamepad (controller-first) |
-| Camera | **Mixed per section**: fixed/rail camera on precision sections, free orbit in hub/secret areas. The generator assigns it per section. |
-| Transformations | **Hybrid**: Rebound Ball is always available; each node grants a hat that adds one verb. |
-| Levels | **Fully procedural**, generated from rules and validated before play. |
-| Structure | **World web**: pick any starting node; each teaches one hat. Nodes between two hats need both. See `03-world-web.md`. |
-| Difficulty | **Precision-hard**: short sections, instant warp to section start. |
-| Art | **Glossy toy-like**: soft PBR plastic/candy/jelly, bloom, heavy particles. |
+| Setting | **The Designer's Workshop**: levels are prototype boards on a workbench. See `06-setting.md`. |
+| Hero | **The Pawn**, who is promoted into new pieces |
+| Camera | **Mixed per section**: fixed/rail camera on precision sections, free orbit in the hub and secret areas. The generator assigns it per section. |
+| Transformations | **Board game pieces.** The Marble is always available; each board promotes you into one piece. See `02-pieces.md`. |
+| Combining | **Instant swap** at any moment on multi-piece boards, keeping momentum |
+| Levels | **Fully procedural**, generated from rules, then solved and tuned by the playtester |
+| Structure | **World web** on the designer's pinboard: pick any first board; boards between two pieces need both. See `03-world-web.md`. |
+| Difficulty | **Precision-hard**: short sections, instant warp to section start |
+| Art | **Glossy toy-like** |
+| Ghost | The playtester's solution can be watched after **20 deaths** in a section |
 
 ## The gameplay loop
 | Loop | Length | What happens | Why it feels good |
 |---|---|---|---|
 | Micro | 1–3 s | Jump → curl → charge → *perfect rebound* | Timing window, sound + flash + height reward |
 | Section | 10–30 s | Attempt → die → instant warp → learn → clear | Zero downtime between attempts; "one more go" |
-| Node | 5–15 min | Clear 5–8 sections, find secrets, earn the hat | New verb changes how you see every old level |
-| Web | hours | Choose next node, unlock combo nodes, return to old nodes with new hats for return-secrets | Player-chosen path, metroidvania payoff |
+| Board | 5–15 min | Clear 5–8 sections, find secrets, earn the promotion | New verb changes how you see every old board |
+| Web | hours | Choose the next board, unlock combo boards, revisit old boards with new pieces for return secrets, beat the Test Pawn's times | Player-chosen path, metroidvania payoff |
 
 ### Banking (forgiving rules)
-- Collectables picked up in a section are **banked when you reach the next section start**. Die and they reset with the section (like Celeste strawberries).
-- Death count is shown only on the node-clear screen, as a badge of honour.
+- Collectables picked up in a section are **banked when you reach the next section start**. Die and they reset with the section.
+- The death count is shown only on the board-clear screen, as a badge of honour.
 - Reaching a section start is the only checkpoint. There are no mid-section checkpoints.
+- After 20 deaths in a section you can **watch the Test Pawn's ghost** solve it.
 
 ## Collectables
 | Name | Where | Purpose |
 |---|---|---|
-| **Glints** | Along the main route, 10–30 per section | Show the intended line, count toward node %, minor currency |
-| **Tokens** | 3 per node: one notch, one nook, one challenge/skyline | Unlock web nodes beyond the first ring |
-| **Return Tokens** | Need a hat from another node | Reason to revisit; shown as a locked ghost-token |
-| **Lost Hats** | 1 per biome, very hidden | Cosmetic hats (no ability) |
+| **Pips** | Along the main route, 10–30 per section (gold dots, like on dice) | Show the intended line, count toward board %, minor currency |
+| **Tokens** | 3 per board: one notch, one nook, one challenge/skyline | Unlock boards beyond the first ring |
+| **Return Tokens** | Need a piece from another board | Reason to revisit; shown as a locked ghost-token |
+| **Paint Pots** | 1 per board, very hidden | Cosmetic paint jobs for the Pawn and its pieces |
+| **Gold Pins** | Beat the Test Pawn's time on a board | Shown on the pinboard |
 
 ## Document map
-- `01-moveset.md` — base movement and the Rebound Ball
-- `02-transformations.md` — hats: the ideas list, the recommended first ring, combos
-- `03-world-web.md` — web structure and node rules
-- `04-level-generator.md` — the generator pipeline and all four rule families
-- `05-test-level.md` — TL-01 Proving Grounds + the Physics Gym
-- `open-questions.md` — things still to decide
+- `01-moveset.md`: base movement and the Marble
+- `02-pieces.md`: pieces (transformations), instant swap, combos and the bench list
+- `03-world-web.md`: web structure and board rules
+- `04-level-generator.md`: generator pipeline and the four rule families
+- `05-test-level.md`: TL-01 Proving Grounds and the Physics Gym
+- `06-setting.md`: the Designer's Workshop
+- `07-playtester.md`: the automated playtester
+- `08-marble-run.md`: marble-run track pieces and adhesion physics
+- `open-questions.md`: things still to decide

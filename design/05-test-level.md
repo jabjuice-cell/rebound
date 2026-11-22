@@ -1,8 +1,8 @@
 # 05 — Test Level & Gyms
 
 Two things to build first, in this order:
-1. **Physics Gym** — a measuring room to tune `physics.json` until the ball feels great.
-2. **TL-01 Proving Grounds** — a hand-authored level written in the generator's own beat vocabulary (`data/levels/tl01_proving_grounds.json`). It is both our first playable level and the first test fixture for the generator's validator.
+1. **Physics Gym** — a measuring room to tune `physics.json` until the Marble feels great.
+2. **TL-01 Proving Grounds** — a hand-authored level written in the generator's own beat vocabulary (`data/levels/tl01_proving_grounds.json`). It is both our first playable level and the first test fixture for the playtester.
 
 ---
 
@@ -24,7 +24,7 @@ On-screen debug readout: speed, apex height, horizontal distance of last jump, r
 ---
 
 ## TL-01 Proving Grounds
-- **Biome**: Toybox Meadow · **Tier**: 2 · **Verbs**: base moveset only (no hats)
+- **Biome**: The First Draft · **Tier**: 2 · **Verbs**: base moveset + Marble only (no pieces)
 - **Target**: ~90 s for a skilled run, 6 sections. Expect a first-timer to die 20–40 times.
 
 | # | Name | Camera | Beats | Teaches | Target |
@@ -45,19 +45,19 @@ On-screen debug readout: speed, apex height, horizontal distance of last jump, r
 ### Secrets
 | Token | Section | Type | How | Tell |
 |---|---|---|---|---|
-| A | 1 | **Notch** | Under the 2nd platform. Drop off its far edge, primed ball, wall-rebound back up into the alcove | A single red toy block sticking out under the edge |
-| B | 5 | **Skyline** | At the top of the chimney, keep chaining 3 perfects past the exit — token floats above | Glints rising out of the chimney top |
-| C | 6 | **Nook** | Behind a building-block stack the free camera would normally look past | A gap in the row of candy flowers leading behind it |
+| A | 1 | **Notch** | Under the 2nd platform. Drop off its far edge, primed marble, wall-rebound back up into the alcove | A single red wooden block sticking out under the edge |
+| B | 5 | **Skyline** | At the top of the chimney, keep chaining 3 perfects past the exit — token floats above | Pips rising out of the chimney top |
+| C | 6 | **Nook** | Behind a pencil pot the free camera would normally look past | A gap in the row of paperclips leading behind it |
 
 Plus a **glass** shortcut in section 6 for speedrunners.
 
 ### What TL-01 is meant to prove
-1. The ball is fun on its own, before any hat.
+1. The Marble is fun on its own, before any piece.
 2. Instant warp keeps "one more go" going.
 3. The contact ring makes rebound timing readable in both camera modes.
 4. The beat JSON format is enough to describe a real level → the generator can produce the same format.
 
 ---
 
-## Next: Hat Gym + TL-02
-Once one hat is chosen to prototype first, add a **Hat Gym** station for it and a TL-02 section set (teach → test → twist → finale) using that hat.
+## Next: Piece Gym + TL-02
+Once one piece is chosen to prototype first, add a **Piece Gym** station for it and a TL-02 section set (teach → test → twist → finale) using that piece.

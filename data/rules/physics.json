@@ -14,7 +14,7 @@
     "ledge_assist_height": 0.25,
     "max_fall_speed": 30.0
   },
-  "ball": {
+  "marble": {
     "roll_max_speed": 14.0,
     "roll_accel": 18.0,
     "slope_gain": 1.4,
@@ -37,6 +37,13 @@
       "max_speed": 22.0
     }
   },
+  "track": {
+    "_doc": "Marble-run adhesion physics. See design/08-marble-run.md.",
+    "adhesion_rule": "v2_over_r_ge_g_cos_theta",
+    "track_assist_by_tier": { "1": 0.6, "2": 0.4, "3": 0.25, "4": 0.1, "5": 0.0 },
+    "prime_launch_off_track": true,
+    "rail_friction": 0.02
+  },
   "surfaces": {
     "jelly": { "rebound_bonus": 0.20, "always_perfect": true },
     "felt": { "rebound_allowed": false },
@@ -52,6 +59,6 @@
     "gravity_up": 33.95,
     "jump_velocity": 12.22,
     "flat_jump_max_distance": 5.16,
-    "ball_pop_long_jump_at_max_roll": 6.67
+    "marble_pop_long_jump_at_max_roll": 6.67
   }
 }

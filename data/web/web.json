@@ -1,27 +1,27 @@
 {
-  "_doc": "World web. A node unlocks when all 'requires_cleared' are cleared and 'requires_tokens' are owned. 'verbs' is what the generator may (and must) use.",
-  "version": 1,
+  "_doc": "World web (the pinboard). A board unlocks when all 'requires_cleared' are cleared and 'requires_tokens' are owned. 'verbs' is what the generator may (and must) use. 'grants_piece' = promotion on clear.",
+  "version": 2,
   "nodes": [
-    { "id": "brim", "ring": 0, "name": "Brim", "biome": "toybox_meadow", "verbs": [], "tier": [2, 2], "sections": 5, "requires_cleared": [], "requires_tokens": 0 },
+    { "id": "first_draft", "ring": 0, "name": "The First Draft", "biome": "first_draft", "verbs": [], "tier": [2, 2], "sections": 5, "requires_cleared": [], "requires_tokens": 0 },
 
-    { "id": "n_propeller", "ring": 1, "name": "Sky Orchard", "biome": "sky_orchard", "verbs": ["propeller"], "grants_hat": "propeller", "tier": [2, 3], "sections": 6, "requires_cleared": ["brim"], "requires_tokens": 0 },
-    { "id": "n_firework", "ring": 1, "name": "Carnival Night", "biome": "carnival_night", "verbs": ["firework"], "grants_hat": "firework", "tier": [2, 3], "sections": 6, "requires_cleared": ["brim"], "requires_tokens": 0 },
-    { "id": "n_bubble", "ring": 1, "name": "Soda Springs", "biome": "soda_springs", "verbs": ["bubble"], "grants_hat": "bubble", "tier": [2, 3], "sections": 6, "requires_cleared": ["brim"], "requires_tokens": 0 },
-    { "id": "n_anvil", "ring": 1, "name": "Clockwork Forge", "biome": "clockwork_forge", "verbs": ["anvil"], "grants_hat": "anvil", "tier": [2, 3], "sections": 6, "requires_cleared": ["brim"], "requires_tokens": 0 },
-    { "id": "n_magnet", "ring": 1, "name": "Scrap Lagoon", "biome": "scrap_lagoon", "verbs": ["magnet"], "grants_hat": "magnet", "tier": [2, 3], "sections": 6, "requires_cleared": ["brim"], "requires_tokens": 0 },
-    { "id": "n_lantern", "ring": 1, "name": "Glow Caverns", "biome": "glow_caverns", "verbs": ["lantern"], "grants_hat": "lantern", "tier": [2, 3], "sections": 6, "requires_cleared": ["brim"], "requires_tokens": 0 },
+    { "id": "n_top",     "ring": 1, "name": "Carousel Board", "biome": "carousel_board", "verbs": ["top"],     "grants_piece": "top",     "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
+    { "id": "n_wink",    "ring": 1, "name": "The Felt Pot",   "biome": "felt_pot",       "verbs": ["wink"],    "grants_piece": "wink",    "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
+    { "id": "n_domino",  "ring": 1, "name": "Domino Yard",    "biome": "domino_yard",    "verbs": ["domino"],  "grants_piece": "domino",  "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
+    { "id": "n_die",     "ring": 1, "name": "Dice Tower",     "biome": "dice_tower",     "verbs": ["die"],     "grants_piece": "die",     "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
+    { "id": "n_jigsaw",  "ring": 1, "name": "Puzzle Mat",     "biome": "puzzle_mat",     "verbs": ["jigsaw"],  "grants_piece": "jigsaw",  "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
+    { "id": "n_reversi", "ring": 1, "name": "Flip Board",     "biome": "flip_board",     "verbs": ["reversi"], "grants_piece": "reversi", "tier": [2, 3], "sections": 6, "requires_cleared": ["first_draft"], "requires_tokens": 0 },
 
-    { "id": "c_jetstream", "ring": 2, "name": "Jetstream", "biome": ["sky_orchard", "carnival_night"], "verbs": ["propeller", "firework"], "tier": [3, 4], "sections": 7, "requires_cleared": ["n_propeller", "n_firework"], "requires_tokens": 0 },
-    { "id": "c_pop_rocket", "ring": 2, "name": "Pop Rocket", "biome": ["carnival_night", "soda_springs"], "verbs": ["firework", "bubble"], "tier": [3, 4], "sections": 7, "requires_cleared": ["n_firework", "n_bubble"], "requires_tokens": 0 },
-    { "id": "c_catapult", "ring": 2, "name": "Catapult", "biome": ["soda_springs", "clockwork_forge"], "verbs": ["bubble", "anvil"], "tier": [3, 4], "sections": 7, "requires_cleared": ["n_bubble", "n_anvil"], "requires_tokens": 0 },
-    { "id": "c_foundry", "ring": 2, "name": "Foundry", "biome": ["clockwork_forge", "scrap_lagoon"], "verbs": ["anvil", "magnet"], "tier": [3, 4], "sections": 7, "requires_cleared": ["n_anvil", "n_magnet"], "requires_tokens": 0 },
-    { "id": "c_ghost_rail", "ring": 2, "name": "Ghost Rail", "biome": ["scrap_lagoon", "glow_caverns"], "verbs": ["magnet", "lantern"], "tier": [3, 4], "sections": 7, "requires_cleared": ["n_magnet", "n_lantern"], "requires_tokens": 0 },
-    { "id": "c_night_flight", "ring": 2, "name": "Night Flight", "biome": ["glow_caverns", "sky_orchard"], "verbs": ["lantern", "propeller"], "tier": [3, 4], "sections": 7, "requires_cleared": ["n_lantern", "n_propeller"], "requires_tokens": 0 },
+    { "id": "c_flick_spin",      "ring": 2, "name": "Flick Spin",      "biome": ["carousel_board", "felt_pot"],   "verbs": ["top", "wink"],       "tier": [3, 4], "sections": 7, "requires_cleared": ["n_top", "n_wink"],         "requires_tokens": 0 },
+    { "id": "c_chain_shot",      "ring": 2, "name": "Chain Shot",      "biome": ["felt_pot", "domino_yard"],      "verbs": ["wink", "domino"],    "tier": [3, 4], "sections": 7, "requires_cleared": ["n_wink", "n_domino"],      "requires_tokens": 0 },
+    { "id": "c_topple_tower",    "ring": 2, "name": "Topple Tower",    "biome": ["domino_yard", "dice_tower"],    "verbs": ["domino", "die"],     "tier": [3, 4], "sections": 7, "requires_cleared": ["n_domino", "n_die"],       "requires_tokens": 0 },
+    { "id": "c_lock_and_roll",   "ring": 2, "name": "Lock & Roll",     "biome": ["dice_tower", "puzzle_mat"],     "verbs": ["die", "jigsaw"],     "tier": [3, 4], "sections": 7, "requires_cleared": ["n_die", "n_jigsaw"],       "requires_tokens": 0 },
+    { "id": "c_flipside_puzzle", "ring": 2, "name": "Flipside Puzzle", "biome": ["puzzle_mat", "flip_board"],     "verbs": ["jigsaw", "reversi"], "tier": [3, 4], "sections": 7, "requires_cleared": ["n_jigsaw", "n_reversi"],   "requires_tokens": 0 },
+    { "id": "c_whirl_flip",      "ring": 2, "name": "Whirl Flip",      "biome": ["flip_board", "carousel_board"], "verbs": ["reversi", "top"],    "tier": [3, 4], "sections": 7, "requires_cleared": ["n_reversi", "n_top"],      "requires_tokens": 0 },
 
-    { "id": "o_featherweight", "ring": 3, "name": "Featherweight", "biome": ["sky_orchard", "clockwork_forge"], "verbs": ["propeller", "anvil"], "tier": [4, 5], "sections": 8, "requires_cleared": ["n_propeller", "n_anvil"], "requires_tokens": 12 },
-    { "id": "o_railgun", "ring": 3, "name": "Railgun", "biome": ["carnival_night", "scrap_lagoon"], "verbs": ["firework", "magnet"], "tier": [4, 5], "sections": 8, "requires_cleared": ["n_firework", "n_magnet"], "requires_tokens": 12 },
-    { "id": "o_glowfizz", "ring": 3, "name": "Glowfizz", "biome": ["soda_springs", "glow_caverns"], "verbs": ["bubble", "lantern"], "tier": [4, 5], "sections": 8, "requires_cleared": ["n_bubble", "n_lantern"], "requires_tokens": 12 },
+    { "id": "o_featherweight", "ring": 3, "name": "Featherweight", "biome": ["carousel_board", "dice_tower"], "verbs": ["top", "die"],        "tier": [4, 5], "sections": 8, "requires_cleared": ["n_top", "n_die"],        "requires_tokens": 12 },
+    { "id": "o_snap_shot",     "ring": 3, "name": "Snap Shot",     "biome": ["felt_pot", "puzzle_mat"],      "verbs": ["wink", "jigsaw"],     "tier": [4, 5], "sections": 8, "requires_cleared": ["n_wink", "n_jigsaw"],    "requires_tokens": 12 },
+    { "id": "o_monochrome",    "ring": 3, "name": "Monochrome",    "biome": ["domino_yard", "flip_board"],   "verbs": ["domino", "reversi"],  "tier": [4, 5], "sections": 8, "requires_cleared": ["n_domino", "n_reversi"], "requires_tokens": 12 },
 
-    { "id": "crown", "ring": 4, "name": "Crown", "biome": "all", "verbs": ["propeller", "firework", "bubble", "anvil", "magnet", "lantern"], "hat_mode": "pedestal_swap", "tier": [5, 5], "sections": 8, "requires_cleared": ["o_featherweight", "o_railgun", "o_glowfizz"], "requires_tokens": 30 }
+    { "id": "promotion", "ring": 4, "name": "Promotion", "biome": "queens_board", "verbs": ["top", "wink", "domino", "die", "jigsaw", "reversi"], "swap_mode": "direct_select", "tier": [5, 5], "sections": 8, "requires_cleared": ["o_featherweight", "o_snap_shot", "o_monochrome"], "requires_tokens": 30, "grants_piece": "queen" }
   ]
 }

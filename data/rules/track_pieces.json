@@ -1,0 +1,31 @@
+{
+  "_doc": "Marble-run track pieces. Speed rules are checked analytically, then simulated by the playtester. Chevron colour is derived from measured entry-speed windows. See design/08-marble-run.md.",
+  "version": 1,
+  "chevrons": {
+    "green": "any_roll_speed",
+    "amber": "needs_launch_or_slope",
+    "red": "needs_perfect_or_full_charge",
+    "red_from_tier": 3
+  },
+  "requires_speed_source_in_section": true,
+  "speed_sources": ["slope", "launch_pad", "bumper", "spring_plunger", "charge_launch"],
+  "pieces": [
+    { "id": "curved_wall",   "beat": "track_wall_ride",  "radius": [3, 12], "bank_deg": [45, 90], "speed_rule": "adhesion" },
+    { "id": "half_pipe",     "beat": "track_half_pipe",  "radius": [2, 6],  "speed_rule": "exit_height_v2_over_2g" },
+    { "id": "quarter_pipe",  "beat": "track_launch",     "radius": [2, 6],  "speed_rule": "exit_height_v2_over_2g" },
+    { "id": "loop",          "beat": "track_loop",       "radius": [1.5, 4], "speed_rule": "loop_entry_sqrt_5gr" },
+    { "id": "corkscrew",     "beat": "track_corkscrew",  "radius": [2, 4],  "speed_rule": "adhesion", "min_tier": 3 },
+    { "id": "spiral",        "beat": "track_spiral",     "turns": [1, 4],   "speed_rule": "none", "rhythm": "release" },
+    { "id": "funnel",        "beat": "track_funnel",     "radius": [3, 8],  "speed_rule": "orbit_decay", "exit_timing": true },
+    { "id": "half_tube",     "beat": "track_channel",    "length": [5, 30], "speed_rule": "none", "side_exit_secret_ok": true },
+    { "id": "closed_tube",   "beat": "track_tube",       "length": [5, 40], "speed_rule": "none", "rhythm": "release", "windows": true },
+    { "id": "twin_rail",     "beat": "track_twin_rail",  "gauge": [0.5, 0.9], "speed_rule": "steer_balance" },
+    { "id": "tipper",        "beat": "track_seesaw",     "length": [4, 8],  "speed_rule": "weight_flip" },
+    { "id": "flip_flop",     "beat": "track_switch",     "speed_rule": "none", "state_resets_on_death": true },
+    { "id": "paddle_lift",   "beat": "track_lift",       "period": [1.5, 4], "speed_rule": "timed_entry" },
+    { "id": "spring_plunger","beat": "track_plunger",    "speed_rule": "charge_input" },
+    { "id": "jump_ramp",     "beat": "track_ramp_jump",  "lip_deg": [10, 35], "speed_rule": "ballistic" },
+    { "id": "bumper",        "beat": "track_bumper",     "kick_speed": [4, 10], "speed_rule": "adds_speed" },
+    { "id": "turntable",     "beat": "track_turntable",  "rpm": [10, 40],   "speed_rule": "adds_tangential" }
+  ]
+}

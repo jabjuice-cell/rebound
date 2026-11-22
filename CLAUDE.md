@@ -1,18 +1,21 @@
 # Rebound — project notes
 
 Precision-hard 3D platformer, Godot 4.7 (Forward+, Jolt, 120 Hz physics). PC + gamepad first.
+Setting: a game designer's workshop; you are a Pawn promoted into board game pieces. Always-available move: the Marble.
 Also follow `C:\GameDesign\CLAUDE.md` (engine source reference, git workflow).
 
 ## Where things are
 - `design/` — design docs. Start at `design/00-vision.md`. Undecided items live in `design/open-questions.md`.
-- `data/rules/physics.json` — **single source of truth** for movement numbers. The player controller AND the level generator both read it. Never hard-code a jump height or speed anywhere else.
-- `data/rules/*.json` — generator rule families: platforming, design, secrets, biomes/.
-- `data/hats/hats.json` — hat (transformation) definitions, including each hat's reach envelope for the generator.
-- `data/web/web.json` — the world web (nodes, edges, which hats each node needs).
+- `data/rules/physics.json` — **single source of truth** for movement numbers (foot, marble, track adhesion). The player controller, the level generator AND the playtester all read it. Never hard-code a jump height or speed anywhere else.
+- `data/rules/*.json` — generator rule families: platforming, design, secrets, track_pieces, biomes/; plus playtester.json.
+- `data/pieces/pieces.json` — piece (transformation) definitions, swap rules, and each piece's reach envelope.
+- `data/web/web.json` — the world web / pinboard (boards, unlocks, which pieces each board needs).
 - `data/levels/` — hand-authored level specs written in the generator's beat vocabulary (test fixtures).
-- `scripts/generator/` — level generator pipeline. `scripts/player/`, `scripts/hats/`, `scripts/camera/` — gameplay.
+- `scripts/generator/` — level generator pipeline. `scripts/playtester/` — automated playtester. `scripts/player/`, `scripts/pieces/`, `scripts/camera/` — gameplay.
 
 ## Rules of thumb
-- Every generated level must pass the validator (reachability with the declared verbs) before it is shown to a player.
+- Every generated level must be solved and pass the playtester's fairness rules before it is shown to a player.
+- The playtester drives the real player controller through an `InputSource`. Keep the controller deterministic: fixed tick, no frame-time dependence, no randomness, input only via `InputFrame`.
 - Generation is deterministic: `hash(world_seed, node_id, generator_version)`. Same inputs → same level.
-- Surface language is global, not per-biome: a bounce surface / magnetic surface / hazard looks the same in every biome.
+- Surface language is global, not per-biome: jelly / felt / glass / hazard / piece surfaces look the same in every biome.
+- Pieces and boards are generic classic games — never copy a branded game's name, art or rules.

@@ -1,0 +1,28 @@
+{
+  "_doc": "Biome: looks only, never gameplay. Reserved colours (hazard red/black, jelly pink) must not be used for decoration. Setting: design/06-setting.md.",
+  "id": "first_draft",
+  "name": "The First Draft",
+  "palette": {
+    "keys": ["#F4EFE3", "#3FA9F5", "#FFD23F", "#5BD15B", "#FF8C42"],
+    "sky_top": "#FFE9C2", "sky_horizon": "#FFF8EC", "fog": "#FFF3DD",
+    "_note": "Sky = warm workshop air lit by the desk lamp; the far 'horizon' is the blurred workbench and wall."
+  },
+  "kit": {
+    "flat":      { "primitive": "rounded_box", "bevel": 0.10, "material": "corrugated_card", "top_material": "graph_paper" },
+    "pillar":    { "primitive": "rounded_box", "material": "wood_block_varnished" },
+    "thin_beam": { "primitive": "rounded_box", "bevel": 0.04, "material": "wooden_ruler", "markings": "cm" },
+    "slope":     { "primitive": "rounded_wedge", "material": "corrugated_card", "top_material": "graph_paper" },
+    "moving":    { "primitive": "rounded_box", "material": "painted_card_gloss", "stripe": "#FFFFFF" }
+  },
+  "props": [
+    { "id": "pencil_pot",        "zone": "background", "density": 0.04, "min_distance_from_path": 6,   "cluster": [1, 2] },
+    { "id": "eraser_block",      "zone": "edge",       "density": 0.08, "min_distance_from_path": 2.5, "max_slope_deg": 20, "cluster": [1, 3] },
+    { "id": "paperclip",         "zone": "edge",       "density": 0.30, "min_distance_from_path": 1.0, "max_slope_deg": 30, "cluster": [3, 8] },
+    { "id": "pencil_sketch_line","zone": "surface",    "density": 0.50, "decal": true },
+    { "id": "desk_lamp",         "zone": "vista",      "density": 0.01, "min_distance_from_path": 20, "cluster": [1, 1] },
+    { "id": "giant_pencil_landmark", "zone": "landmark", "per_section": 1 }
+  ],
+  "may_occlude_camera_lane": false,
+  "lighting": { "time_of_day": "morning_window_light", "key_light": "desk_lamp_warm", "sun_pitch_deg": 50, "bloom": 0.6, "ssao": true },
+  "vfx": { "ambient": "dust_motes_sparkle", "landing_puff": "pencil_shavings", "perfect_rebound_burst": "confetti_primary", "death_wipe": "eraser_smudge" }
+}

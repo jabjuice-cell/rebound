@@ -10,7 +10,7 @@
   "novelty": { "same_beat_consecutive": false, "max_same_beat_per_node": 3 },
   "sightline_start_to_end": true,
   "landmark_per_section": 1,
-  "glints": { "per_section": [10, 30], "trace_precision_beats": true },
+  "pips": { "per_section": [10, 30], "trace_precision_beats": true },
   "camera": {
     "fixed_if_precision_ratio_above": 0.6,
     "free_if_secret_density_above": 0.5,

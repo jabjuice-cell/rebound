@@ -3,15 +3,16 @@
 All numbers live in `data/rules/physics.json`. The values here are **starting points** to be tuned in the Physics Gym (`05-test-level.md`). The generator reads the same file, so tuning a jump automatically re-tunes every generated gap.
 
 ## Controls (gamepad, Xbox labels)
-| Input | On foot | In ball |
+| Input | On foot | As marble |
 |---|---|---|
 | Left stick | Run | Steer / roll |
 | Right stick | Camera (free-cam sections only) | Camera |
 | **A** | Jump (hold = higher) | Ground: hold to **charge**, release to **launch**. Air: tap to **prime** a rebound |
-| **RT** (hold) | Curl into ball | Release = **pop** out (small hop, keeps momentum) |
+| **RT** (hold) | Curl into the Marble | Release = **pop** out (small hop, keeps momentum) |
 | **LT** | — | **Slam** straight down |
-| **X** | Hat ability (slot 1) | Hat ability (slot 1) |
-| **B** | Hat ability (slot 2, combo nodes) | Hat ability (slot 2) |
+| **X** | Current piece's ability | Current piece's ability |
+| **LB / RB** | Instant piece swap (combo boards) | Instant piece swap |
+| **D-pad** | Direct piece select (finale board) | Direct piece select |
 | Back/View | Instant restart section | |
 
 ## On foot
@@ -19,21 +20,21 @@ All numbers live in `data/rules/physics.json`. The values here are **starting po
 - Jump 2.2 m (variable: release early = ~1.1 m). Faster fall than rise (heavier, snappier arcs).
 - **Coyote time** 0.10 s, **jump buffer** 0.12 s.
 - **Ledge assist**: if your feet are within 0.25 m below a ledge top on the way down, you are nudged up onto it. Forgiving without being a ledge grab.
-- No double jump. Extra air verbs come from hats — that is what makes each hat feel valuable.
+- No double jump. Extra air verbs come from pieces, which is what makes each promotion feel valuable.
 
-## The Rebound Ball (always available)
-The signature move. Curl into a ball, then turn falling into bouncing.
+## The Marble (always available)
+The signature move. The Pawn curls into a marble (painted in the current piece's colours), then turns falling into bouncing.
 
 | Verb | How | Result |
 |---|---|---|
-| **Curl** | Hold RT | Become a ball. Rolls with momentum, faster downhill, less grip. |
-| **Charge launch** | In ball on ground, hold A (up to 0.6 s), release | Launch along stick direction, 10 → 18 m/s by charge. Like a spin-dash. |
-| **Prime** | In ball in the air, tap A | Ball glows. Next surface you touch, you rebound off it. |
+| **Curl** | Hold RT | Become the Marble. Rolls with momentum, faster downhill, less grip. |
+| **Charge launch** | As marble on ground, hold A (up to 0.6 s), release | Launch along stick direction, 10 → 18 m/s by charge. Like a spin-dash. |
+| **Prime** | As marble in the air, tap A | Marble glows. Next surface you touch, you rebound off it. |
 | **Perfect rebound** | Prime within **0.10 s** before contact (0.03 s late grace) | Rebound at 115 % of incoming speed + small boost. Big flash, chime, screen-pulse. |
 | **Good rebound** | Prime 0.10–0.35 s before contact | Rebound at 85 %. Energy slowly dies away. |
 | **Passive bounce** | No prime | 35 %. You basically just land. |
 | **Slam** | LT in the air | Drop fast (25 m/s). Slam + perfect = convert height into a big rebound. |
-| **Wall rebound** | Primed ball hits a wall | Reflect off it. Perfect adds +1.5 m of height → climb chimneys wall-to-wall. |
+| **Wall rebound** | Primed marble hits a wall | Reflect off it. Perfect adds +1.5 m of height → climb chimneys wall-to-wall. |
 | **Pop** | Release RT in the air | Uncurl with a 1.2 m hop, keep horizontal speed → long jumps. |
 
 ### Why it is satisfying
@@ -46,12 +47,12 @@ The signature move. Curl into a ball, then turn falling into bouncing.
 |---|---|---|
 | Normal | Biome material | Standard |
 | **Jelly** | Pink translucent wobble | Every primed rebound counts as perfect; +20 % |
-| **Felt** | Matte grey fuzz | No rebound at all — kills ball chains |
+| **Felt** | Matte grey fuzz | No rebound at all — kills marble chains |
 | **Ice** | Pale blue gloss | No friction |
 | **Glass** | Clear with cracks | Shatters on a perfect rebound or slam → usually a secret |
-| **Hazard** | Red/black stripes, spikes, goo | Death → instant warp |
-| **Hat surfaces** | Defined per hat (e.g. magnetic = blue steel stripes) | Only interact with that hat |
+| **Hazard** | Red/black striped drawing pins, craft-knife edges | Death → instant warp |
+| **Piece surfaces** | Defined per piece (jigsaw-edged walls, black/white discs, cardboard) | Only interact with that piece |
 
 ## Death & warp
-- Touch a hazard or fall below the kill plane → screen pops white for 3 frames → you are at the section start, standing, camera reset. Target < 0.25 s total.
+- Touch a hazard or fall below the kill plane → a 3-frame eraser-smudge wipe → you are at the section start, standing, camera reset. Target < 0.25 s total.
 - Section's collectables and moving parts reset. Banked collectables stay.
