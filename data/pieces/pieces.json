@@ -265,6 +265,40 @@
         "white"
       ],
       "status": "candidate"
+    },
+    {
+      "id": "bishop",
+      "name": "Bishop",
+      "status": "candidate",
+      "verb": "diagonal_slide",
+      "params": {
+        "slide_speed": 14.0,
+        "gravity_during_slide": 0.0,
+        "hold_controls_distance": true,
+        "up_diagonal_cap": 6.0,
+        "directions": 4,
+        "air_per_airtime": 1,
+        "colour_bound": true,
+        "marble_bank_angle_deg": 45
+      },
+      "refill": [
+        "ground",
+        "perfect_rebound"
+      ],
+      "envelope": {
+        "extra_horizontal": 6.0,
+        "extra_vertical": 4.2,
+        "note": "up-diagonal capped at 6 m (about 4.2 m each way); down-diagonal uncapped"
+      },
+      "asks_with": [
+        "chequered_floor_own_colour",
+        "diagonal_corridor",
+        "bank_shot_shaft"
+      ],
+      "surfaces": [
+        "light_square",
+        "dark_square"
+      ]
     }
   ]
 }

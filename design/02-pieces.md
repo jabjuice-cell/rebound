@@ -6,7 +6,7 @@ You are the **Pawn**. Each board you clear **promotes** you into a new board gam
 | Status | Pieces |
 |---|---|
 | **Decided** | **Marble** (always available), **King**, **Checker** |
-| **Candidates** | Spinning Top, Knight, Domino, Die, Jigsaw Piece, Reversi Disc, Rook, Coin (new), Peg (new) and more below |
+| **Candidates** | Spinning Top, Knight, Domino, Die, Jigsaw Piece, Reversi Disc, Rook, Coin (new), Peg (new), Bishop and more below |
 | Ring size | Not decided: 6 or 8 boards. The web in `03-world-web.md` is provisional until the ring is chosen. |
 
 ## Rules for every piece
@@ -126,10 +126,24 @@ Each candidate below covers what it is like to play, its best level ideas, how i
 - **Risk:** swing physics must be tight and deterministic for the playtester.
 - **Verdict:** ★★★☆☆. It fills the "grapple" slot nicely if we want one.
 
+### Bishop: *Diagonal Slide*
+- **Play:** hold X and push the stick toward a diagonal: you slide along it at a steady 14 m/s with **gravity off**. Release X to stop, or stop on hitting something. You choose the distance (the chess "any distance" rule).
+  - Fixed side camera: the diagonals are up-left, up-right, down-left and down-right on screen. **Up-diagonals are capped at ~6 m** (it can climb but not fly); down-diagonals are uncapped.
+  - Free camera or grid boards: the diagonals run across the board's grid.
+  - One slide per airtime; refills on the ground or a perfect.
+- **The twist: stays on its colour.** On chequered boards you are a light-square *or* dark-square Bishop. Squares of the other colour are **not solid for you**, so you fall through them. Diagonal moves keep you on your colour automatically, so the floor is half holes and diagonals are how you cross it. A section can swap your colour partway through.
+- **As Marble: bank shots.** A diagonal slide into a wall ricochets the marble at 45°, like a pool bank shot. Primed, each bounce is a perfect rebound with the crack. Two walls make a zig-zag chimney climb with the chain scale playing.
+- **Best levels:** chequered floors with your colour as the only safe path; diagonal corridors; bank-shot shafts; long down-diagonal descents past hazards.
+- **With the others:** King + Bishop = the chess pair (short exact steps in any direction, long controlled diagonals); Checker + Bishop = slide across a gap and drop a checker where the slide ends.
+- **Risks:**
+  - **Overlaps the Air Charge**, which can already launch diagonally. The Bishop must stay distinct: instant (no hang), distance controlled by holding, gravity off, and the colour rule.
+  - Diagonals are ambiguous with a free camera in open 3D, so it is strongest on grid boards and fixed-camera sections.
+  - The colour rule is close to the Reversi Disc's two-tone platforms; picking both puts two similar ideas in one ring.
+- **Verdict:** ★★★☆☆. The colour rule is the most original part and very chess; the Air Charge overlap holds it back unless the colour twist and bank shots are leaned on hard.
+
 ## Other ideas (short list)
 | Piece | Verb | Note |
 |---|---|---|
-| **Bishop** | Diagonal-only dash | Strong only on chequered boards |
 | **Sand Timer** | Pauses the **board's** moving parts for 1.5 s (not you) | Deterministic, so fair; it changes rhythm sections into planning sections |
 | **Buzzer** | Slap it: a sound wave makes pencil-sketched (invisible) platforms solid for 2 s | Fills the "reveal" slot |
 | **Doubling Cube** | Arm it: your next jump, launch or rebound is doubled | One-shot timing puzzle |
