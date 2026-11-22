@@ -1,0 +1,58 @@
+{
+  "_doc": "Hand-authored level in the generator's beat vocabulary. Used as the first playable level and as a validator fixture. Distances in metres.",
+  "id": "tl01_proving_grounds",
+  "biome": "toybox_meadow",
+  "tier": 2,
+  "verbs": [],
+  "sections": [
+    {
+      "id": "s1_front_door", "camera": "fixed_side", "target_time": 12,
+      "beats": [
+        { "type": "gap_jump", "gap": 3.5, "landing": 3.0 },
+        { "type": "gap_jump", "gap": 3.8, "landing": 2.7, "secret_anchor": "A" },
+        { "type": "gap_jump", "gap": 4.0, "landing": 2.4 },
+        { "type": "hazard_corridor", "length": 8, "hazards": "floor_spikes", "safe_spots": 3 }
+      ]
+    },
+    {
+      "id": "s2_downhill", "camera": "rail_behind", "target_time": 10,
+      "beats": [
+        { "type": "roll_slope", "length": 20, "angle_deg": 15 },
+        { "type": "pop_long_jump", "gap": 5.2, "landing": 3.0 }
+      ]
+    },
+    {
+      "id": "s3_spin_up", "camera": "fixed_side", "target_time": 12,
+      "beats": [
+        { "type": "charge_launch", "gap": 9.0, "landing": 2.4 },
+        { "type": "felt_trap", "length": 3.0 }
+      ]
+    },
+    {
+      "id": "s4_the_pit", "camera": "fixed_side", "target_time": 15,
+      "beats": [
+        { "type": "rebound_pit", "drop_height": 4.0, "pit_width": 4.0, "far_ledge_height": "auto:good_apex*0.78" }
+      ]
+    },
+    {
+      "id": "s5_chimney", "camera": "fixed_front", "target_time": 18,
+      "beats": [
+        { "type": "chimney", "width": 3.0, "height": 10.0, "jelly_patch_every": 3.0, "secret_anchor": "B" }
+      ]
+    },
+    {
+      "id": "s6_glass_garden", "camera": "free_orbit", "target_time": 25,
+      "beats": [
+        { "type": "roll_slope", "length": 12, "angle_deg": 10 },
+        { "type": "charge_launch", "gap": 8.0, "landing": 2.4 },
+        { "type": "glass_drop", "drop_height": 5.0, "shortcut": true },
+        { "type": "jelly_stairs", "steps": 4, "rise_per_step": 2.0, "secret_anchor": "C" }
+      ]
+    }
+  ],
+  "secrets": [
+    { "id": "A", "type": "notch", "section": "s1_front_door", "access": "drop_then_wall_rebound", "tell": "odd_prop:red_toy_block" },
+    { "id": "B", "type": "skyline", "section": "s5_chimney", "access": "perfect_chain:3", "tell": "rising_glints" },
+    { "id": "C", "type": "nook", "section": "s6_glass_garden", "access": "walk_behind:building_block_stack", "tell": "pattern_gap:candy_flower" }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "_doc": "Biome: looks only, never gameplay. Reserved colours (hazard red, jelly pink) must not be used for decoration.",
+  "id": "toybox_meadow",
+  "name": "Toybox Meadow",
+  "palette": {
+    "keys": ["#5BD15B", "#FFD23F", "#3FA9F5", "#FF8C42", "#F5F5F5"],
+    "sky_top": "#5AB8FF", "sky_horizon": "#CFF3FF", "fog": "#DDF6FF"
+  },
+  "kit": {
+    "flat":      { "primitive": "rounded_box", "bevel": 0.15, "material": "plastic_gloss", "top_material": "candy_grass" },
+    "pillar":    { "primitive": "rounded_cylinder", "material": "plastic_gloss" },
+    "thin_beam": { "primitive": "rounded_box", "bevel": 0.08, "material": "wood_toy" },
+    "slope":     { "primitive": "rounded_wedge", "material": "candy_grass" },
+    "moving":    { "primitive": "rounded_box", "material": "plastic_gloss", "stripe": "#FFFFFF" }
+  },
+  "props": [
+    { "id": "building_block_stack", "zone": "background", "density": 0.04, "min_distance_from_path": 6, "cluster": [2, 5] },
+    { "id": "lollipop_tree",        "zone": "edge",       "density": 0.08, "min_distance_from_path": 2.5, "max_slope_deg": 20, "cluster": [1, 3] },
+    { "id": "candy_flower",         "zone": "edge",       "density": 0.30, "min_distance_from_path": 1.0, "max_slope_deg": 30, "cluster": [3, 8] },
+    { "id": "toy_windmill",         "zone": "vista",      "density": 0.01, "min_distance_from_path": 20, "cluster": [1, 1] },
+    { "id": "spinning_top_landmark","zone": "landmark",   "per_section": 1 }
+  ],
+  "may_occlude_camera_lane": false,
+  "lighting": { "time_of_day": "late_morning", "sun_pitch_deg": 50, "bloom": 0.6, "ssao": true },
+  "vfx": { "ambient": "pollen_sparkles", "landing_puff": "#FFFFFF", "perfect_rebound_burst": "confetti_primary" }
+}

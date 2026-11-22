@@ -1,0 +1,15 @@
+# Godot
+.godot/
+/android/
+*.translation
+export_presets.cfg
+export_credentials.cfg
+
+# Generated level snapshots (regenerate from seed instead)
+/output/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp
+.claude/settings.local.json

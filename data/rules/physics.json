@@ -1,0 +1,57 @@
+{
+  "_doc": "Single source of truth for movement. Read by the player controller AND the level generator. Units: metres, seconds. Tune in scenes/gym.",
+  "version": 1,
+  "foot": {
+    "run_speed": 8.0,
+    "ground_accel": 60.0,
+    "air_accel": 30.0,
+    "jump_height": 2.2,
+    "jump_time_to_apex": 0.36,
+    "fall_gravity_multiplier": 1.6,
+    "jump_cut_multiplier": 0.5,
+    "coyote_time": 0.10,
+    "jump_buffer": 0.12,
+    "ledge_assist_height": 0.25,
+    "max_fall_speed": 30.0
+  },
+  "ball": {
+    "roll_max_speed": 14.0,
+    "roll_accel": 18.0,
+    "slope_gain": 1.4,
+    "charge_time_max": 0.6,
+    "launch_speed_min": 10.0,
+    "launch_speed_max": 18.0,
+    "launch_up_angle_deg": 12.0,
+    "pop_height": 1.2,
+    "slam_speed": 25.0,
+    "rebound": {
+      "perfect_window": 0.10,
+      "perfect_late_grace": 0.03,
+      "good_window": 0.35,
+      "perfect_restitution": 1.15,
+      "perfect_boost": 2.0,
+      "good_restitution": 0.85,
+      "passive_restitution": 0.35,
+      "wall_perfect_vertical_bonus": 1.5,
+      "max_apex_above_contact": 8.0,
+      "max_speed": 22.0
+    }
+  },
+  "surfaces": {
+    "jelly": { "rebound_bonus": 0.20, "always_perfect": true },
+    "felt": { "rebound_allowed": false },
+    "ice": { "friction": 0.0 },
+    "glass": { "breaks_on": ["perfect_rebound", "slam"] }
+  },
+  "death": {
+    "warp_flash_frames": 3,
+    "warp_total_time_max": 0.25
+  },
+  "_derived_reference": {
+    "_doc": "Computed by the generator from the values above; listed here only as a sanity check. Do not edit.",
+    "gravity_up": 33.95,
+    "jump_velocity": 12.22,
+    "flat_jump_max_distance": 5.16,
+    "ball_pop_long_jump_at_max_roll": 6.67
+  }
+}

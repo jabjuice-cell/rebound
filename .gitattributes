@@ -1,0 +1,10 @@
+# Normalize EOL for all text files
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.wav binary
+*.ogg binary
+*.glb binary
+*.ttf binary
+*.otf binary
