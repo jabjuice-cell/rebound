@@ -15,6 +15,7 @@ const FELT := Color(0.52, 0.52, 0.56)
 const HAZARD := Color(0.95, 0.08, 0.12)
 const THIN := Color(1.0, 0.86, 0.1)
 const GOLD := Color(1.0, 0.8, 0.2)
+const CHECKER_RADIUS := 0.85  # placed checkers (1.7 m across)
 
 var root: Node3D
 var _mats: Dictionary = {}
@@ -178,14 +179,14 @@ func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
 	body.collision_mask = 0
 	var cs := CollisionShape3D.new()
 	var sh := CylinderShape3D.new()
-	sh.radius = 0.6
+	sh.radius = CHECKER_RADIUS
 	sh.height = 0.3
 	cs.shape = sh
 	body.add_child(cs)
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.6
-	cm.bottom_radius = 0.6
+	cm.top_radius = CHECKER_RADIUS
+	cm.bottom_radius = CHECKER_RADIUS
 	cm.height = 0.3
 	mi.mesh = cm
 	mi.material_override = mat(Color(0.92, 0.16, 0.2))
@@ -193,8 +194,8 @@ func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
 	if kinged:
 		var rim := MeshInstance3D.new()
 		var tm := TorusMesh.new()
-		tm.inner_radius = 0.42
-		tm.outer_radius = 0.55
+		tm.inner_radius = CHECKER_RADIUS - 0.18
+		tm.outer_radius = CHECKER_RADIUS - 0.04
 		rim.mesh = tm
 		rim.material_override = mat(GOLD, "glow")
 		rim.position.y = 0.16

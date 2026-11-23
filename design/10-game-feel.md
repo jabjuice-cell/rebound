@@ -70,6 +70,19 @@ The blink must feel instant but readable:
 - **Afterimages**: 4 gold ghost copies of you along the 2 m path, fading one after another (30 ms apart) and stretching thin.
 - **Light streak** from start to end that flares and fades in 0.15 s.
 - **Crown flash**: a small gold crown pops above the arrival point, spins and floats up as it fades (0.35 s).
-- **Stretch-pop**: you arrive stretched tall and thin, overshoot wide, then settle (0.2 s).
-- **Bursts** at both ends, a high "ting" plus a soft crack, and a 6° camera FOV kick.
+- A soft burst at the arrival point and a light, airy "ting". **No camera movement**: the FOV kick was removed because it was headache-inducing.
+- **Cooldown clock**: a small clock face appears over your head after a blink, and its red hand sweeps round until you can blink again (0.5 s).
 - **Check!**: a refused blink plays a low buzz and a red "CHECK!" pop instead.
+
+
+## Curling into the Marble
+- A **very fast spinning flip** (0.11 s): the Pawn front-flips and shrinks as the marble pops up to full size with a slight overshoot.
+- **Control switches instantly**: the animation is visual only, so it never delays a move.
+- Uncurling plays it in reverse: the marble shrinks as the Pawn flips back up.
+
+## The Marble looks like a marble
+- A clear glass sphere (transparent, glossy, with a rim highlight) with a coloured **cat's-eye twist** inside. The twist takes the colour of your latest piece.
+- While charging, the marble spins up hard in the aim direction, and a big arrow (white, then cyan, then gold at full charge) plus a dotted path show exactly where it will go.
+
+## Brakes
+Flicking the stick the other way brakes hard (60 m/s²), with little sparks and a skid tick, so a sudden reversal feels deliberate.

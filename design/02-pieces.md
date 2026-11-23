@@ -19,8 +19,10 @@ You are the **Pawn**. Each board you clear **promotes** you into a new board gam
 
 ## Buttons: one per decided piece
 Each decided piece has **its own button**, so there is no swapping:
-- **B = King's Step** (blink)
-- **X = Checker** (drop one)
+- **B = King's Step** (blink), **as the Pawn only**
+- **X = Checker** (drop one), **as the Pawn only**
+
+As the Marble, B is the charge and X does nothing: switch back to the Pawn to use a piece.
 
 Once you have both, both work at any moment, which is what makes combos like "blink through the bars, then drop a foothold" possible mid-jump.
 *Open question:* when the ring grows past the face buttons (Y is still free), do later pieces swap onto a shared button, or does each board choose which pieces are active?
@@ -38,8 +40,8 @@ Once you have both, both work at any moment, which is what makes combos like "bl
 | **Move** | Instantly blink **one square (2 m)**, taking 2 frames with a gold crown flash. Your velocity is kept, so a blink mid-jump shifts your whole arc sideways. |
 | **Passes through** | Thin things: bars, cage walls, pin fences, laser-string hazards, glass panes. Not thick walls. |
 | **Invulnerable** | During the blink + 0.1 s after. |
-| **Charges** | 1 blink per airtime; on the ground, a 0.3 s cooldown. Refills on ground or a perfect. |
-| **As Marble** | The marble blinks 2 m and keeps rolling speed: dodge a bumper, hop rails, skip through a gap in a track wall. |
+| **Cooldown** | 0.5 s after each blink, shown by a small clock above your head |
+| **As Marble** | Not available: uncurl to the Pawn to blink |
 | **"Can't move into check"** | If the target square is a hazard, the target marker turns red and the blink is **refused** with a "Check!" buzz. You stay put and keep the charge. Forgiving, readable, and a chess joke. |
 
 **Signature challenges:** cages with bar walls; hazard fields where every second square is safe; moving pin fences you blink through on the beat; mid-jump blinks to correct onto a thin beam.
@@ -51,13 +53,13 @@ Once you have both, both work at any moment, which is what makes combos like "bl
 
 | | |
 |---|---|
-| **Pick up** | Checkers lie on the board. **Land on one** (or roll over it as the Marble) and it is **added to your stack**, which wobbles on top of your head. Max 8. |
-| **Drop** | X drops the bottom checker **directly under you** as a solid platform (1.2 m wide, 0.3 m thick). On the ground, it drops in front of you as a step. |
+| **Pick up** | Checkers lie on the board. **Land on one** (or roll over it as the Marble) to collect it. Max 8. A big counter on the HUD shows how many you carry |
+| **Drop** | As the Pawn, X drops one: **mid-air just ahead of your feet** (you're still moving forward), **on the ground 1.6 m in front**. Placed checkers are 1.7 m across |
 | **Mid-air** | Drop one under your feet mid-air = an instant foothold, which works like an extra jump that **costs a checker**. |
 | **Stacking** | Drop onto a checker you already placed and it stacks: **2 high = "kinged"**, which gives a springy top (a higher jump off it). Build stairs or towers. |
 | **Lasting** | Placed checkers stay for the rest of that attempt, so you can build a bridge, walk back over it, or stand on your own tower. On death, they and the pickups reset with the section. |
-| **Running out** | When the stack is empty, X does nothing (a hollow click and an empty-stack wobble). The count is always visible: it's the height of the stack on your head. |
-| **As Marble** | Drop a checker under the marble: **a rebound surface wherever you need one**. Primed marble + drop = perfect rebound off your own platform, and a perfect refills the Air Charge. |
+| **Running out** | When you have none, X does nothing (a hollow click). The HUD counter always shows the count |
+| **As Marble** | Not available: switch back to the Pawn to drop one |
 
 **Signature challenges:** resource puzzles ("this gap needs 3 footholds and there are exactly 4 checkers before it"); a tall shaft with checkers floating at intervals (collect on the way up to keep climbing); bridges you must build *and* survive crossing; pickups placed just off the safe line as a risk/reward choice.
 **Why it is good:** it is a **building** verb with a budget, which is great for a generator. The generator controls exactly how many checkers exist, and the playtester proves a solution exists with that count. Players who solve it efficiently have spares for secrets.

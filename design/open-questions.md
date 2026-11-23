@@ -3,6 +3,7 @@
 Decide these as we go. Move each to the relevant doc once answered.
 
 ## Decided recently
+- Latest controls: Pawn = A jump + **double jump**, **B blink** (0.5 s cooldown clock), **X checker**. Marble = **A jump/tap**, **B charge** (ground + air, horizontal only, much stronger), RT **or LT** to curl. **Slam removed**; jelly bounces the ball high.
 - Marble: **tap at impact** (0.15 s either side) for perfects, untapped walls bounce and floors land; **Air Charge on LB**; **arcade steering**.
 - Pieces each get their own button: **B = King's Step**, **X = Checker**. No swapping.
 - **Bullet hell** moments with rook turrets, beaten by blinking through (`11-bullet-hell.md`).

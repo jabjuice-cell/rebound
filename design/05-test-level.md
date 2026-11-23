@@ -71,12 +71,12 @@ Once one piece is chosen to prototype first, add a **Piece Gym** station for it 
 |---|---|---|---|
 | 1 | Run & Jump | Run, variable jump, coyote time, jump buffer | L-stick / WASD, A / Space |
 | 2 | The Marble: Curl, Roll & Pop | Curl, arcade steering, slope speed, **pop** long jump | Hold RT / Shift; release in the air |
-| 3 | Charge Launch | Ground charge launch up a kicker; felt stop | Marble on ground: hold A / Space, release |
-| 4 | Tap, Slam & Rebound | Tap at impact for a perfect, landing ring, slam, glass | A / Space as you hit; LT / Ctrl |
+| 3 | Charge Launch | Ground charge up a kicker (too little falls short); felt stop | Marble on ground: hold B / Q, release |
+| 4 | Tap & Rebound | Tap at impact for a perfect, landing ring, glass broken by a perfect | A / Space as you land |
 | 5 | Wall Rebound Chimney | Wall cracks, perfect chain scale, jelly bands, fixed camera | Tap A / Space on each wall |
-| 6 | Air Charge | Hang, aim, launch; refill on a perfect | Marble in air: hold LB / C, aim, release |
-| 7 | Promotion: King | Blink, thin bars, "can't move into check", mid-jump blink | B / Q + stick |
-| 8 | Promotion: Checker | Pick up by landing, mid-air footholds, ground drops, kinged stacks | X / E |
+| 6 | Charge in the Air | Hang, aim (horizontal), flat dash; jelly bounce refills it | Marble in air: hold B / Q, release |
+| 7 | Promotion: King | Blink (as the Pawn), cooldown clock, thin bars, "can't move into check", mid-jump blink | B / Q + stick |
+| 8 | Promotion: Checker | Collect (HUD counter), mid-air footholds just ahead of you, ground drops, kinged stacks | X / E (as the Pawn) |
 | 9 | Mix It Up | Blink through mid-air bars, drop a foothold, reach the next platform | B, X |
 | 10 | Bullet Hell | Blink through bullet walls, cross a spinning turret, then the flag | B / Q |
 
@@ -85,7 +85,7 @@ Once one piece is chosen to prototype first, add a **Piece Gym** station for it 
 **Secrets:** 3 Tokens: under the first platform (jelly notch), under the glass in section 4 (slam through), and above the chimney (keep chaining perfects). Tokens are banked when you reach the next section.
 
 **Automated checks** (headless, scripted input, the same path the playtester will use):
-- `-- --autotest`: jump, blink, empty-stack drop, charge launch, tap-at-impact perfect, Air Charge on LB, slam landing
+- `-- --autotest`: jump, blink, empty-stack drop, double jump, charge launch on B, tap-at-impact perfect, flat air dash on B
 - `-- --autotest-pieces`: "check" refusal, safe-lane blink, blink through a fence, mid-air foothold, kinged stack
 - `-- --autotest-bullets`: blink through a bullet wall survives; standing still for the next wall dies
 - `-- --autotest-arena`: walking backwards enters the arena with both pieces and infinite checkers

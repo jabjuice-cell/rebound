@@ -30,10 +30,10 @@ For the next Claude picking up this project. Read this first, then `CLAUDE.md` (
 | Setting | The Designer's Workshop (`design/06-setting.md`) |
 | Hero | A Pawn who promotes into pieces |
 | Decided pieces | **King** (blink) and **Checker** (stack & drop). Everything else is a *candidate* (`design/02-pieces.md`) |
-| Marble | Hold RT to curl. **Tap A at impact** (0.15 s before or after) for a Perfect; untapped walls bounce, untapped floors just land. **Air Charge on LB.** **Arcade steering** |
-| Buttons | Each decided piece has its own button: **B = King's Step**, **X = Checker**. No piece swapping |
-| King | Blinks 2 m in 8 directions, keeps velocity, passes through thin bars, brief invulnerability, and **"can't move into check"** (a blink into a hazard or bullet is refused) |
-| Checker | Picked up by landing on or rolling over it (max 8). X drops one: mid-air under your feet (a foothold), on the ground in front of you. Two stacked = "kinged" spring jump. Resets on death |
+| Marble | Hold RT **or LT** to curl. A jumps; **tap A at impact** (0.15 s before or after) for a Perfect; untapped walls bounce, untapped floors land. **B (hold) = charge** on the ground or in the air, horizontal only, strong. **Slam removed**; jelly bounces the ball high instead. Arcade steering with hard brakes |
+| Buttons | As the **Pawn**: B = King's Step, X = Checker, A = jump + double jump. As the **Marble**: B = charge, A = jump/tap. Pieces only work as the Pawn |
+| King | Blinks 2 m in 8 directions, keeps velocity, passes through thin bars, brief invulnerability, **0.5 s cooldown with a clock above the head**, no camera kick, and **"can't move into check"** (a blink into a hazard or bullet is refused) |
+| Checker | Picked up by landing on or rolling over it (max 8), shown on a **big HUD counter** (not on the head). As the Pawn, X drops one: mid-air just ahead of your feet, on the ground 1.6 m in front. 1.7 m across. Two stacked = "kinged" spring jump. Resets on death |
 | Wall rebound | A sharp **crack** sound. Each perfect in a row plays the next note of a major scale (`design/10-game-feel.md`) |
 | Bullet hell | Rook turrets fire deterministic patterns; you blink *through* bullet walls (`design/11-bullet-hell.md`) |
 | Assist mode | Yes, as separate toggles. Designed, not built |
@@ -42,14 +42,12 @@ For the next Claude picking up this project. Read this first, then `CLAUDE.md` (
 ## Controls (gamepad / keyboard)
 | Input | Pawn | Marble |
 |---|---|---|
-| L-stick / WASD | Move | Steer (pull back = brake) |
+| L-stick / WASD | Move | Steer (flick the other way = brake) |
 | R-stick / Arrows | Camera | Camera |
-| A / Space | Jump (hold = higher) | Ground: hold = charge, release = launch. Any impact: tap = PERFECT |
-| RT / Shift (hold) | Curl into the Marble | Release in the air = pop |
-| LT / Ctrl | — | Slam |
-| LB / C (hold) | — | Air Charge (in the air): hang, aim, release |
-| B / Q | King's Step | King's Step |
-| X / E | Drop a checker | Drop a checker |
+| A / Space | Jump (hold = higher), again in the air = double jump | Jump. Any impact: tap = PERFECT |
+| RT or LT / Shift or Ctrl (hold) | Curl into the Marble | Release in the air = pop |
+| B / Q | King's Step (0.5 s cooldown, clock over the head) | Hold = charge, release = launch / flat dash (horizontal only) |
+| X / E | Drop a checker | — |
 | Back / Backspace | Restart section | |
 | Esc | Quit | |
 

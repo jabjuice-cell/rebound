@@ -4,14 +4,12 @@ extends RefCounted
 ## Humans and the playtester both produce these, so the controller can't tell them apart.
 
 var move: Vector2 = Vector2.ZERO  # stick: x = right, y = back (forward is -y)
-var jump_pressed: bool = false
+var jump_pressed: bool = false  # A
 var jump_held: bool = false
 var jump_released: bool = false
-var curl_held: bool = false
-var slam_pressed: bool = false
-var slam_held: bool = false
-var checker_pressed: bool = false  # X: drop a checker
-var blink_pressed: bool = false  # B: King's Step
-var air_charge_pressed: bool = false  # LB: Air Charge (hold)
-var air_charge_held: bool = false
+var curl_held: bool = false  # RT or LT
+var b_pressed: bool = false  # B: Pawn = King's Step, Marble = charge (hold)
+var b_held: bool = false
+var b_released: bool = false
+var checker_pressed: bool = false  # X: drop a checker (Pawn only)
 var restart: bool = false

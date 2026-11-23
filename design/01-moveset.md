@@ -7,12 +7,10 @@ All numbers live in `data/rules/physics.json`. The values here are **starting po
 |---|---|---|
 | Left stick | Run | Steer / roll |
 | Right stick | Camera (free-cam sections only) | Camera |
-| **A** | Jump (hold = higher) | Ground: hold to **charge**, release to **launch**. On any impact: **tap** for a PERFECT rebound |
-| **RT** (hold) | Curl into the Marble | Release = **pop** out (small hop, keeps momentum) |
-| **LT** | — | **Slam** straight down |
-| **X** | **Checker**: drop one (air = under your feet, ground = in front) | Same |
-| **B** | **King's Step** (blink) + stick | Same |
-| **LB** (hold) | — | **Air Charge** (in the air): hang, aim, release to blast |
+| **A** | Jump (hold = higher); again in the air = **double jump** | Jump. On any impact: **tap** for a PERFECT rebound |
+| **RT or LT** (hold) | Curl into the Marble (a very fast spinning flip; control is instant) | Release in the air = **pop** out (small hop, keeps momentum) |
+| **X** | **Checker**: drop one (air = just ahead of your feet, ground = in front) | Nothing: Pawn only |
+| **B** | **King's Step** (blink) + stick; a short cooldown shown by a clock over your head | Hold = **charge**, release = launch (ground) or flat dash (air). Horizontal only |
 | Back/View | Instant restart section | |
 
 ## On foot
@@ -20,7 +18,7 @@ All numbers live in `data/rules/physics.json`. The values here are **starting po
 - Jump 2.2 m (variable: release early = ~1.1 m). Faster fall than rise (heavier, snappier arcs).
 - **Coyote time** 0.10 s, **jump buffer** 0.12 s.
 - **Ledge assist**: if your feet are within 0.25 m below a ledge top on the way down, you are nudged up onto it. Forgiving without being a ledge grab.
-- No double jump. Extra air verbs come from pieces, which is what makes each promotion feel valuable.
+- **Double jump**: one extra jump in the air (1.8 m), refilled on landing or on a perfect rebound.
 
 ## The Marble (always available)
 The signature move. The Pawn curls into a marble (painted in the current piece's colours), then turns falling into bouncing.
@@ -28,13 +26,12 @@ The signature move. The Pawn curls into a marble (painted in the current piece's
 | Verb | How | Result |
 |---|---|---|
 | **Curl** | Hold RT | Become the Marble. Rolls with momentum, faster downhill, less grip. |
-| **Charge launch** | As marble on ground, hold A (up to 0.6 s), release | Launch along stick direction, 10 → 18 m/s by charge. Like a spin-dash. |
-| **Steer** | Stick | Arcade steering: the marble turns toward the stick quickly (7 rad/s); pull back to brake. Air control is weaker but real. |
+| **Charge** | Hold B (ground or air), aim with the stick, release | Ground: launch at 12 → 22 m/s. Air: hang, then a flat dash at 16 → 30 m/s for 0.2 s, after which speed halves. A big arrow and a dotted path show the exact line. **Horizontal only** |
+| **Steer** | Stick | Arcade steering: the marble turns toward the stick quickly (7 rad/s); flick the stick the other way to **brake hard** (60 m/s², with sparks). Air control is weaker but real. |
 | **Perfect rebound** | **Tap A within 0.15 s of any impact, before or after** | Rebound at 115 % of incoming speed + a boost. Crack, chime, flash. Refills Air Charge and blink. |
 | **Wall bounce** | Hit a wall without tapping | Rebound at 85 %. Energy slowly dies away. |
 | **Landing** | Hit a floor without tapping | You just land and keep rolling. No dud bounces. |
-| **Air Charge** | As marble in the air, **hold LB**, aim with the stick, release | Hang almost still, then blast in the aimed direction at 12 → 20 m/s. One per airtime; refills on ground or a perfect. |
-| **Slam** | LT in the air | Drop fast (25 m/s). Slam + perfect = convert height into a big rebound. |
+| **Jelly** | Land on pink jelly | Always a perfect, and bounces you at least 6 m high (no slam needed: slam was removed) |
 | **Wall rebound** | Primed marble hits a wall | Reflect off it with a sharp **crack** (`10-game-feel.md`). Perfect adds +1.5 m of height → climb chimneys wall-to-wall. |
 | **Pop** | Release RT in the air | Uncurl with a 1.2 m hop, keep horizontal speed → long jumps. |
 

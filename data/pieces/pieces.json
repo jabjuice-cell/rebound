@@ -37,9 +37,9 @@
           "thin"
         ],
         "invuln_after": 0.1,
-        "ground_cooldown": 0.3,
-        "air_per_airtime": 1,
-        "refuse_into_hazard": true
+        "refuse_into_hazard": true,
+        "cooldown": 0.5,
+        "form": "pawn_only"
       },
       "refill": [
         "ground",
@@ -71,14 +71,18 @@
           "land",
           "marble_roll_over"
         ],
-        "platform_diameter": 1.2,
+        "platform_diameter": 1.7,
         "platform_thickness": 0.3,
         "drop_air": "under_feet",
         "drop_ground": "in_front",
         "stack_on_placed": true,
         "kinged_height": 2,
         "kinged_jump_mult": 1.4,
-        "persist": "until_section_reset"
+        "persist": "until_section_reset",
+        "form": "pawn_only",
+        "air_drop_lead_time": 0.12,
+        "ground_drop_distance": 1.6,
+        "stack_display": "hud_counter"
       },
       "refill": [
         "pickups_only"

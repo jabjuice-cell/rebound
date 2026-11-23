@@ -6,18 +6,18 @@ extends CanvasLayer
 
 const CONTROLS := "CONTROLS   (gamepad  /  keyboard)\n" \
 	+ "Move: Left stick / WASD        Camera: Right stick / Arrow keys\n" \
-	+ "A / Space: Jump.  As Marble: hold on ground = Charge Launch, tap as you hit something = PERFECT rebound\n" \
-	+ "RT / Shift (hold): curl into the Marble.  Release in the air = Pop\n" \
-	+ "LB / C (hold, Marble in the air): Air Charge, aim with the stick, release to blast\n" \
-	+ "LT / Ctrl: Slam (Marble, in the air).  Hold during Air Charge = aim downward\n" \
-	+ "B / Q: King's Step (blink)      X / E: drop a Checker\n" \
-	+ "Back / Backspace: restart section     Esc: quit"
+	+ "PAWN:    A / Space = jump (again in the air = double jump)    B / Q = King's Step    X / E = drop a Checker\n" \
+	+ "MARBLE:  hold RT or LT (Shift / Ctrl) to curl.  A = jump, tap as you hit something = PERFECT\n" \
+	+ "         hold B / Q = charge (aim with the stick), release = launch / dash.  Flick the stick backwards = brake\n" \
+	+ "Let go of the curl in the air = Pop.     Back / Backspace: restart section     Esc: quit"
 
 var _title: Label
 var _hint: Label
 var _status: Label
 var _flash: Label
 var _flash_tw: Tween
+var _checker_panel: PanelContainer
+var _checker_count: Label
 
 
 func _ready() -> void:
@@ -66,8 +66,39 @@ func _ready() -> void:
 	cpanel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	cpanel.offset_left = 16
 	cpanel.offset_bottom = -16
-	cpanel.offset_top = -170
+	cpanel.offset_top = -180
 	cpanel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+	_checker_panel = PanelContainer.new()
+	var disc := _box(Color(0.86, 0.12, 0.18, 0.92))
+	disc.set_corner_radius_all(70)
+	disc.border_color = Color(1, 1, 1, 0.9)
+	disc.set_border_width_all(5)
+	_checker_panel.add_theme_stylebox_override("panel", disc)
+	_checker_panel.custom_minimum_size = Vector2(140, 140)
+	var cv := VBoxContainer.new()
+	cv.alignment = BoxContainer.ALIGNMENT_CENTER
+	_checker_panel.add_child(cv)
+	var cap := _label(16, Color(1, 1, 1, 0.9))
+	cap.text = "CHECKERS"
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cv.add_child(cap)
+	_checker_count = _label(56, Color.WHITE)
+	_checker_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cv.add_child(_checker_count)
+	root.add_child(_checker_panel)
+	_checker_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_checker_panel.offset_left = -170
+	_checker_panel.offset_top = -170
+	_checker_panel.offset_right = -24
+	_checker_panel.offset_bottom = -24
+	_checker_panel.visible = false
+
+
+## Big checker counter (bottom-right): how many checkers you're carrying.
+func set_checkers(text: String, show_it: bool) -> void:
+	_checker_panel.visible = show_it
+	_checker_count.text = text
 
 
 func set_section(title: String, hint: String) -> void:

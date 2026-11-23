@@ -8,6 +8,8 @@ More moves for the Pawn and the Marble, all drawn from classic board games, plus
 ---
 
 ## Marble: Air Charge (Adopted)
+
+> **Update:** the charge is now on **B** as the Marble. It works on the ground and in the air, only aims **horizontally** (a flat dash), and is much stronger. Current numbers are in `01-moveset.md` and `physics.json`.
 Your idea: the Marble can charge up mid-air and pick a direction to blast towards. This is the Marble's second signature move, next to the perfect rebound.
 
 | Step | What happens |

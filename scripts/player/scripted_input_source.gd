@@ -30,16 +30,12 @@ func sample() -> InputFrame:
 				f.jump_released = f.jump_released or tick == b
 			"curl":
 				f.curl_held = f.curl_held or held
-			"slam":
-				f.slam_pressed = f.slam_pressed or tick == a
-				f.slam_held = f.slam_held or held
+			"b", "blink", "charge":
+				f.b_pressed = f.b_pressed or tick == a
+				f.b_held = f.b_held or held
+				f.b_released = f.b_released or tick == b
 			"checker":
 				f.checker_pressed = f.checker_pressed or tick == a
-			"blink":
-				f.blink_pressed = f.blink_pressed or tick == a
-			"air_charge":
-				f.air_charge_pressed = f.air_charge_pressed or tick == a
-				f.air_charge_held = f.air_charge_held or held
 			"restart":
 				f.restart = f.restart or tick == a
 	tick += 1
