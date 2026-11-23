@@ -36,10 +36,11 @@
         "passes_through": [
           "thin"
         ],
-        "invuln_after": 0.1,
+        "invuln_after": 0.25,
         "refuse_into_hazard": true,
-        "cooldown": 0.5,
-        "form": "pawn_only"
+        "cooldown": 0.3,
+        "form": "pawn_only",
+        "bullet_carry_through": 2.0
       },
       "refill": [
         "ground",
@@ -79,10 +80,10 @@
         "kinged_height": 2,
         "kinged_jump_mult": 1.4,
         "persist": "until_section_reset",
-        "form": "pawn_only",
+        "form": "pawn_in_air_only",
         "air_drop_lead_time": 0.12,
-        "ground_drop_distance": 1.6,
-        "stack_display": "hud_counter"
+        "stack_display": "hud_counter",
+        "stack_snap_height": 3.0
       },
       "refill": [
         "pickups_only"

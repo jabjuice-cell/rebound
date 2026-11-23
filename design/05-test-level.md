@@ -80,7 +80,7 @@ Once one piece is chosen to prototype first, add a **Piece Gym** station for it 
 | 9 | Mix It Up | Blink through mid-air bars, drop a foothold, reach the next platform | B, X |
 | 10 | Bullet Hell | Blink through bullet walls, cross a spinning turret, then the flag | B / Q |
 
-**Practice arena:** walk **backwards** off the start pad. Every move is unlocked, checkers are infinite, and you respawn in the arena. Stations: glass to slam through, a chimney, blink fences with a check zone, jelly trampolines to high ledges, a slope and kicker with felt, a checker ledge, a bullet-wall lane and a spinning turret. Walk back onto the start pad to return to the course with your real progress.
+**Practice arena:** walk **backwards** off the start pad. Every move is unlocked, checkers are infinite, and you respawn in the arena. Stations: glass to break with a perfect, a chimney, blink fences with a check zone, jelly trampolines, a slope and kicker with felt, a checker ledge, a bullet-wall lane, a spinning turret, and a **marble runner**: climb the tower from the glass platform, curl up, and roll down a trough with bends and a crossover. Walk back onto the start pad to return to the course with your real progress.
 
 **Secrets:** 3 Tokens: under the first platform (jelly notch), under the glass in section 4 (slam through), and above the chimney (keep chaining perfects). Tokens are banked when you reach the next section.
 
@@ -88,6 +88,7 @@ Once one piece is chosen to prototype first, add a **Piece Gym** station for it 
 - `-- --autotest`: jump, blink, empty-stack drop, double jump, charge launch on B, tap-at-impact perfect, flat air dash on B
 - `-- --autotest-pieces`: "check" refusal, safe-lane blink, blink through a fence, mid-air foothold, kinged stack
 - `-- --autotest-bullets`: blink through a bullet wall survives; standing still for the next wall dies
-- `-- --autotest-arena`: walking backwards enters the arena with both pieces and infinite checkers
+- `-- --autotest-arena`: walking backwards enters the arena with both pieces and infinite checkers; two air drops stack into a kinged pair
+- `-- --autotest-runner`: a marble placed at the top of the runner rolls all the way down and out onto the arena floor
 
 **Not yet:** ledge assist, assist options, and hand-playing every gap to confirm it's beatable. The numbers need tuning by feel.

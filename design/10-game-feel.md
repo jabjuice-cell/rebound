@@ -86,3 +86,13 @@ The blink must feel instant but readable:
 
 ## Brakes
 Flicking the stick the other way brakes hard (60 m/s²), with little sparks and a skid tick, so a sudden reversal feels deliberate.
+
+
+## Blink cooldown icon
+A gold disc drawn on the character (always facing the camera, drawn on top) fills **clockwise from empty** over the 0.3 s cooldown. It has no clock hand. When it's full it pops and disappears: that's "ready".
+
+## Blinking through bars
+Every bar you pass through wobbles (a quick decaying rock), throws a little star of sparks at the crossing point, and plays a light metallic ping. A "Slipped through!" pop confirms it.
+
+## Placed checkers
+Landing on one bumps it down 0.14 m in 0.05 s, then it springs back with a slight overshoot.

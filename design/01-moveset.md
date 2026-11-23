@@ -9,8 +9,8 @@ All numbers live in `data/rules/physics.json`. The values here are **starting po
 | Right stick | Camera (free-cam sections only) | Camera |
 | **A** | Jump (hold = higher); again in the air = **double jump** | Jump. On any impact: **tap** for a PERFECT rebound |
 | **RT or LT** (hold) | Curl into the Marble (a very fast spinning flip; control is instant) | Release in the air = **pop** out (small hop, keeps momentum) |
-| **X** | **Checker**: drop one (air = just ahead of your feet, ground = in front) | Nothing: Pawn only |
-| **B** | **King's Step** (blink) + stick; a short cooldown shown by a clock over your head | Hold = **charge**, release = launch (ground) or flat dash (air). Horizontal only |
+| **X** | **Checker**: drop one just ahead of your feet, **in the air only** | Same as B: hold = **charge** |
+| **B** | **King's Step** (blink) + stick; 0.3 s cooldown shown by a gold disc on the character that fills clockwise | Hold = **charge**, release when you choose (it never auto-launches). Horizontal only |
 | Back/View | Instant restart section | |
 
 ## On foot
@@ -67,3 +67,9 @@ Assist only ever widens windows, so a level that is fair at default settings sta
 ## Death & warp
 - Touch a hazard or fall below the kill plane → a 3-frame eraser-smudge wipe → you are at the section start, standing, camera reset. Target < 0.25 s total.
 - Section's collectables and moving parts reset. Banked collectables stay.
+
+
+## Latest changes (2026-11-23)
+- **X also charges the Marble**, same as B. Both are hold-to-charge, and the charge **never fires by itself**: you choose the moment to let go.
+- **Checkers drop only in the air.** On the ground, X shows a "jump first" hint.
+- **Ramps fixed.** Slopes no longer push the Marble back uphill, so rolling down feels right.

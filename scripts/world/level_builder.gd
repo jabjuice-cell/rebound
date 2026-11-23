@@ -162,7 +162,7 @@ func ramp(a: Vector3, b: Vector3, width: float, color: Color, thick: float = 0.6
 func bars(x0: float, x1: float, z: float, y0: float, y1: float, spacing: float = 0.34) -> void:
 	var x := x0
 	while x <= x1 + 0.001:
-		block(x - 0.06, x + 0.06, y0, y1, z - 0.06, z + 0.06, THIN, [], LAYER_THIN)
+		box(Vector3(x, (y0 + y1) * 0.5, z), Vector3(0.12, y1 - y0, 0.12), THIN, ["thin"], LAYER_THIN, ThinBar.new())
 		x += spacing
 	block(x0 - 0.08, x1 + 0.08, y1, y1 + 0.12, z - 0.08, z + 0.08, THIN, [], LAYER_THIN)
 
@@ -357,6 +357,48 @@ func rook_turret(pos: Vector3, opts: Dictionary) -> BulletEmitter:
 	return e
 
 
+## A box with any orientation.
+func oriented_box(xf: Transform3D, size: Vector3, color: Color, groups: Array = [], layer: int = LAYER_WORLD) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = layer
+	body.collision_mask = 0
+	_fill_box(body, size, color, _kind_for(groups))
+	for g in groups:
+		body.add_to_group(g)
+	root.add_child(body)
+	body.global_transform = xf
+	return body
+
+
+## A marble-run trough through a list of centre-line points (top of the floor). Its walls guide, not bounce.
+func trough(points: Array, width: float, wall_h: float, color: Color) -> void:
+	for i in points.size() - 1:
+		var a: Vector3 = points[i]
+		var b: Vector3 = points[i + 1]
+		var fwd := (b - a).normalized()
+		var a2 := a - fwd * 0.3
+		var b2 := b + fwd * 0.3
+		var right := fwd.cross(Vector3.UP).normalized()
+		var up := right.cross(fwd)
+		var basis := Basis(right, up, -fwd)
+		var mid := (a2 + b2) * 0.5
+		var length := a2.distance_to(b2)
+		oriented_box(Transform3D(basis, mid - up * 0.15), Vector3(width, 0.3, length), color)
+		for side in [-1.0, 1.0]:
+			var c := mid + right * float(side) * (width * 0.5 + 0.08) + up * (wall_h * 0.5 - 0.15)
+			oriented_box(Transform3D(basis, c), Vector3(0.16, wall_h + 0.3, length), color.darkened(0.2), ["track"])
+
+
+## Points along an arc (for trough bends). Angles in degrees, in the X/Z plane.
+static func arc(center_xz: Vector2, radius: float, a0: float, a1: float, y0: float, y1: float, steps: int) -> Array:
+	var pts := []
+	for i in range(1, steps + 1):
+		var k := float(i) / float(steps)
+		var ang := deg_to_rad(lerpf(a0, a1, k))
+		pts.append(Vector3(center_xz.x + radius * cos(ang), lerpf(y0, y1, k), center_xz.y + radius * sin(ang)))
+	return pts
+
+
 ## A small floating label (station names in the arena).
 func label(pos: Vector3, text: String) -> Label3D:
 	var l := signpost(pos, text)
@@ -445,6 +487,29 @@ class GlassPane extends StaticBody3D:
 class PlacedChecker extends StaticBody3D:
 	func reset() -> void:
 		queue_free()
+
+	## Landing on it pushes it down a touch, quickly, then it springs back.
+	func bump() -> void:
+		for c in get_children():
+			if c is MeshInstance3D:
+				var base: float = c.get_meta("base_y", c.position.y)
+				c.set_meta("base_y", base)
+				var tw := c.create_tween()
+				tw.tween_property(c, "position:y", base - 0.14, 0.05)
+				tw.tween_property(c, "position:y", base, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+class ThinBar extends StaticBody3D:
+	## Wobble when the King blinks through.
+	func twang(dir: Vector3) -> void:
+		for c in get_children():
+			if c is MeshInstance3D:
+				var axis_sign := 1.0 if dir.z < 0.0 else -1.0
+				var tw := c.create_tween()
+				tw.tween_property(c, "rotation:x", 0.22 * axis_sign, 0.04)
+				tw.tween_property(c, "rotation:x", -0.12 * axis_sign, 0.08)
+				tw.tween_property(c, "rotation:x", 0.05 * axis_sign, 0.08)
+				tw.tween_property(c, "rotation:x", 0.0, 0.1)
 
 
 class Pedestal extends Area3D:

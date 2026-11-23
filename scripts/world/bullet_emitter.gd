@@ -8,6 +8,9 @@ extends Node3D
 ##   "spiral" - rotating arms from the centre. Slip between the arms, blink across when trapped.
 
 const BULLET_RADIUS := 0.25
+const BULLET_COLOR := Color(1.0, 0.25, 0.3)
+const CUE_COLOR := Color(1.0, 1.0, 0.75)
+const CUE_DISTANCE := 2.8  # within this, a blink carries you through the wall
 
 var pattern: String = "wall"
 var direction: Vector3 = Vector3.BACK  # travel direction for "wall"
@@ -35,12 +38,14 @@ func _ready() -> void:
 	add_to_group("resettable")
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_mm.use_colors = true
 	var sm := SphereMesh.new()
 	sm.radius = BULLET_RADIUS
 	sm.height = BULLET_RADIUS * 2.0
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.25, 0.3)
+	mat.albedo_color = Color(1.0, 1.0, 1.0)
+	mat.vertex_color_use_as_albedo = true
 	sm.material = mat
 	_mm.mesh = sm
 	_mm.instance_count = max_bullets
@@ -89,8 +94,15 @@ func _physics_process(delta: float) -> void:
 				break
 
 	var n := mini(_pos.size(), max_bullets)
+	var pp := Vector3(1e9, 1e9, 1e9)
+	if _player != null:
+		pp = (_player as Node3D).global_position
 	for i in n:
 		_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, _pos[i]))
+		# bullets close enough to blink through flash white: that's the cue
+		var to_player := pp - _pos[i]
+		var near := to_player.length() < CUE_DISTANCE and to_player.dot(_vel[i]) > 0.0
+		_mm.set_instance_color(i, CUE_COLOR if near else BULLET_COLOR)
 	_mm.visible_instance_count = n
 
 

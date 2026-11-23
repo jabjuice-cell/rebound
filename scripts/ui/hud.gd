@@ -6,9 +6,9 @@ extends CanvasLayer
 
 const CONTROLS := "CONTROLS   (gamepad  /  keyboard)\n" \
 	+ "Move: Left stick / WASD        Camera: Right stick / Arrow keys\n" \
-	+ "PAWN:    A / Space = jump (again in the air = double jump)    B / Q = King's Step    X / E = drop a Checker\n" \
+	+ "PAWN:    A / Space = jump (again in the air = double jump)    B / Q = King's Step    X / E (in the air) = drop a Checker\n" \
 	+ "MARBLE:  hold RT or LT (Shift / Ctrl) to curl.  A = jump, tap as you hit something = PERFECT\n" \
-	+ "         hold B / Q = charge (aim with the stick), release = launch / dash.  Flick the stick backwards = brake\n" \
+	+ "         hold B or X (Q / E) = charge (aim with the stick), release = launch / dash.  Flick the stick backwards = brake\n" \
 	+ "Let go of the curl in the air = Pop.     Back / Backspace: restart section     Esc: quit"
 
 var _title: Label

@@ -29,3 +29,11 @@ Castle-tower pieces that fire patterns of glowing red marbles. In the story, the
 ## In TL-00 Move Lab
 - **Section 10, Bullet Hell**: a corridor of bullet walls (blink through about four of them), then a spinning turret's platform before the finish flag.
 - **Practice arena**: a wall-turret lane and a spinning turret, to practise without dying back to a section start.
+
+
+## Readability changes (2026-11-23)
+Blinking through bullets was too hard to judge, so:
+- Bullets **flash white** when they're within 2.8 m and heading toward you. That's the "blink now" cue.
+- If a blink would land inside the wall, it **carries you through** to the first clear spot, up to 2 m further.
+- Invulnerability after a blink is now 0.25 s, so the wall passing behind you can't clip you.
+- Walls are slower and further apart: section 10 is 4.5 m/s every 1.6 s; the arena lane is 4 m/s every 1.8 s.

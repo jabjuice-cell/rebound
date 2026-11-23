@@ -12,6 +12,7 @@ Decide these as we go. Move each to the relevant doc once answered.
 - **King** (blink, "can't move into check") and **Checker** (pick up by landing, drop as platforms until you run out) are decided.
 
 ## Pieces
+- **Checker on the ground:** X on the ground currently does nothing ("jump first"). Should it *throw* a checker forward in a short arc so it lands as a platform a few metres ahead (good for setting up landings and stairs)?
 0. Buttons: King = B, Checker = X, Air Charge = LB. When more pieces are decided, which buttons do they get (Y is free), or do later boards pick which pieces are active?
 1. **Which pieces complete the ring, and is it 6 or 8?** Recommended six: King, Checker, Knight, Die, Reversi *or* Coin, Spinning Top (`02-pieces.md`).
 2. Checker: does a placed checker also count as a "kinged" spring when stacked 2 high, or keep stacking simple?

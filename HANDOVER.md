@@ -46,8 +46,8 @@ For the next Claude picking up this project. Read this first, then `CLAUDE.md` (
 | R-stick / Arrows | Camera | Camera |
 | A / Space | Jump (hold = higher), again in the air = double jump | Jump. Any impact: tap = PERFECT |
 | RT or LT / Shift or Ctrl (hold) | Curl into the Marble | Release in the air = pop |
-| B / Q | King's Step (0.5 s cooldown, clock over the head) | Hold = charge, release = launch / flat dash (horizontal only) |
-| X / E | Drop a checker | — |
+| B / Q | King's Step (0.3 s cooldown: a gold disc on the character fills clockwise) | Hold = charge, release = launch / flat dash (horizontal only, never auto-fires) |
+| X / E | Drop a checker (in the air only) | Same as B: hold = charge |
 | Back / Backspace | Restart section | |
 | Esc | Quit | |
 
@@ -83,7 +83,7 @@ Headless checks (each must end with `AUTOTEST DONE` and print no `SCRIPT ERROR`)
 ```powershell
 & "C:\GameDesign\Godot_v4.7.2-stable_win64_console.exe" --headless --path "C:\GameDesign\rebound" -- --autotest
 ```
-The other runs are `--autotest-pieces`, `--autotest-bullets` and `--autotest-arena`. What each checks is listed in `design/05-test-level.md`.
+The other runs are `--autotest-pieces`, `--autotest-bullets`, `--autotest-arena` and `--autotest-runner`. What each checks is listed in `design/05-test-level.md`.
 
 **Gotcha:** after adding a new `class_name` script, run `--headless --path . --import` once first. Otherwise other scripts fail with "Could not resolve external class member".
 

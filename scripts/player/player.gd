@@ -93,7 +93,6 @@ var blink_cooldown: float
 var checker_max: int
 var checker_radius: float
 var checker_lead: float
-var checker_ground_dist: float
 var kinged_mult: float
 
 # --- state ---
@@ -137,8 +136,10 @@ var _preview: Array[MeshInstance3D] = []
 var _arrow: Node3D
 var _arrow_mat: StandardMaterial3D
 var _charge_ring: MeshInstance3D
-var _clock: Node3D
-var _clock_hand: Node3D
+var _clock: MeshInstance3D
+var _clock_mat: ShaderMaterial
+var _glint: MeshInstance3D
+var _prev_on_floor: bool = true
 var _snd_crack: AudioStreamPlayer
 var _snd_chime: AudioStreamPlayer
 var _form_tw: Tween
@@ -219,7 +220,6 @@ func _load_tuning() -> void:
 	checker_max = int(checker.get("max_stack", 8))
 	checker_radius = float(checker.get("platform_diameter", 1.7)) * 0.5
 	checker_lead = checker.get("air_drop_lead_time", 0.12)
-	checker_ground_dist = checker.get("ground_drop_distance", 1.6)
 	kinged_mult = checker.get("kinged_jump_mult", 1.4)
 
 
@@ -242,6 +242,7 @@ func _physics_process(delta: float) -> void:
 		_physics_foot(f, delta)
 	else:
 		_physics_marble(f, delta)
+	_check_landing()
 
 
 func _process(delta: float) -> void:
@@ -346,11 +347,11 @@ func _physics_marble(f: InputFrame, delta: float) -> void:
 			velocity.y = Rules.jump_velocity  # the Marble can jump too
 			_play(_snd_crack, 1.2, -14.0)
 		_roll(f, delta)
-		if f.b_pressed:
+		if f.b_pressed or f.checker_pressed:  # B or X charges the Marble
 			_charge_begin(true)
 	else:
 		_air_marble(f, delta)
-		if f.b_pressed and charge_ready and not charging:
+		if (f.b_pressed or f.checker_pressed) and charge_ready and not charging:
 			_charge_begin(false)
 
 	var v_before := velocity
@@ -363,9 +364,7 @@ func _roll(f: InputFrame, delta: float) -> void:
 	var gvec := Vector3.DOWN * Rules.gravity_up
 	var along := gvec - n * gvec.dot(n)
 	velocity += along * slope_gain * delta
-	if velocity.y <= 0.0:
-		velocity -= n * 0.5  # stay pressed onto the surface (unless jumping)
-	_steer(_wish_dir(f.move), delta, 1.0)
+	_steer(_wish_dir(f.move), delta, 1.0, along.length() > 0.8)
 	if _floor_in_group("felt"):
 		velocity = velocity.move_toward(Vector3.ZERO, 25.0 * delta)
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
@@ -376,7 +375,7 @@ func _roll(f: InputFrame, delta: float) -> void:
 
 
 ## Arcade steering: the rolling direction turns toward the stick; flicking the stick the other way brakes hard.
-func _steer(wish: Vector3, delta: float, strength: float) -> void:
+func _steer(wish: Vector3, delta: float, strength: float, on_slope: bool = false) -> void:
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var speed := flat.length()
 	if wish.length() > 0.1:
@@ -398,7 +397,7 @@ func _steer(wish: Vector3, delta: float, strength: float) -> void:
 			flat += wdir * roll_accel * strength * delta
 		elif speed > roll_max_speed and dash_t <= 0.0:
 			flat -= flat.normalized() * minf(8.0 * delta, speed - roll_max_speed)
-	elif strength >= 1.0:
+	elif strength >= 1.0 and not on_slope:  # no coasting friction on slopes: let it roll
 		flat = flat.move_toward(Vector3.ZERO, coast_decel * delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
@@ -460,8 +459,7 @@ func _charge_update(f: InputFrame, delta: float, on_floor: bool) -> void:
 	var t := clampf(charge_t / full, 0.0, 1.0)
 	var speed := lerpf(launch_min, launch_max, t) if charge_on_ground else lerpf(ac_min, ac_max, t)
 	_show_charge(charge_dir, t, speed)
-	var auto := 1.2 if charge_on_ground else ac_auto
-	if not f.b_held or charge_t >= auto:
+	if not (f.b_held or f.checker_held):  # no auto-launch: you choose the moment
 		velocity = charge_dir * speed
 		if not charge_on_ground:
 			dash_t = dash_time
@@ -521,6 +519,13 @@ func _rebound(v_in: Vector3, n: Vector3, grade: Grade, collider: Object) -> void
 	if collider != null and is_instance_valid(collider):
 		node = collider as Node
 	var is_wall := absf(n.y) < 0.7
+	if node != null and node.has_method("bump"):
+		node.call("bump")
+	if node != null and node.is_in_group("track") and grade != Grade.PERFECT:
+		var along_wall := v_in - n * v_in.dot(n)
+		if along_wall.length() > 0.01:
+			velocity = along_wall.normalized() * v_in.length() * 0.97  # runner walls steer you round the bends, keeping speed
+		return
 	if node != null and node.is_in_group("felt"):
 		velocity = (v_in - n * v_in.dot(n)) * (1.0 if is_wall else 0.3)
 		perfect_chain = 0
@@ -641,10 +646,23 @@ func _king_blink(f: InputFrame) -> void:
 	dir = Vector3(sin(a), 0.0, cos(a))
 	var from := global_position
 	var target := from + dir * blink_distance
-	if _danger_at(target):
+	if _overlaps(target, MASK_HAZARD, true):
 		_say("CHECK!  Can't blink into a hazard", Color(1.0, 0.3, 0.3))
 		_play(_snd_chime, 0.6, -14.0)
 		return
+	if _bullets_at(target):
+		# landing inside a bullet wall: carry on through it to the first clear spot
+		var found := false
+		for k in range(1, 9):
+			var t2 := from + dir * (blink_distance + 0.25 * k)
+			if not _danger_at(t2) and not _blink_blocked(from, t2):
+				target = t2
+				found = true
+				break
+		if not found:
+			_say("CHECK!  Can't blink into a hazard", Color(1.0, 0.3, 0.3))
+			_play(_snd_chime, 0.6, -14.0)
+			return
 	if _blink_blocked(from, target):
 		_say("Blocked: only thin bars can be blinked through", Color(0.7, 0.7, 0.7))
 		return
@@ -652,6 +670,56 @@ func _king_blink(f: InputFrame) -> void:
 	invuln = blink_invuln + 2.0 / 120.0
 	king_cooldown = blink_cooldown
 	_blink_fx(from, target)
+	_blink_through_thin(from, target)
+
+
+## Bars you slipped through twang, spark and ping.
+func _blink_through_thin(from: Vector3, to: Vector3) -> void:
+	var space := get_world_3d().direct_space_state
+	var dir := (to - from).normalized()
+	var side := dir.cross(Vector3.UP).normalized()
+	var ex: Array[RID] = [get_rid()]
+	var hits := 0
+	for k in 11:  # a fan of rays across the body, so no bar slips between them
+		for h in [-0.4, 0.3]:
+			var o := side * (-0.35 + 0.07 * float(k)) + Vector3.UP * float(h)
+			for i in 4:
+				var q := PhysicsRayQueryParameters3D.create(from + o, to + o, MASK_THIN, ex)
+				var hit := space.intersect_ray(q)
+				if hit.is_empty():
+					break
+				ex.append(hit["rid"])
+				hits += 1
+				var c: Object = hit["collider"]
+				if c != null and c.has_method("twang"):
+					c.call("twang", dir)
+				_sparks(hit["position"], dir)
+	if hits > 0:
+		_play(_snd_chime, 3.2, -10.0)  # metallic ping
+		_play(_snd_crack, 2.6, -16.0)
+		_say("Slipped through!", GOLD)
+
+
+func _sparks(pos: Vector3, dir: Vector3) -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	var sm := SphereMesh.new()
+	sm.radius = 0.05
+	sm.height = 0.1
+	for i in 6:
+		var mat := _unshaded(Color(1.0, 0.9, 0.4, 1.0))
+		var s := MeshInstance3D.new()
+		s.mesh = sm
+		s.material_override = mat
+		parent.add_child(s)
+		s.global_position = pos
+		var ang := TAU * float(i) / 6.0
+		var out := (dir * 0.6 + Vector3(cos(ang), sin(ang) + 0.3, sin(ang * 2.0) * 0.3)).normalized() * 0.7
+		var tw := s.create_tween().set_parallel(true)
+		tw.tween_property(s, "global_position", pos + out, 0.22).set_ease(Tween.EASE_OUT)
+		tw.tween_property(mat, "albedo_color:a", 0.0, 0.22)
+		tw.chain().tween_callback(s.queue_free)
 
 
 ## Checker (Pawn only): in the air it lands just ahead of your feet (you're still moving forward); on the ground, in front.
@@ -663,13 +731,12 @@ func _checker_drop() -> void:
 	var level := get_tree().get_first_node_in_group("level")
 	if level == null:
 		return
-	var feet := global_position.y - _half_height()
-	var center: Vector3
 	if is_on_floor():
-		center = Vector3(global_position.x, feet + 0.15, global_position.z) + facing * checker_ground_dist
-	else:
-		var lead := Vector3(velocity.x, 0.0, velocity.z) * checker_lead
-		center = Vector3(global_position.x, feet - 0.16, global_position.z) + lead
+		_say("Jump first: checkers drop under you in the air", Color(0.8, 0.8, 0.8))
+		return
+	var feet := global_position.y - _half_height()
+	var lead := Vector3(velocity.x, 0.0, velocity.z) * checker_lead
+	var center := Vector3(global_position.x, feet - 0.16, global_position.z) + lead
 	level.call("place_checker", center)
 	if not infinite_checkers:
 		checker_stack -= 1
@@ -717,6 +784,19 @@ func touches_sphere(p: Vector3, r: float) -> bool:
 	var half := FOOT_HEIGHT * 0.5 - FOOT_RADIUS
 	var y := clampf(p.y, c.y - half, c.y + half)
 	return Vector3(c.x, y, c.z).distance_to(p) < r + FOOT_RADIUS
+
+
+## Landing on a placed checker bumps it down a touch.
+func _check_landing() -> void:
+	var now := is_on_floor()
+	if now and not _prev_on_floor:
+		for i in get_slide_collision_count():
+			var c := get_slide_collision(i)
+			if c.get_normal().y > 0.7:
+				var node := c.get_collider() as Node
+				if node != null and node.has_method("bump"):
+					node.call("bump")
+	_prev_on_floor = now
 
 
 func _refill_air() -> void:
@@ -787,8 +867,10 @@ func _overlaps(at: Vector3, mask: int, areas: bool) -> bool:
 
 ## Hazard areas or live bullets at this position?
 func _danger_at(at: Vector3) -> bool:
-	if _overlaps(at, MASK_HAZARD, true):
-		return true
+	return _overlaps(at, MASK_HAZARD, true) or _bullets_at(at)
+
+
+func _bullets_at(at: Vector3) -> bool:
 	var r := FOOT_RADIUS if form == Form.FOOT else MARBLE_RADIUS
 	var half := FOOT_HEIGHT * 0.5 - FOOT_RADIUS if form == Form.FOOT else 0.0
 	for e in get_tree().get_nodes_in_group("emitter"):
@@ -877,33 +959,56 @@ func _build_visuals() -> void:
 	head.height = 0.6
 	_mesh(head, _pawn_mat, _pawn, Vector3(0, 0.5, 0))
 
-	# the Marble: a clear glass sphere with a coloured cat's-eye twist inside
+	# the Marble: clear glass, a twisted cat's-eye ribbon inside, tiny air bubbles and a glint
 	_marble = Node3D.new()
 	_visual.add_child(_marble)
-	var eye := SphereMesh.new()
-	eye.radius = MARBLE_RADIUS * 0.82
-	eye.height = MARBLE_RADIUS * 1.64
-	_eye_mat = _glossy(EYE_COLORS[""])
+	_eye_mat = StandardMaterial3D.new()
+	_eye_mat.albedo_color = EYE_COLORS[""]
+	_eye_mat.roughness = 0.15
 	_eye_mat.emission_enabled = true
-	_eye_mat.emission = EYE_COLORS[""] * 0.3
-	for i in 3:
-		var vane := _mesh(eye, _eye_mat, _marble, Vector3.ZERO)
-		vane.scale = Vector3(1.0, 1.0, 0.14)
-		vane.rotation = Vector3(0.0, TAU * float(i) / 6.0, 0.35)
+	_eye_mat.emission = EYE_COLORS[""] * 0.45
+	var petal := SphereMesh.new()
+	petal.radius = 0.36
+	petal.height = 0.9
+	for i in 4:
+		var vane := _mesh(petal, _eye_mat, _marble, Vector3.ZERO)
+		vane.scale = Vector3(0.42, 1.0, 0.05)
+		vane.rotation = Vector3(0.0, PI * float(i) / 4.0, 0.45 * (1.0 if i % 2 == 0 else -1.0))
+	var core := SphereMesh.new()
+	core.radius = 0.07
+	core.height = 0.14
+	_mesh(core, _eye_mat, _marble, Vector3.ZERO)
+	var bubble := SphereMesh.new()
+	bubble.radius = 0.035
+	bubble.height = 0.07
+	var bmat := _unshaded(Color(1, 1, 1, 0.55))
+	for bp in [Vector3(0.22, 0.18, 0.1), Vector3(-0.15, -0.25, 0.2), Vector3(0.05, 0.3, -0.24)]:
+		_mesh(bubble, bmat, _marble, bp)
 	var glass := SphereMesh.new()
 	glass.radius = MARBLE_RADIUS
 	glass.height = MARBLE_RADIUS * 2.0
+	glass.radial_segments = 48
+	glass.rings = 24
 	var gmat := StandardMaterial3D.new()
 	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gmat.albedo_color = Color(0.85, 0.95, 1.0, 0.22)
+	gmat.albedo_color = Color(0.9, 0.97, 1.0, 0.12)
 	gmat.roughness = 0.0
 	gmat.metallic_specular = 1.0
 	gmat.clearcoat_enabled = true
 	gmat.clearcoat = 1.0
 	gmat.clearcoat_roughness = 0.0
 	gmat.rim_enabled = true
-	gmat.rim = 0.6
+	gmat.rim = 0.5
+	gmat.rim_tint = 0.2
+	gmat.refraction_enabled = true
+	gmat.refraction_scale = 0.06
 	_mesh(glass, gmat, _marble, Vector3.ZERO)
+	var shine := SphereMesh.new()  # a fixed glint, like light catching glass (doesn't spin)
+	shine.radius = 0.08
+	shine.height = 0.16
+	_glint = _mesh(shine, _unshaded(Color(1, 1, 1, 0.85)), _visual, Vector3(-0.2, 0.28, 0.24))
+	_glint.scale = Vector3(1.0, 0.6, 0.4)
+	_glint.visible = false
 	_marble.visible = false
 
 	# landing / tap ring
@@ -958,28 +1063,14 @@ func _build_visuals() -> void:
 		d.visible = false
 		_preview.append(d)
 
-	# blink cooldown clock above the head
-	_clock = Node3D.new()
-	add_child(_clock)
+	# blink cooldown: a radial icon on the character that fills clockwise
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.55, 0.55)
+	_clock_mat = ShaderMaterial.new()
+	_clock_mat.shader = load("res://shaders/radial_fill.gdshader")
+	_clock = _mesh(quad, _clock_mat, self, Vector3.ZERO)
 	_clock.top_level = true
-	var face := CylinderMesh.new()
-	face.top_radius = 0.22
-	face.bottom_radius = 0.22
-	face.height = 0.02
-	var f := _mesh(face, _unshaded(Color(1, 1, 1, 0.95)), _clock, Vector3.ZERO)
-	f.rotation.x = PI * 0.5
-	var rim := TorusMesh.new()
-	rim.inner_radius = 0.2
-	rim.outer_radius = 0.25
-	var r := _mesh(rim, _unshaded(GOLD), _clock, Vector3.ZERO)
-	r.rotation.x = PI * 0.5
-	_clock_hand = Node3D.new()
-	_clock.add_child(_clock_hand)
-	var hand := BoxMesh.new()
-	hand.size = Vector3(0.035, 0.17, 0.03)
-	_mesh(hand, _unshaded(Color(0.9, 0.15, 0.15)), _clock_hand, Vector3(0, 0.085, 0.02))
 	_clock.visible = false
-
 
 func _apply_piece_color() -> void:
 	var last: String = pieces_owned.back() if not pieces_owned.is_empty() else ""
@@ -999,6 +1090,7 @@ func _animate_form(instant: bool) -> void:
 	if instant:
 		_pawn.visible = form == Form.FOOT
 		_marble.visible = form == Form.MARBLE
+		_glint.visible = _marble.visible
 		return
 	_pawn.visible = true
 	_marble.visible = true
@@ -1017,6 +1109,7 @@ func _animate_form(instant: bool) -> void:
 	_form_tw.chain().tween_callback(func() -> void:
 		_pawn.visible = form == Form.FOOT
 		_marble.visible = form == Form.MARBLE
+		_glint.visible = _marble.visible
 		_pawn.rotation = Vector3.ZERO
 		_pawn.scale = Vector3.ONE
 		_marble.scale = Vector3.ONE)
@@ -1083,16 +1176,14 @@ func _update_ring() -> void:
 
 func _update_clock() -> void:
 	var cooling := king_cooldown > 0.0 and has_piece("king")
-	_clock.visible = cooling
 	if not cooling:
+		if _clock.visible:
+			_clock.visible = false
+			_burst(global_position + Vector3.UP * 0.3, Color(1.0, 0.85, 0.3, 0.8), 0.9)  # ready!
 		return
-	_clock.global_position = global_position + Vector3.UP * (_half_height() + 0.45)
-	var cam := get_viewport().get_camera_3d()
-	if cam != null:
-		_clock.look_at(cam.global_position, Vector3.UP)
-		_clock.rotate_object_local(Vector3.UP, PI)  # face the camera, not away from it
-	var done := 1.0 - king_cooldown / blink_cooldown
-	_clock_hand.rotation.z = -TAU * done
+	_clock.visible = true
+	_clock.global_position = global_position + Vector3.UP * (0.3 if form == Form.FOOT else 0.0)
+	_clock_mat.set_shader_parameter("fill", 1.0 - king_cooldown / blink_cooldown)
 
 
 func _show_charge(dir: Vector3, t: float, speed: float) -> void:

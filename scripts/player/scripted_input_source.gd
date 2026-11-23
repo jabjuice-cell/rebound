@@ -34,8 +34,10 @@ func sample() -> InputFrame:
 				f.b_pressed = f.b_pressed or tick == a
 				f.b_held = f.b_held or held
 				f.b_released = f.b_released or tick == b
-			"checker":
+			"checker", "x":
 				f.checker_pressed = f.checker_pressed or tick == a
+				f.checker_held = f.checker_held or held
+				f.checker_released = f.checker_released or tick == b
 			"restart":
 				f.restart = f.restart or tick == a
 	tick += 1

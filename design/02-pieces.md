@@ -40,7 +40,7 @@ Once you have both, both work at any moment, which is what makes combos like "bl
 | **Move** | Instantly blink **one square (2 m)**, taking 2 frames with a gold crown flash. Your velocity is kept, so a blink mid-jump shifts your whole arc sideways. |
 | **Passes through** | Thin things: bars, cage walls, pin fences, laser-string hazards, glass panes. Not thick walls. |
 | **Invulnerable** | During the blink + 0.1 s after. |
-| **Cooldown** | 0.5 s after each blink, shown by a small clock above your head |
+| **Cooldown** | 0.3 s after each blink. A gold disc on the character fills clockwise from empty; when it's full you can blink again |
 | **As Marble** | Not available: uncurl to the Pawn to blink |
 | **"Can't move into check"** | If the target square is a hazard, the target marker turns red and the blink is **refused** with a "Check!" buzz. You stay put and keep the charge. Forgiving, readable, and a chess joke. |
 
@@ -54,7 +54,7 @@ Once you have both, both work at any moment, which is what makes combos like "bl
 | | |
 |---|---|
 | **Pick up** | Checkers lie on the board. **Land on one** (or roll over it as the Marble) to collect it. Max 8. A big counter on the HUD shows how many you carry |
-| **Drop** | As the Pawn, X drops one: **mid-air just ahead of your feet** (you're still moving forward), **on the ground 1.6 m in front**. Placed checkers are 1.7 m across |
+| **Drop** | As the Pawn, **in the air only**, X drops one just ahead of your feet (you're still moving forward). Placed checkers are 1.7 m across. Landing on one bumps it down a touch, then it springs back |
 | **Mid-air** | Drop one under your feet mid-air = an instant foothold, which works like an extra jump that **costs a checker**. |
 | **Stacking** | Drop onto a checker you already placed and it stacks: **2 high = "kinged"**, which gives a springy top (a higher jump off it). Build stairs or towers. |
 | **Lasting** | Placed checkers stay for the rest of that attempt, so you can build a bridge, walk back over it, or stand on your own tower. On death, they and the pickups reset with the section. |
@@ -174,3 +174,9 @@ A ring of **eight** would add both Reversi and Coin, or Rook for castling with t
 
 ## Cosmetics
 Paint jobs for the Pawn and its pieces (gold leaf, glitter, wood grain, marbled), found as paint pots in the hardest secrets.
+
+
+## Latest changes (2026-11-23)
+- **King:** the blink cooldown is down to 0.3 s. Blinking through thin bars now twangs them, throws sparks and pings, with a "Slipped through!" pop. If a blink would land inside a **bullet wall**, it carries you on through to the first clear spot (up to 2 m further). Invulnerability after a blink is now 0.25 s.
+- **Checker:** drops in the air only. Dropping one **above** a placed checker (up to 3 m above) stacks it on top, which is how you make a kinged pair. Landing on a checker bumps it down slightly and quickly.
+- **Open question:** should X on the ground *throw* a checker forward instead of doing nothing? See `open-questions.md`.
