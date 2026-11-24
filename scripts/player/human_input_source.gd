@@ -17,8 +17,9 @@ func sample() -> InputFrame:
 	f.checker_pressed = Input.is_action_just_pressed("checker")
 	f.checker_held = Input.is_action_pressed("checker")
 	f.checker_released = Input.is_action_just_released("checker")
-	f.y_pressed = Input.is_action_just_pressed("latch")
-	f.y_held = Input.is_action_pressed("latch")
-	f.y_released = Input.is_action_just_released("latch")
+	f.y_pressed = Input.is_action_just_pressed("interact")
+	f.y_held = Input.is_action_pressed("interact")
+	f.y_released = Input.is_action_just_released("interact")
+	f.color_pressed = Input.is_action_just_pressed("yarn_color")
 	f.restart = Input.is_action_just_pressed("restart")
 	return f

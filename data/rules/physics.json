@@ -170,18 +170,11 @@
   "characters": {
     "_doc": "Multipliers on the Marble's base numbers. Foot movement is shared so jump gaps stay fair for everyone.",
     "knit": {
-      "role": "fast, long distance: charge, swing, double jump",
-      "roll_speed_mult": 1.3,
-      "roll_accel_mult": 1.2,
-      "turn_mult": 0.85,
-      "charge_mult": 1.25
-    },
-    "dama": {
-      "role": "precise: blink, checkers, tight steering",
+      "role": "fast, long distance: charge, pins, swing",
       "roll_speed_mult": 0.8,
       "roll_accel_mult": 1.1,
-      "turn_mult": 1.5,
-      "charge_mult": 0.8
+      "turn_mult": 1.2,
+      "charge_mult": 1.0
     },
     "taw": {
       "role": "the old all-rounder, kept to compare",
@@ -189,6 +182,29 @@
       "roll_accel_mult": 1.0,
       "turn_mult": 1.0,
       "charge_mult": 1.0
+    },
+    "button": {
+      "role": "slow and precise: snap, spare buttons; rolls on its edge and wobbles",
+      "roll_speed_mult": 0.5,
+      "roll_accel_mult": 0.8,
+      "turn_mult": 1.6,
+      "charge_mult": 0.7
     }
+  },
+  "pins": {
+    "_doc": "Knit's thrown pins: stick only in soft materials (cork, felt, paper, fabric, foam).",
+    "per_life": 6,
+    "speed": 45.0,
+    "gravity": 6.0,
+    "stitch_range": 16.0,
+    "stitch_window": 10.0,
+    "pull_range": 12.0
+  },
+  "tape": {
+    "_doc": "Sticky tape from a dispenser: steer the end round corners until it meets a ledge.",
+    "speed": 7.0,
+    "turn_rate": 2.4,
+    "max_length": 26.0,
+    "stick_drop": 0.8
   }
 }

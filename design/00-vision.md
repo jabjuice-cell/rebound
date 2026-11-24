@@ -64,5 +64,6 @@
 - `09-board-game-moves.md`: Air Charge, proposed Pawn moves, more piece ideas, board objects
 - `10-game-feel.md`: the wall crack, rebound and blink feedback
 - `11-bullet-hell.md`: rook turrets and blink-through bullet patterns
+- `13-crafts.md`: Knit's craft tools (pins, buttons, tape, scissors, paint), soft materials, paint worlds
 - `12-character.md`: main character concepts (recommended: Taw, a living marble) and the animation plan
 - `open-questions.md`: things still to decide

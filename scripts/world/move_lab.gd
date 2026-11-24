@@ -61,6 +61,7 @@ func _ready() -> void:
 	player.feedback.connect(hud.flash)
 	_build()
 	_build_arena()
+	_build_craft_yard()
 	enter_section(0, true)
 	player.respawn(sections[0]["spawn"], 0)
 	rig.snap_to_target()
@@ -97,7 +98,7 @@ func _ready() -> void:
 		])
 	elif "--autotest-pose" in args:  # stands facing the camera, jumps, curls: for checking the look
 		_autotest = true
-		player.call("set_character", "dama" if "--dama" in args else "knit")
+		player.call("set_character", "button" if "--dama" in args else "knit")
 		player.grant_piece("king")
 		player.set("facing", Vector3.BACK)
 		(player.get("_visual") as Node3D).rotation.y = 0.0  # face the camera
@@ -122,9 +123,32 @@ func _ready() -> void:
 			{"from": 126, "to": 196, "input": "x"},                             # ...catch the second, fling across
 			{"from": 70, "to": 320, "input": "move", "value": Vector2(1, 0)},
 		])
+	elif "--autotest-crafts" in args:  # Knit fires pins into cork, stitches a tightrope, pulls a pin back, pulls the crate
+		_autotest = true
+		_enter_arena()
+		player.global_position = Vector3(-12.0, 0.85, 59.0)
+		rig.yaw = PI * 0.5  # face the cork wall (-X)
+		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
+		player.input_source = ScriptedInputSource.new([
+			{"from": 10, "to": 40, "input": "b"},     # aim, fire into the cork wall
+			{"from": 50, "to": 54, "input": "move", "value": Vector2(0, 1)},
+			{"from": 60, "to": 90, "input": "b"},     # a second pin nearby: stitched
+			{"from": 120, "to": 121, "input": "x"},   # pull a pin back
+			{"from": 140, "to": 141, "input": "color"},
+		])
+	elif "--autotest-tape" in args:  # steer tape from the dispenser round the wall
+		_autotest = true
+		_enter_arena()
+		player.global_position = Vector3(13.4, 3.85, 74.0)
+		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
+		player.input_source = ScriptedInputSource.new([
+			{"from": 10, "to": 11, "input": "y"},
+			{"from": 20, "to": 52, "input": "move", "value": Vector2(-1, 0)},   # turn towards +Z (round the wall end)
+			{"from": 160, "to": 230, "input": "move", "value": Vector2(-1, 0)}, # turn back down to the far ledge
+		])
 	elif "--autotest-arena" in args:
 		_autotest = true
-		player.set_character("dama")
+		player.set_character("button")
 		player.input_source = ScriptedInputSource.new([
 			{"from": 10, "to": 150, "input": "move", "value": Vector2(0, 1)},  # walk backwards into the arena
 			{"from": 190, "to": 220, "input": "jump"},
@@ -186,6 +210,7 @@ func _enter_arena() -> void:
 	player.grant_piece("king")
 	player.grant_piece("checker")
 	player.infinite_checkers = true
+	player.infinite_pins = true
 	hud.set_section(ARENA_TITLE, ARENA_HINT)
 	hud.flash("PRACTICE ARENA", C_PAD)
 
@@ -193,12 +218,14 @@ func _enter_arena() -> void:
 func _exit_arena() -> void:
 	in_arena = false
 	player.infinite_checkers = false
+	player.infinite_pins = false
 	player.pieces_owned = _pieces_before_arena.duplicate()
 	player.call("_apply_piece_color")
 
 
 func _on_player_died() -> void:
 	tokens_pending.clear()
+	_player_pins.clear()
 	for n in get_tree().get_nodes_in_group("resettable"):
 		n.call("reset")
 	if in_arena:
@@ -270,10 +297,13 @@ func _refresh_hud() -> void:
 	hud.set_status("Form: %s\nPieces: %s\nAir charge: %s    Blink: %s\nPerfect chain: %d\nDeaths: %d    Tokens: %d (+%d held)\n%s" % [
 		form, pieces, "ready" if player.charge_ready else "used", blink,
 		player.perfect_chain, player.deaths, tokens_banked, tokens_pending.size(), where])
-	if player.has_piece("checker") or player.checker_stack > 0:
-		hud.set_checkers("INF" if player.infinite_checkers else str(player.checker_stack), true)
+	if player.can("pins"):
+		hud.set_checkers("INF" if player.infinite_pins else str(player.pins_left), true, "PINS")
+	elif player.can("checker") and (player.has_piece("checker") or player.checker_stack > 0):
+		hud.set_checkers("INF" if player.infinite_checkers else str(player.checker_stack), true, "BUTTONS")
 	else:
-		hud.set_checkers("", false)
+		hud.set_checkers("", false, "")
+	hud.set_crosshair(player.aiming, player.aim_soft)
 
 
 # ---------------------------------------------------------------- the course
@@ -372,13 +402,13 @@ func _build() -> void:
 
 	# ---- 7: King -----------------------------------------------------------
 	b.plat(0, 1.5, -124.6, -129.6, 6.0, C_PAD)
-	_section("7 - PROMOTION: KING",
+	_section("7 - BUTTON: THE SNAP",
 		"From here you play DAMA, a red checker piece: slower and precise, with the blink and the checkers.\nStep on the gold pedestal to become the KING.\n"
-		+ "KING'S STEP (as the PAWN): B / Q (+ stick) = blink one square (2 m) in any of 8 directions. You keep your speed.\n"
+		+ "SNAP (on foot): B / Q (+ stick) = snap like a press-stud one square (2 m) in any of 8 directions. You keep your speed.\n"
 		+ "Blinks pass through THIN YELLOW BARS (not solid walls). You're briefly invulnerable.\n"
 		+ "CAN'T MOVE INTO CHECK: a blink into a hazard is refused. Find the safe square.\n"
 		+ "After a blink, a gold disc on you fills up clockwise: when it's full you can blink again. Blink MID-JUMP to cross the long gap at the end.",
-		Vector3(0, 1.5, -127.1), Vector2(6, 5), Vector3(0, 2.35, -125.4), "dama")
+		Vector3(0, 1.5, -127.1), Vector2(6, 5), Vector3(0, 2.35, -125.4), "button")
 	b.pedestal(Vector3(0, 1.5, -128.2), "king", LevelBuilder.GOLD)
 	b.plat(0, 1.5, -129.6, -145.5, 4.0, C_IVORY)
 	b.bars(-1.9, 1.9, -132.0, 1.5, 6.0)
@@ -392,13 +422,13 @@ func _build() -> void:
 
 	# ---- 8: Checker --------------------------------------------------------
 	b.plat(0, 1.5, -152.1, -156.1, 6.0, C_PAD)
-	_section("8 - PROMOTION: CHECKER",
-		"Step on the red pedestal to gain the CHECKER. You keep the King on B / Q.\n"
-		+ "Walk over or land on loose checkers to collect them (max 8). The big counter bottom-right shows how many you have.\n"
-		+ "X / E (as the PAWN): in the AIR = drop one just ahead of your feet. On the GROUND = TOSS one about 3 m ahead.\nBLINK (B / Q) toward a checker and you snap perfectly onto its top: toss ahead, then blink onto it.\n"
-		+ "Jump on top of a checker and drop another to stack it: 2 high = KINGED, a springy jump (gold rim).\n"
+	_section("8 - SPARE BUTTONS",
+		"Step on the red pedestal to get SPARE BUTTONS. You keep the snap on B / Q.\n"
+		+ "Walk over or land on loose buttons to collect them (max 8). The big counter bottom-right shows how many you have.\n"
+		+ "X / E (as the PAWN): in the AIR = drop one just ahead of your feet. On the GROUND = TOSS one about 3 m ahead.\nSNAP (B / Q) toward a button and you land perfectly on top: toss ahead, then snap onto it.\n"
+		+ "Jump on top of a button and drop another to stack it: 2 high = KINGED, a springy jump (gold rim).\n"
 		+ "Cross the big gap on footholds, then build your way up the wall. Run out and you're stuck, so don't waste them!",
-		Vector3(0, 1.5, -154.1), Vector2(6, 4), Vector3(0, 2.35, -152.6), "dama")
+		Vector3(0, 1.5, -154.1), Vector2(6, 4), Vector3(0, 2.35, -152.6), "button")
 	b.pedestal(Vector3(-1.8, 1.5, -154.6), "checker", Color(0.92, 0.16, 0.2))
 	for x in [-0.6, 0.6, 1.8, 2.4]:
 		b.checker_pickup(Vector3(x, 2.1, -155.4))
@@ -410,9 +440,9 @@ func _build() -> void:
 	b.block(-3.0, 3.0, 0.5, 5.0, -172.1, -178.1, C_PAD)
 	_section("9 - MIX IT UP",
 		"Everything at once. Jump off the edge, BLINK (B / Q) through the hanging bars mid-air,\n"
-		+ "drop a checker (X / E) under your feet, and jump again to the far platform.\n"
+		+ "drop a spare button (X / E) under your feet, and jump again to the far platform.\n"
 		+ "Then get up onto the next platform any way you like: Air Charge, blink or checkers.",
-		Vector3(0, 5.0, -175.1), Vector2(6, 6), Vector3(0, 5.85, -173.4), "dama")
+		Vector3(0, 5.0, -175.1), Vector2(6, 6), Vector3(0, 5.85, -173.4), "button")
 	b.checker_pickup(Vector3(-1.0, 5.6, -176.5))
 	b.checker_pickup(Vector3(1.0, 5.6, -176.5))
 	b.bars(-2.9, 2.9, -182.6, 3.0, 10.0)
@@ -426,7 +456,7 @@ func _build() -> void:
 		+ "If you'd land inside the wall, the blink carries you right through to the far side.\n"
 		+ "The blink has a short cooldown (watch the clock): find the rhythm. Every volley is the same every attempt.\n"
 		+ "Then cross the spinning turret's platform: slip between the arms, blink across one when you're trapped.",
-		Vector3(0, 6.5, -198.1), Vector2(5, 4), Vector3(0, 7.35, -197.0), "dama")
+		Vector3(0, 6.5, -198.1), Vector2(5, 4), Vector3(0, 7.35, -197.0), "button")
 	b.plat(0, 6.5, -200.1, -224.1, 6.0, C_IVORY)
 	b.plat(0, 6.5, -224.1, -236.1, 9.0, C_WALL)
 	b.rook_turret(Vector3(0, 6.5, -225.0), {"pattern": "wall", "direction": Vector3.BACK, "width": 6.0,
@@ -439,16 +469,116 @@ func _build() -> void:
 
 # ---------------------------------------------------------------- the practice arena (behind the start)
 
+## The craft yard (north of the arena): soft materials for Knit's pins, a paper flap, a felt crate, sticky tape.
+func _build_craft_yard() -> void:
+	var cork := Color(0.74, 0.55, 0.36)
+	b.block(-20.0, 20.0, -1.0, 0.0, 48.6, 80.0, Color(0.93, 0.9, 0.84))
+	b.block(-20.6, -20.0, 0.0, 0.6, 48.6, 80.6, C_WALL)
+	b.block(20.0, 20.6, 0.0, 0.6, 48.6, 80.6, C_WALL)
+	b.block(-20.6, 20.6, 0.0, 0.6, 80.0, 80.6, C_WALL)
+	b.label(Vector3(0.0, 4.0, 50.0), "CRAFT YARD\nKnit: hold B to aim a pin, let go to fire. Pins stick in CORK, FELT and PAPER only.\nTwo pins fired close together are STITCHED into a tightrope. X on foot pulls a pin back")
+	# pin gallery: a cork wall and a cork ceiling to swing from
+	b.block(-18.0, -16.0, 0.0, 9.0, 52.0, 66.0, cork, ["soft"])
+	b.block(-16.0, -6.0, 8.0, 8.6, 52.0, 66.0, cork, ["soft"])
+	b.block(-6.0, -5.0, 0.0, 8.0, 52.0, 53.0, cork)
+	b.label(Vector3(-11.0, 6.0, 58.0), "PIN GALLERY\nFire a pin into the cork ceiling,\nthen jump and hold X to swing from it")
+	# a glass wall: pins bounce off (tink)
+	b.block(-4.0, -3.6, 0.0, 4.0, 60.0, 66.0, Color(0.75, 0.95, 1.0), ["glass"])
+	# paper flap bridge: pin it flat to cross
+	b.block(-2.0, 0.0, 0.0, 3.0, 56.0, 58.0, C_CARD)
+	b.block(4.0, 6.0, 0.0, 3.0, 56.0, 58.0, C_CARD)
+	b.paper_flap(Vector3(0.0, 2.96, 57.0), 4.0, 2.0)
+	b.label(Vector3(3.0, 6.0, 57.0), "PAPER FLAP\nPin it while it's flat, then walk across")
+	# felt crate: pull its pin to drag it under the ledge, then climb
+	b.block(5.0, 8.0, 0.0, 3.2, 64.0, 68.0, C_PUR)
+	b.felt_crate(Vector3(13.0, 0.8, 66.0), 1.6, Vector3.LEFT)
+	b.label(Vector3(10.0, 5.5, 66.0), "FELT CRATE\nStand by the ledge, face the crate,\npress X to pull it over, then climb")
+	# sticky tape: steer it round the wall to the far ledge
+	b.block(12.0, 16.0, 0.0, 3.0, 72.0, 76.0, C_CARD)
+	b.block(2.0, 6.0, 0.0, 3.0, 72.0, 76.0, C_GRN)
+	b.block(7.0, 11.0, 0.0, 6.0, 68.0, 76.5, C_WALL)
+	b.tape_dispenser(Vector3(12.5, 3.0, 74.0), Vector3.LEFT)
+	b.label(Vector3(9.0, 8.0, 77.0), "STICKY TAPE (anyone)\nStand at the dispenser, press Y / F, steer the tape\nround the wall until it sticks to the far ledge")
+
+
+func fire_pin(origin: Vector3, vel: Vector3) -> void:
+	b.thrown_pin(origin, vel, self)
+
+
+var _player_pins: Array = []  # [{node, time}]
+
+
+func pin_stuck(pos: Vector3, normal: Vector3, collider: Node) -> void:
+	var pin := b.player_pin(pos, normal)
+	if collider.has_method("pin_down"):
+		collider.call("pin_down")
+		hud.flash("Pinned down!", player.yarn_col)
+	var now := Time.get_ticks_msec() / 1000.0
+	var pins_cfg: Dictionary = Rules.physics.get("pins", {})
+	# stitch: two pins fired close together are joined by a taut strand of yarn
+	if not _player_pins.is_empty():
+		var prev: Dictionary = _player_pins.back()
+		var pn: Node3D = prev["node"]
+		if is_instance_valid(pn) and not pn.is_queued_for_deletion() and now - float(prev["time"]) < float(pins_cfg.get("stitch_window", 10.0)) \
+				and pn.global_position.distance_to(pin.global_position) < float(pins_cfg.get("stitch_range", 16.0)):
+			var rope := b.tightrope(pn.global_position, pin.global_position, player.yarn_col)
+			pin.set_meta("rope", rope)
+			hud.flash("Stitched! A tightrope", player.yarn_col)
+	_player_pins.append({"node": pin, "time": now})
+	if _player_pins.size() > 6:
+		var old: Dictionary = _player_pins.pop_front()
+		_remove_pin(old["node"])
+	if _autotest:
+		print("[t=%d] pin stuck in %s" % [_tick, collider.name])
+
+
+func pin_bounced(_pos: Vector3) -> void:
+	hud.flash("Tink! Pins only stick in cork, felt and paper", Color(0.85, 0.85, 0.85))
+
+
+func pull_pin(node: Node3D, from: Vector3) -> void:
+	if node.has_meta("crate"):
+		(node.get_meta("crate") as Node).call("pull_toward", from)
+		hud.flash("Heave!", player.yarn_col)
+		return
+	for i in _player_pins.size():
+		if _player_pins[i]["node"] == node:
+			_player_pins.remove_at(i)
+			break
+	_remove_pin(node)
+	player.give_pin()
+	hud.flash("Pin pulled back", player.yarn_col)
+
+
+func _remove_pin(node: Node) -> void:
+	if not is_instance_valid(node):
+		return
+	if node.has_meta("rope") and is_instance_valid(node.get_meta("rope")):
+		(node.get_meta("rope") as Node).queue_free()
+	for p in _player_pins:  # the next pin's rope may hang from this one
+		var other: Node = p["node"]
+		if is_instance_valid(other) and other.has_meta("rope"):
+			var r: Node3D = other.get_meta("rope")
+			if is_instance_valid(r) and r.global_position.distance_to((node as Node3D).global_position) < 20.0 and _player_pins.find(p) == 0:
+				r.queue_free()
+	node.queue_free()
+
+
+func build_tape(points: Array) -> void:
+	b.tape_strip(points)
+
+
 func _build_arena() -> void:
 	b.plat(0, 0.0, 8.0, 3.0, 3.0, C_ARENA)  # bridge from the start pad
 	b.block(-20.0, 20.0, -1.0, 0.0, 8.0, 48.0, C_ARENA)
 	b.block(-20.6, -20.0, 0.0, 0.6, 8.0, 48.0, C_WALL)  # low rim
 	b.block(20.0, 20.6, 0.0, 0.6, 8.0, 20.0, C_WALL)
 	b.block(20.0, 20.6, 0.0, 0.6, 26.0, 48.0, C_WALL)
-	b.block(-20.6, 20.6, 0.0, 0.6, 48.0, 48.6, C_WALL)
+	b.block(-20.6, -3.0, 0.0, 0.6, 48.0, 48.6, C_WALL)
+	b.block(3.0, 20.6, 0.0, 0.6, 48.0, 48.6, C_WALL)
 	b.block(-20.6, -1.5, 0.0, 0.6, 7.4, 8.0, C_WALL)
 	b.block(1.5, 20.6, 0.0, 0.6, 7.4, 8.0, C_WALL)
-	b.section_trigger(-1, Vector3(0, 6.0, 28.0), Vector3(40.0, 12.0, 40.0), self)
+	b.section_trigger(-1, Vector3(0, 6.0, 44.0), Vector3(40.0, 12.0, 72.0), self)
 	b.signpost(Vector3(-6.0, 5.0, 16.0), ARENA_TITLE + "\n" + ARENA_HINT)
 
 	# glass platform with a slam hole (left)
@@ -479,7 +609,7 @@ func _build_arena() -> void:
 	b.hazard(-3.0, 0.6, 23.0, 25.0, 0.0)
 	b.hazard(0.6, 3.0, 23.0, 23.6, 0.0)
 	b.bars(-2.9, 2.9, 25.6, 0.0, 4.5)
-	b.label(Vector3(0.0, 5.5, 20.0), "KING'S STEP: B / Q as the Pawn\nThrough bars, never into check")
+	b.label(Vector3(0.0, 5.5, 20.0), "SNAP: B / Q as Button\nThrough bars, never into a hazard")
 
 	# jelly trampolines up to high ledges (centre back)
 	for x in [-4.0, 0.0, 4.0]:
@@ -498,7 +628,7 @@ func _build_arena() -> void:
 
 	# checker ledge (right)
 	b.block(9.0, 13.0, 0.0, 4.0, 30.0, 34.0, C_PUR)
-	b.label(Vector3(11.0, 6.5, 32.0), "CHECKERS: X / E as the Pawn (infinite here)\nAir = drop, ground = toss, blink = snap onto one")
+	b.label(Vector3(11.0, 6.5, 32.0), "SPARE BUTTONS: X / E as Button (infinite here)\nAir = drop, ground = toss, snap onto one")
 
 	# marble runner: climb the tower (from the glass platform), curl up and roll (left middle)
 	b.block(-19.5, -17.5, 0.0, 5.5, 20.0, 21.5, C_CARD)
@@ -518,8 +648,8 @@ func _build_arena() -> void:
 	# characters: step on a pedestal to switch (Knit has every move plus yarn; Taw has the old set)
 	b.character_pedestal(Vector3(-6.0, 0.0, 13.0), "taw", Color(0.25, 0.45, 1.0))
 	b.label(Vector3(-6.0, 3.0, 13.0), "TAW\nthe old all-rounder")
-	b.character_pedestal(Vector3(0.0, 0.0, 13.5), "dama", Color(0.9, 0.15, 0.2))
-	b.label(Vector3(0.0, 3.0, 13.5), "DAMA\nprecise: blink + checkers")
+	b.character_pedestal(Vector3(0.0, 0.0, 13.5), "button", Color(0.15, 0.68, 0.7))
+	b.label(Vector3(0.0, 3.0, 13.5), "BUTTON\nslow and precise: snap + spare buttons")
 	b.character_pedestal(Vector3(6.0, 0.0, 13.0), "knit", Color(1.0, 0.55, 0.82))
 	b.label(Vector3(6.0, 3.0, 13.0), "KNIT\nfast: charge + pin swing")
 
@@ -550,7 +680,7 @@ func _build_arena() -> void:
 
 func _start_autotest() -> void:
 	_autotest = true
-	player.set_character("dama")
+	player.set_character("button")
 	player.grant_piece("king")
 	player.grant_piece("checker")
 	player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
@@ -570,7 +700,7 @@ func _start_autotest() -> void:
 func _start_autotest_pieces() -> void:
 	# Starts in front of the second fence in section 7.
 	_autotest = true
-	player.set_character("dama")
+	player.set_character("button")
 	player.grant_piece("king")
 	player.grant_piece("checker")
 	player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
@@ -596,7 +726,7 @@ func _start_autotest_pieces() -> void:
 func _start_autotest_bullets() -> void:
 	# Stands in the bullet corridor; blinks through the first wall, then gets hit by the second.
 	_autotest = true
-	player.set_character("dama")
+	player.set_character("button")
 	player.grant_piece("king")
 	player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
 	player.global_position = Vector3(0.0, 7.3, -210.0)

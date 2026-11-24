@@ -40,7 +40,9 @@ func sample() -> InputFrame:
 				f.checker_pressed = f.checker_pressed or tick == a
 				f.checker_held = f.checker_held or held
 				f.checker_released = f.checker_released or tick == b
-			"y", "latch":
+			"color":
+				f.color_pressed = f.color_pressed or tick == a
+			"y", "latch", "interact":
 				f.y_pressed = f.y_pressed or tick == a
 				f.y_held = f.y_held or held
 				f.y_released = f.y_released or tick == b

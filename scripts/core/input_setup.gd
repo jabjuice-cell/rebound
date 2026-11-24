@@ -18,6 +18,8 @@ func _ready() -> void:
 	_button("checker", JOY_BUTTON_X, [KEY_E])
 	_button("b_action", JOY_BUTTON_B, [KEY_Q])  # Pawn: King's Step. Marble: charge
 	_button("curl_toggle", JOY_BUTTON_RIGHT_SHOULDER, [KEY_TAB])  # RB: toggle the ball instead of holding RT
+	_button("interact", JOY_BUTTON_Y, [KEY_F])  # tape dispensers
+	_button("yarn_color", JOY_BUTTON_DPAD_UP, [KEY_C])  # Knit: change yarn colour
 	_button("restart", JOY_BUTTON_BACK, [KEY_BACKSPACE])
 
 

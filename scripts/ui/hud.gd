@@ -5,11 +5,11 @@ extends CanvasLayer
 ## centre = feedback pops (PERFECT x3, CHECK!), bottom-left = full controls card.
 
 const CONTROLS := "CONTROLS   (gamepad  /  keyboard)\n" \
-	+ "Move: Left stick / WASD        Camera: Right stick / Arrow keys        Jump: A / Space (again in the air = double jump)\n" \
-	+ "Curl into the ball: hold RT or LT (Shift / Ctrl).  As the ball: A = jump, tap as you hit something = PERFECT,\n" \
-	+ "   hold B or X (Q / E) = charge, release = launch / dash.  Flick the stick backwards = brake\n" \
-	+ "Toggle the ball: RB / Tab.   KNIT (fast): X / E near a pin: ball = spin and fling, on foot = yank and vault, overhead pin = swing\n" \
-	+ "DAMA (precise): on foot, B / Q = King's Step blink, X / E = checker (air: drop, ground: toss)\n" \
+	+ "Move: Left stick / WASD    Camera: Right stick / Arrows    Jump: A / Space (again in the air = double jump)\n" \
+	+ "Ball: hold RT or LT (Shift / Ctrl), or toggle with RB / Tab.  As the ball: A = jump, tap on impact = PERFECT, hold B = charge\n" \
+	+ "KNIT: hold B = aim a pin (first person), let go = fire.  X near a pin: ball = spin and fling, on foot = pull it, mid-air = hang\n" \
+	+ "      D-pad up / C = change yarn colour\n" \
+	+ "BUTTON: on foot, B / Q = SNAP (blink), X / E = spare button (air: drop, ground: toss).  Y / F at a tape dispenser = sticky tape\n" \
 	+ "Back / Backspace: restart section     Esc: quit"
 
 var _title: Label
@@ -19,6 +19,8 @@ var _flash: Label
 var _flash_tw: Tween
 var _checker_panel: PanelContainer
 var _checker_count: Label
+var _checker_cap: Label
+var _crosshair: Label
 
 
 func _ready() -> void:
@@ -80,10 +82,10 @@ func _ready() -> void:
 	var cv := VBoxContainer.new()
 	cv.alignment = BoxContainer.ALIGNMENT_CENTER
 	_checker_panel.add_child(cv)
-	var cap := _label(16, Color(1, 1, 1, 0.9))
-	cap.text = "CHECKERS"
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cv.add_child(cap)
+	_checker_cap = _label(16, Color(1, 1, 1, 0.9))
+	_checker_cap.text = "BUTTONS"
+	_checker_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cv.add_child(_checker_cap)
 	_checker_count = _label(56, Color.WHITE)
 	_checker_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(_checker_count)
@@ -95,11 +97,29 @@ func _ready() -> void:
 	_checker_panel.offset_bottom = -24
 	_checker_panel.visible = false
 
+	_crosshair = _label(40, Color.WHITE)
+	_crosshair.text = "+"
+	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	root.add_child(_crosshair)
+	_crosshair.set_anchors_preset(Control.PRESET_CENTER)
+	_crosshair.offset_left = -30
+	_crosshair.offset_right = 30
+	_crosshair.offset_top = -30
+	_crosshair.offset_bottom = 30
+	_crosshair.visible = false
+
 
 ## Big checker counter (bottom-right): how many checkers you're carrying.
-func set_checkers(text: String, show_it: bool) -> void:
+func set_checkers(text: String, show_it: bool, caption: String = "BUTTONS") -> void:
 	_checker_panel.visible = show_it
 	_checker_count.text = text
+	_checker_cap.text = caption
+
+
+func set_crosshair(on: bool, good: bool) -> void:
+	_crosshair.visible = on
+	_crosshair.add_theme_color_override("font_color", Color(0.4, 1.0, 0.5) if good else Color(1.0, 0.5, 0.5))
 
 
 func set_section(title: String, hint: String) -> void:

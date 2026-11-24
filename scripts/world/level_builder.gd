@@ -189,8 +189,19 @@ func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
 	cm.bottom_radius = CHECKER_RADIUS
 	cm.height = 0.3
 	mi.mesh = cm
-	mi.material_override = mat(Color(0.92, 0.16, 0.2))
+	mi.material_override = mat(Color(0.15, 0.68, 0.7))
 	body.add_child(mi)
+	var hole := CylinderMesh.new()  # four thread holes: it's a spare button
+	hole.top_radius = 0.09
+	hole.bottom_radius = 0.09
+	hole.height = 0.32
+	for hx in [-0.18, 0.18]:
+		for hz in [-0.18, 0.18]:
+			var hm := MeshInstance3D.new()
+			hm.mesh = hole
+			hm.material_override = mat(Color(0.04, 0.1, 0.12))
+			body.add_child(hm)
+			hm.position = Vector3(hx, 0.01, hz)
 	if kinged:
 		var rim := MeshInstance3D.new()
 		var tm := TorusMesh.new()
@@ -261,7 +272,7 @@ func checker_pickup(pos: Vector3) -> void:
 	cm.bottom_radius = 0.42
 	cm.height = 0.16
 	mi.mesh = cm
-	mi.material_override = mat(Color(0.92, 0.16, 0.2), "glow")
+	mi.material_override = mat(Color(0.15, 0.68, 0.7), "glow")
 	mi.rotation_degrees.x = 70.0
 	a.add_child(mi)
 	a.visual = mi
@@ -399,7 +410,128 @@ func overhead_pin(head: Vector3, out_dir: Vector3) -> void:
 	marker.position = head
 
 
-func _pin_mesh(shaft_center: Vector3, axis: Vector3, length: float) -> void:
+## A pin Knit fired into a soft surface. It's a swing point (overhead if it's in a wall or ceiling) and can be pulled out.
+func player_pin(hit: Vector3, normal: Vector3) -> Node3D:
+	var holder := PlayerPin.new()
+	holder.add_to_group("resettable")
+	holder.add_to_group("pivot_pin")
+	holder.add_to_group("pullable_pin")
+	holder.add_to_group("player_pin")
+	holder.set_meta("overhead", normal.y < 0.5)
+	root.add_child(holder)
+	holder.global_position = hit + normal * 0.6
+	_pin_mesh(hit + normal * 0.3, normal, 0.6, holder)
+	return holder
+
+
+func thrown_pin(origin: Vector3, vel: Vector3, level: Node) -> void:
+	var t := ThrownPin.new()
+	t.vel = vel
+	t.level = level
+	t.gravity = float(Rules.physics.get("pins", {}).get("gravity", 6.0))
+	t.add_to_group("resettable")
+	root.add_child(t)
+	t.global_position = origin
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.02
+	cm.bottom_radius = 0.02
+	cm.height = 0.5
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = mat(Color(1.0, 0.4, 0.65), "glow")
+	mi.rotation.x = PI * 0.5
+	t.add_child(mi)
+
+
+## A taut strand of yarn between two pins: a tightrope you can walk.
+func tightrope(a: Vector3, b: Vector3, color: Color) -> StaticBody3D:
+	var fwd := (b - a).normalized()
+	var right := fwd.cross(Vector3.UP).normalized()
+	if right.length() < 0.01:
+		right = Vector3.RIGHT
+	var up := right.cross(fwd)
+	var body := TempBody.new()
+	body.collision_layer = LAYER_WORLD
+	body.collision_mask = 0
+	_fill_box(body, Vector3(0.3, 0.08, a.distance_to(b)), color, "glow")
+	body.add_to_group("resettable")
+	body.add_to_group("soft")
+	root.add_child(body)
+	body.global_transform = Transform3D(Basis(right, up, -fwd), (a + b) * 0.5)
+	return body
+
+
+## Sticky tape laid along a path: a walkable strip.
+func tape_strip(points: Array) -> void:
+	for i in range(1, points.size()):
+		var a: Vector3 = points[i - 1] - Vector3.UP * 0.05
+		var b: Vector3 = points[i] - Vector3.UP * 0.05
+		if a.distance_to(b) < 0.01:
+			continue
+		var fwd := (b - a).normalized()
+		var right := fwd.cross(Vector3.UP).normalized()
+		var up := right.cross(fwd)
+		var body := TempBody.new()
+		body.collision_layer = LAYER_WORLD
+		body.collision_mask = 0
+		_fill_box(body, Vector3(0.95, 0.06, a.distance_to(b) + 0.06), Color(1.0, 0.82, 0.4), "plastic")
+		body.add_to_group("resettable")
+		body.add_to_group("tape")
+		root.add_child(body)
+		body.global_transform = Transform3D(Basis(right, up, -fwd), (a + b) * 0.5)
+
+
+## A paper flap hinged on one edge, flapping up and down. Pin it to hold it still.
+func paper_flap(hinge: Vector3, length: float, width: float) -> void:
+	var body := PaperFlap.new()
+	body.collision_layer = LAYER_WORLD
+	body.collision_mask = 0
+	body.hinge = hinge
+	body.length = length
+	_fill_box(body, Vector3(length, 0.08, width), Color(0.98, 0.96, 0.9), "plastic")
+	body.add_to_group("soft")
+	body.add_to_group("resettable")
+	root.add_child(body)
+	body.place()
+
+
+## A felt crate with a pin handle. Pull the pin (X on foot) to drag it towards you.
+func felt_crate(center: Vector3, size: float, handle_dir: Vector3) -> void:
+	var body := FeltCrate.new()
+	body.collision_layer = LAYER_WORLD
+	body.collision_mask = 0
+	_fill_box(body, Vector3.ONE * size, Color(0.55, 0.35, 0.62), "felt")
+	body.add_to_group("soft")
+	body.add_to_group("resettable")
+	root.add_child(body)
+	body.global_position = center
+	body.home = center
+	var handle := Node3D.new()
+	handle.add_to_group("pullable_pin")
+	handle.set_meta("crate", body)
+	body.add_child(handle)
+	handle.position = handle_dir * (size * 0.5 + 0.5)
+	_pin_mesh(center + handle_dir * (size * 0.5 + 0.25), handle_dir, 0.5, body)
+
+
+## A sticky-tape dispenser. Stand at it and press Y to start steering the tape.
+func tape_dispenser(pos: Vector3, facing: Vector3) -> void:
+	block(pos.x - 0.5, pos.x + 0.5, pos.y, pos.y + 0.6, pos.z - 0.4, pos.z + 0.4, Color(0.85, 0.2, 0.25))
+	var roll := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.12
+	tm.outer_radius = 0.3
+	roll.mesh = tm
+	roll.material_override = mat(Color(1.0, 0.82, 0.4), "jelly")
+	root.add_child(roll)
+	roll.position = pos + Vector3(0, 0.85, 0)
+	roll.rotation.z = PI * 0.5
+	var a := _area(TapeDispenser.new(), pos + Vector3(0, 1.0, 0) - facing * 1.0, Vector3(2.2, 2.0, 2.2)) as TapeDispenser
+	a.set_meta("facing", facing)
+	a.mouth = pos + facing * 0.6
+
+
+func _pin_mesh(shaft_center: Vector3, axis: Vector3, length: float, parent: Node3D = null) -> void:
 	var shaft := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.035
@@ -411,7 +543,7 @@ func _pin_mesh(shaft_center: Vector3, axis: Vector3, length: float) -> void:
 	steel.metallic = 1.0
 	steel.roughness = 0.15
 	shaft.material_override = steel
-	root.add_child(shaft)
+	(parent if parent != null else root).add_child(shaft)
 	var y := axis.normalized()
 	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
 	shaft.global_transform = Transform3D(Basis(x, y, x.cross(y)), shaft_center)
@@ -429,7 +561,7 @@ func _pin_mesh(shaft_center: Vector3, axis: Vector3, length: float) -> void:
 	glass.emission_enabled = true
 	glass.emission = Color(1.0, 0.3, 0.55) * 0.3
 	head.material_override = glass
-	root.add_child(head)
+	(parent if parent != null else root).add_child(head)
 	head.global_position = shaft_center + y * length * 0.5
 
 
@@ -599,6 +731,113 @@ class CharacterPedestal extends Area3D:
 	func _on_body(body: Node3D) -> void:
 		if body is Player:
 			body.call_deferred("set_character", char_id)
+
+
+class PlayerPin extends Node3D:
+	func reset() -> void:
+		queue_free()
+
+
+class TempBody extends StaticBody3D:
+	func reset() -> void:
+		queue_free()
+
+
+class ThrownPin extends Node3D:
+	var vel := Vector3.ZERO
+	var gravity := 6.0
+	var level: Node
+	var life := 1.6
+
+	func _physics_process(delta: float) -> void:
+		life -= delta
+		if life <= 0.0:
+			queue_free()
+			return
+		var p := global_position
+		vel.y -= gravity * delta
+		var np := p + vel * delta
+		var q := PhysicsRayQueryParameters3D.create(p, np + vel.normalized() * 0.25, 1)
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			var c := hit["collider"] as Node
+			if c != null and (c.is_in_group("soft") or c.is_in_group("felt")):
+				level.call("pin_stuck", hit["position"], hit["normal"], c)
+				queue_free()
+				return
+			vel = vel.bounce(hit["normal"]) * 0.25  # tink: hard surfaces bounce it off
+			level.call("pin_bounced", hit["position"])
+			np = p
+		global_position = np
+		if vel.length() > 0.1:
+			look_at(global_position + vel, Vector3.UP if absf(vel.normalized().y) < 0.95 else Vector3.RIGHT)
+
+	func reset() -> void:
+		queue_free()
+
+
+class PaperFlap extends StaticBody3D:
+	var hinge := Vector3.ZERO
+	var length := 4.0
+	var t := 0.0
+	var pinned := false
+
+	func place() -> void:
+		var ang := sin(t * 1.6) * 0.9
+		global_transform = Transform3D(Basis(Vector3.BACK, ang), hinge) * Transform3D(Basis.IDENTITY, Vector3(length * 0.5, 0, 0))
+
+	func _physics_process(delta: float) -> void:
+		if pinned:
+			return
+		t += delta
+		place()
+
+	func pin_down() -> void:
+		pinned = true
+
+	func reset() -> void:
+		pinned = false
+		t = 0.0
+		place()
+
+
+class FeltCrate extends StaticBody3D:
+	var home := Vector3.ZERO
+
+	func pull_toward(from: Vector3) -> void:
+		var d := from - global_position
+		d.y = 0.0
+		if d.length() < 1.6:
+			return
+		var dir := d.normalized()
+		var step := minf(2.0, d.length() - 1.6)
+		var ex: Array[RID] = [get_rid()]
+		var q := PhysicsRayQueryParameters3D.create(global_position, global_position + dir * (step + 0.8), 1, ex)
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			var hp: Vector3 = hit["position"]
+			step = maxf(0.0, global_position.distance_to(hp) - 0.8)
+		var tw := create_tween()
+		tw.tween_property(self, "global_position", global_position + dir * step, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	func reset() -> void:
+		global_position = home
+
+
+class TapeDispenser extends Area3D:
+	var mouth := Vector3.ZERO
+
+	func _ready() -> void:
+		body_entered.connect(_on_enter)
+		body_exited.connect(_on_exit)
+
+	func _on_enter(body: Node3D) -> void:
+		if body is Player:
+			body.set("dispenser", self)
+
+	func _on_exit(body: Node3D) -> void:
+		if body is Player and body.get("dispenser") == self:
+			body.set("dispenser", null)
 
 
 class TossedChecker extends Node3D:

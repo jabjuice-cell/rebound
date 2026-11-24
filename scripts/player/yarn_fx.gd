@@ -37,6 +37,7 @@ func setup(color: Color) -> void:
 	mat.emission_enabled = true
 	mat.emission = color
 	mat.emission_energy_multiplier = 0.9
+	_mat = mat
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 1.0
 	cyl.bottom_radius = 1.0
@@ -57,6 +58,16 @@ func setup(color: Color) -> void:
 	_knot = MeshInstance3D.new()
 	_knot.mesh = knot_m
 	add_child(_knot)
+
+
+var _mat: StandardMaterial3D
+
+
+func set_color(color: Color) -> void:
+	if _mat == null:
+		return
+	_mat.albedo_color = color.lightened(0.25)
+	_mat.emission = color
 
 
 func reset() -> void:

@@ -85,3 +85,23 @@ The simple cartoon versions of Knit and Dama read as generic: stick-on arms and 
 
 ## Turnaround for the 3D modeller
 > A clean orthographic model sheet of [character]: front, side, back and top views in a neutral pose on a light-grey background, with material callouts labelled (glass filament, core glow, lacquer, brass, felt) and the proportions marked with guide lines.
+
+---
+
+# Round four: new characters and Knit's tools (matching the Knit reference)
+Knit is now locked to the reference image: a crocheted mustard-yellow yarn creature with dark brown four-hole button eyes sewn on with an X stitch, a stitched smile, chunky knitted limbs and a loose yarn tail, which curls into a wound ball of yarn. Upload that image to ChatGPT with these prompts and say "match this style exactly".
+
+## Style block v3 (paste first, with the Knit image attached)
+> Match the style of the attached character exactly: a handmade craft toy rendered as a premium 3D character. Real textile and craft materials with visible detail (crochet stitches, felt fibres, lacquered resin, brushed steel, paper grain). Soft studio lighting, a light grey background, a soft contact shadow under each pose. Warm, charming and believable, like a high-end stop-motion puppet. No text, no logos.
+
+## Knit, model sheet and tools
+> Using the attached Knit character, create a model sheet: front, side, back and three-quarter views; a close-up of the button eyes and stitch texture; and five expressions (happy, determined, surprised, worried, triumphant), shown through the stitched mouth and a tilt of the head. Then a second sheet showing Knit using its craft tools, each in a dynamic pose: (1) holding a long dressmaker's pin with a shiny pink glass head like a javelin, aiming; (2) dropping a big four-hole sewing button under its feet mid-air as a stepping stone; (3) pulling a strip of sticky tape from a dispenser and steering it like a ribbon; (4) snipping with small silver scissors almost as big as itself; (5) holding a paint brush dripping bright paint; (6) swinging from a pin by its own yarn tail.
+
+## Button, the sewing button character
+> A new character in the same handmade style: a large glossy teal sewing button, thick as a coin, with a raised rim and four thread holes. The top two holes are its eyes (with a glint of light deep inside), and a cream thread sewn between the bottom two holes forms a gentle smile. It stands on its edge like a coin, with small felt mitts and felt boots that float beside it, held on by fine loose threads. Personality: calm, careful, precise. Show: a three-quarter pose standing on its edge; rolling on its edge like a wheel with a slight wobble; the "snap" (a silver press-stud fastener flashing where it vanishes and where it reappears 2 m away); and dropping smaller spare buttons as stepping stones.
+
+## Sketch, the paper and paint character (for the 2D paint worlds)
+> A new character in the same handmade style: a little figure cut from thick cream watercolour paper, with a soft pencil-drawn face, torn paper edges, a few creases from being folded, and splashes of bright paint on its arms. It carries a pencil stub as a staff and a tiny paint brush in its belt. Show: a three-quarter pose in 3D; the same character flattened into a side-on painted 2D version inside a painting on a paper wall (painted outline, flat colour); stepping out of the painting back into 3D; and folding itself into a crumpled paper ball to roll.
+
+## Tool wheel icons
+> A set of seven circular UI icons in the same handmade craft style, each showing one tool on a felt disc: a pink-headed pin, a four-hole button, a roll of sticky tape, silver scissors, a paint brush, a pencil with an eraser, and a glue stick. Clean, readable at small size, soft shadows.

@@ -35,11 +35,13 @@ const EYE_COLORS := {
 const KNIT_YARN := Color(1.0, 0.5, 0.78)  # the glowing glass thread
 ## What each character can do. Knit: fast and far. Dama: careful and precise. Taw: the old all-rounder.
 const CHARACTER_MOVES := {
-	"knit": ["charge", "swing"],
-	"dama": ["blink", "checker", "charge"],
+	"knit": ["charge", "swing", "pins"],
+	"button": ["blink", "checker", "charge"],
 	"taw": ["blink", "checker", "charge"],
 }
-const CHARACTER_COLORS := {"knit": Color(1.0, 0.55, 0.82), "dama": Color(1.0, 0.3, 0.3), "taw": Color(0.4, 0.6, 1.0)}
+const CHARACTER_COLORS := {"knit": Color(1.0, 0.55, 0.82), "button": Color(0.2, 0.75, 0.75), "taw": Color(0.4, 0.6, 1.0)}
+const YARN_PALETTE := [Color(0.93, 0.68, 0.12), Color(1.0, 0.45, 0.72), Color(0.3, 0.85, 0.92), Color(1.0, 0.78, 0.25), Color(0.65, 0.52, 1.0),
+	Color(0.45, 0.88, 0.5), Color(1.0, 0.45, 0.35), Color(0.95, 0.95, 1.0)]
 const GLASS_CANDY := [Color(1.0, 0.45, 0.72), Color(0.3, 0.88, 0.92), Color(1.0, 0.82, 0.3), Color(0.62, 0.5, 1.0)]
 
 var input_source: InputSource = HumanInputSource.new()
@@ -49,6 +51,21 @@ var latch_mode: String = ""  # "orbit" (ball round a floor pin), "pendulum" (han
 var latch_t: float = 0.0
 var rope_len: float = 4.0
 var curl_toggled: bool = false
+var yarn_col: Color = Color(0.93, 0.68, 0.12)  # Knit's yarn colour (player's choice; mustard like the reference art)
+var _yarn_i: int = 0
+var aiming: bool = false  # Knit: hold B on foot to aim a pin, first person
+var aim_soft: bool = false  # is the crosshair on a soft material? (set by the camera)
+var pins_left: int = 6
+var max_pins: int = 6
+var infinite_pins: bool = false
+var taping: bool = false  # steering sticky tape from a dispenser
+var tape_head: Vector3 = Vector3.ZERO
+var tape_heading: Vector3 = Vector3.FORWARD
+var tape_points: Array = []
+var tape_len: float = 0.0
+var dispenser: Node3D  # set by a tape dispenser while you stand at it
+var _tape_start: Object
+var _tape_vis: Array = []
 var pin_pos: Vector3 = Vector3.ZERO
 var swing_radius: float = 2.0
 var swing_dir: float = 1.0
@@ -336,6 +353,20 @@ func _physics_process(delta: float) -> void:
 	if zip_ticks > 0:
 		_zip_step()
 		return
+	if taping:
+		_tape_step(f, delta)
+		return
+	if f.y_pressed and dispenser != null and form == Form.FOOT:
+		_start_tape()
+		return
+	if f.color_pressed and character == "knit":
+		cycle_yarn_color()
+	if aiming:
+		if not f.b_held or form != Form.FOOT:
+			_fire_pin()
+		else:
+			_aim_step(delta)
+			return
 	if latched:
 		var hold := f.checker_held and (latch_mode == "yank" or form == Form.MARBLE or latch_mode == "pendulum")
 		if not hold or (form == Form.FOOT and latch_mode == "orbit"):
@@ -349,6 +380,9 @@ func _physics_process(delta: float) -> void:
 			_latched_step(f, delta)
 			return
 	if form == Form.FOOT:
+		if f.b_pressed and can("pins"):
+			aiming = true  # Knit: hold B to aim a pin (first person), let go to fire
+			return
 		if f.b_pressed and has_piece("king") and can("blink"):
 			blink_buffer = 0.15
 		if blink_buffer > 0.0 and king_cooldown <= 0.0:
@@ -504,6 +538,8 @@ func _try_latch() -> void:
 		var node := n as Node3D
 		var pp := node.global_position
 		var overhead: bool = node.get_meta("overhead", false)
+		if form == Form.FOOT and (not overhead or is_on_floor()):
+			continue  # on foot, X pulls pins (below) and hangs from overhead ones mid-air
 		var score := 0.0
 		if overhead:
 			var d3 := pp.distance_to(global_position)
@@ -519,6 +555,9 @@ func _try_latch() -> void:
 			best = node
 			best_score = score
 	if best == null:
+		if form == Form.FOOT:
+			_pull_pin()
+			return
 		_say("No pin in reach", Color(0.8, 0.8, 0.8))
 		return
 	latched = true
@@ -650,6 +689,190 @@ func set_character(id: String) -> void:
 		_yarn.reset()
 	_say("Now playing: %s" % character.capitalize(), CHARACTER_COLORS.get(character, Color.WHITE))
 	status_changed.emit()
+
+
+# ---------------------------------------------------------------- Knit's crafts: yarn colour, pins, tape
+
+func cycle_yarn_color() -> void:
+	_yarn_i = (_yarn_i + 1) % YARN_PALETTE.size()
+	yarn_col = YARN_PALETTE[_yarn_i]
+	_rebuild_visuals()
+	if _yarn != null:
+		_yarn.set_color(yarn_col)
+	_say("Yarn colour", yarn_col)
+
+
+func _rebuild_visuals() -> void:
+	var rot := _visual.rotation.y if _visual != null else 0.0
+	if _visual != null:
+		_visual.queue_free()
+	_hips.clear()
+	_knees.clear()
+	_shoulders.clear()
+	_disc_orient = null
+	_build_character()
+	_visual.rotation.y = rot
+	_apply_piece_color()
+	_animate_form(true)
+
+
+func _aim_step(delta: float) -> void:
+	var hv := Vector3(velocity.x, 0.0, velocity.z).move_toward(Vector3.ZERO, ground_accel * delta)
+	velocity.x = hv.x
+	velocity.z = hv.z
+	velocity.y = maxf(velocity.y - Rules.gravity_down * delta, -max_fall)
+	var fwd := -camera_basis.z
+	fwd.y = 0.0
+	if fwd.length() > 0.01:
+		facing = fwd.normalized()
+		if _visual != null:
+			_visual.rotation.y = atan2(facing.x, facing.z)
+	move_and_slide()
+
+
+func _fire_pin() -> void:
+	aiming = false
+	if pins_left <= 0 and not infinite_pins:
+		_say("Out of pins! Pull some back with X", Color(0.8, 0.8, 0.8))
+		return
+	var level := get_tree().get_first_node_in_group("level")
+	if level == null:
+		return
+	var p: Dictionary = Rules.physics.get("pins", {})
+	var dir := -camera_basis.z
+	var origin := global_position + Vector3.UP * 0.45 + dir * 0.6
+	level.call("fire_pin", origin, dir * float(p.get("speed", 45.0)))
+	if not infinite_pins:
+		pins_left -= 1
+	_play(_snd_crack, 2.6, -8.0)
+	status_changed.emit()
+
+
+## On foot, X: the yarn whips out to the pin you're facing and pulls it. Your own pins come back to you;
+## a pin in a felt crate drags the crate towards you.
+func _pull_pin() -> void:
+	var best: Node3D = null
+	var best_d := float(Rules.physics.get("pins", {}).get("pull_range", 12.0))
+	for n in get_tree().get_nodes_in_group("pullable_pin"):
+		var node := n as Node3D
+		if node == null or node.is_queued_for_deletion():
+			continue
+		var to := node.global_position - global_position
+		var dist := to.length()
+		var flat := Vector3(to.x, 0.0, to.z)
+		if dist < best_d and (flat.length() < 0.5 or flat.normalized().dot(facing) > 0.2):
+			best = node
+			best_d = dist
+	if best == null:
+		_say("No pin to pull", Color(0.8, 0.8, 0.8))
+		return
+	var level := get_tree().get_first_node_in_group("level")
+	_fx_streak(global_position + Vector3.UP * 0.2, best.global_position, Color(yarn_col, 0.95), 0.25, 0.05)
+	_play(_snd_crack, 2.0, -10.0)
+	if level != null:
+		level.call("pull_pin", best, global_position)
+
+
+func give_pin() -> void:
+	pins_left = mini(pins_left + 1, max_pins)
+	status_changed.emit()
+
+
+func _start_tape() -> void:
+	taping = true
+	tape_head = dispenser.global_position + Vector3.UP * 0.35
+	tape_heading = dispenser.get_meta("facing", Vector3.FORWARD)
+	tape_points = [tape_head]
+	tape_len = 0.0
+	velocity = Vector3.ZERO
+	var q := PhysicsRayQueryParameters3D.create(tape_head, tape_head + Vector3.DOWN * 1.5, MASK_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	_tape_start = hit["collider"] if not hit.is_empty() else null
+	_say("Steer the tape with the stick. It sticks to the next ledge (Y to cancel)", Color(1.0, 0.85, 0.5))
+
+
+func _tape_step(f: InputFrame, delta: float) -> void:
+	var t: Dictionary = Rules.physics.get("tape", {})
+	if f.y_pressed:
+		_end_tape(false)
+		return
+	tape_heading = tape_heading.rotated(Vector3.UP, -f.move.x * float(t.get("turn_rate", 2.4)) * delta).normalized()
+	var step := tape_heading * float(t.get("speed", 7.0)) * delta
+	var space := get_world_3d().direct_space_state
+	var wall := PhysicsRayQueryParameters3D.create(tape_head, tape_head + tape_heading * 0.4, MASK_WORLD)
+	if not space.intersect_ray(wall).is_empty():
+		_end_tape(false)
+		return
+	tape_head += step
+	tape_len += step.length()
+	var last: Vector3 = tape_points.back()
+	if tape_head.distance_to(last) >= 0.3:
+		tape_points.append(tape_head)
+		_tape_vis.append(_tape_piece(last, tape_head))
+	if tape_len > 2.0:
+		var down := PhysicsRayQueryParameters3D.create(tape_head, tape_head + Vector3.DOWN * float(t.get("stick_drop", 0.8)), MASK_WORLD)
+		var hit := space.intersect_ray(down)
+		if not hit.is_empty() and hit["collider"] != _tape_start and not (hit["collider"] as Node).is_in_group("tape"):
+			tape_points.append(tape_head)
+			_end_tape(true)
+			return
+	if tape_len > float(t.get("max_length", 26.0)):
+		_end_tape(false)
+
+
+func _end_tape(stuck: bool) -> void:
+	taping = false
+	for v in _tape_vis:
+		if is_instance_valid(v):
+			v.queue_free()
+	_tape_vis.clear()
+	if stuck:
+		var level := get_tree().get_first_node_in_group("level")
+		if level != null:
+			level.call("build_tape", tape_points.duplicate())
+		_say("Stuck! Walk across the tape", Color(1.0, 0.85, 0.5))
+		_play(_snd_crack, 1.6, -6.0)
+	else:
+		_say("The tape snapped back", Color(0.85, 0.85, 0.85))
+	tape_points = []
+
+
+func _tape_piece(a: Vector3, b: Vector3) -> MeshInstance3D:
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.9, 0.05, a.distance_to(b) + 0.05)
+	var mi := MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = _unshaded(Color(1.0, 0.85, 0.45, 0.6))
+	get_parent().add_child(mi)
+	mi.look_at_from_position((a + b) * 0.5, b, Vector3.UP)
+	return mi
+
+
+## A press-stud snapping shut: Button's blink start and end.
+func _fx_snap(pos: Vector3) -> void:
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.28
+	cyl.bottom_radius = 0.32
+	cyl.height = 0.06
+	var r := _fx_mesh(cyl, Color(0.85, 0.88, 0.92, 1.0), pos)
+	if r.is_empty():
+		return
+	var mi: MeshInstance3D = r[0]
+	var mat: StandardMaterial3D = r[1]
+	var stud := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.1
+	sm.height = 0.12
+	stud.mesh = sm
+	stud.material_override = mat
+	mi.add_child(stud)
+	stud.position.y = 0.05
+	mi.scale = Vector3.ONE * 0.3
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "scale", Vector3.ONE * 1.1, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.15)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.25)
+	tw.tween_callback(mi.queue_free)
 
 
 ## Arcade steering: the rolling direction turns toward the stick; flicking the stick the other way brakes hard.
@@ -963,6 +1186,8 @@ func _king_blink(f: InputFrame) -> void:
 	_ghost(from, 0.0, 0.7, 1.25)  # an echo left at the start that swells and fades
 	_fx_streak(from, target, Color(1.0, 0.95, 0.75, 0.9), 0.3, 0.22)
 	_fx_ring(from - Vector3.UP * (_half_height() - 0.05), Color(1.0, 0.9, 0.5, 0.8), 1.8, 0.35)
+	if character == "button":
+		_fx_snap(from - Vector3.UP * (_half_height() - 0.02))
 	_blink_through_thin(from, target)
 
 
@@ -1061,7 +1286,7 @@ func _sparks(pos: Vector3, dir: Vector3) -> void:
 ## Checker (Pawn only). In the air: drops just ahead of your feet. On the ground: tossed ~3 m ahead in an arc.
 func _checker_drop() -> void:
 	if checker_stack <= 0 and not infinite_checkers:
-		_say("Out of checkers! Land on loose ones to pick them up", Color(0.7, 0.7, 0.7))
+		_say("Out of buttons! Land on loose ones to pick them up", Color(0.7, 0.7, 0.7))
 		_play(_snd_crack, 0.4, -16.0)
 		return
 	var level := get_tree().get_first_node_in_group("level")
@@ -1116,6 +1341,10 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	_refill_air()
 	latched = false
 	curl_toggled = false
+	aiming = false
+	if taping:
+		_end_tape(false)
+	pins_left = max_pins
 	if _yarn != null:
 		_yarn.reset()
 	_limb_out = 1.0
@@ -1353,8 +1582,8 @@ func _build_visuals() -> void:
 func _build_character() -> void:
 	if character == "knit":
 		_build_knit()
-	elif character == "dama":
-		_build_dama()
+	elif character == "button":
+		_build_button()
 	else:
 		_build_taw()
 
@@ -1544,9 +1773,9 @@ func _build_knit() -> void:
 	core.radius = 0.3
 	core.height = 0.6
 	var core_mat := StandardMaterial3D.new()
-	core_mat.albedo_color = Color(1.0, 0.68, 0.86)
+	core_mat.albedo_color = yarn_col.lightened(0.35)
 	core_mat.emission_enabled = true
-	core_mat.emission = Color(1.0, 0.55, 0.8)
+	core_mat.emission = yarn_col
 	core_mat.emission_energy_multiplier = 0.6
 	_mesh(core, core_mat, _spin, Vector3.ZERO)
 	var skin := SphereMesh.new()
@@ -1568,15 +1797,15 @@ func _build_knit() -> void:
 	_glass_mat.emission_energy_multiplier = 0.0
 	_mesh(skin, _glass_mat, _spin, Vector3.ZERO)
 
-	# fine glass threads, wound round and round in candy colours: two layers, about 150 strands
+	# glass yarn wound loosely round and round in one colour (shades vary a little), some loops standing proud
 	var thread := TorusMesh.new()
-	thread.inner_radius = 0.476
-	thread.outer_radius = 0.49
+	thread.inner_radius = 0.45
+	thread.outer_radius = 0.51
 	thread.rings = 48
-	thread.ring_segments = 5
+	thread.ring_segments = 8
 	var tmat := StandardMaterial3D.new()
 	tmat.vertex_color_use_as_albedo = true
-	tmat.roughness = 0.05
+	tmat.roughness = 0.08
 	tmat.metallic_specular = 1.0
 	tmat.clearcoat_enabled = true
 	tmat.clearcoat = 1.0
@@ -1585,22 +1814,20 @@ func _build_knit() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = thread
-	var outer := 110
-	var inner := 44
-	mm.instance_count = outer + inner
-	for w in outer + inner:
-		var layer_n := outer if w < outer else inner
-		var idx := w if w < outer else w - outer
-		var yy := 1.0 - (float(idx) + 0.5) / float(layer_n) * 2.0  # spread axes evenly over the sphere
+	var count := 42
+	mm.instance_count = count
+	for w in count:
+		var yy := 1.0 - (float(w) + 0.5) / float(count) * 2.0
 		var rr := sqrt(maxf(0.0, 1.0 - yy * yy))
-		var th := float(idx) * 2.39996 + (0.0 if w < outer else 1.1)
+		var th := float(w) * 2.39996
 		var n := Vector3(cos(th) * rr, yy, sin(th) * rr).normalized()
 		var x := n.cross(Vector3.UP if absf(n.y) < 0.95 else Vector3.RIGHT).normalized()
 		var z := x.cross(n).normalized()
-		var sc := (0.985 + 0.03 * sin(float(w) * 1.7)) if w < outer else 0.9
-		mm.set_instance_transform(w, Transform3D(Basis(x * sc, n * sc, z * sc), Vector3.ZERO))
-		var c: Color = GLASS_CANDY[w % GLASS_CANDY.size()]
-		mm.set_instance_color(w, c.lightened(0.12 * sin(float(w) * 2.3) + 0.05))
+		var sc := 0.97 + 0.09 * absf(sin(float(w) * 1.7))  # loose: some loops sit proud of the ball
+		var off := n * 0.02 * sin(float(w) * 3.1)
+		mm.set_instance_transform(w, Transform3D(Basis(x * sc, n * sc, z * sc), off))
+		var shade := 0.14 * sin(float(w) * 2.3)
+		mm.set_instance_color(w, yarn_col.lightened(shade) if shade > 0.0 else yarn_col.darkened(-shade))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	_spin.add_child(mmi)
@@ -1702,9 +1929,9 @@ func _build_knit() -> void:
 	_build_crown()
 
 
-## Dama: a glossy red checker (draughts piece) with a gold inlay and ridged rim, a big friendly face on its front,
-## and floating gold mitts and red boots. Curled up, it flips onto its edge and rolls like a wheel.
-func _build_dama() -> void:
+## Button: a big glossy sewing button with a raised rim and four thread holes. Its top two holes are its eyes,
+## a thread stitch between the bottom two is its smile. It stands on its edge and only ever rolls on its side, wobbling.
+func _build_button() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
 	_body = Node3D.new()
@@ -1714,48 +1941,72 @@ func _build_dama() -> void:
 	_body.add_child(_spin)
 	_disc_orient = Node3D.new()
 	_spin.add_child(_disc_orient)
-	_glass_mat = StandardMaterial3D.new()  # red lacquer; glows while charging
-	_glass_mat.albedo_color = Color(0.86, 0.1, 0.14)
-	_glass_mat.roughness = 0.12
+	_glass_mat = StandardMaterial3D.new()  # glossy resin; glows while charging
+	_glass_mat.albedo_color = Color(0.15, 0.68, 0.7)
+	_glass_mat.roughness = 0.1
 	_glass_mat.clearcoat_enabled = true
 	_glass_mat.clearcoat = 1.0
 	_glass_mat.emission_enabled = true
-	_glass_mat.emission = Color(1.0, 0.35, 0.2)
+	_glass_mat.emission = Color(0.4, 1.0, 0.95)
 	_glass_mat.emission_energy_multiplier = 0.0
 	var rim_mat := StandardMaterial3D.new()
-	rim_mat.albedo_color = Color(0.62, 0.05, 0.08)
-	rim_mat.roughness = 0.2
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = GOLD
-	gold.metallic = 1.0
-	gold.roughness = 0.2
-	var disc := CylinderMesh.new()  # the disc stands up, its faces pointing forward and back
+	rim_mat.albedo_color = Color(0.1, 0.5, 0.52)
+	rim_mat.roughness = 0.15
+	rim_mat.clearcoat_enabled = true
+	rim_mat.clearcoat = 1.0
+	var disc := CylinderMesh.new()  # stands up: faces point forward and back
 	disc.top_radius = MARBLE_RADIUS
 	disc.bottom_radius = MARBLE_RADIUS
-	disc.height = 0.34
+	disc.height = 0.24
 	disc.radial_segments = 48
 	var dm := _mesh(disc, _glass_mat, _disc_orient, Vector3.ZERO)
 	dm.rotation.x = PI * 0.5
-	var ridge := TorusMesh.new()  # the ridged rim of a real draughts piece
-	ridge.inner_radius = 0.47
-	ridge.outer_radius = 0.515
-	ridge.rings = 48
-	for zz in [-0.12, -0.04, 0.04, 0.12]:
-		var r := _mesh(ridge, rim_mat, _disc_orient, Vector3(0, 0, zz))
+	var rim := TorusMesh.new()  # the raised rim, front and back
+	rim.inner_radius = 0.41
+	rim.outer_radius = 0.5
+	rim.rings = 48
+	for zz in [-0.12, 0.12]:
+		var r := _mesh(rim, rim_mat, _disc_orient, Vector3(0, 0, zz))
 		r.rotation.x = PI * 0.5
-	var inlay := TorusMesh.new()  # gold inlay rings on both faces
-	inlay.inner_radius = 0.3
-	inlay.outer_radius = 0.34
-	inlay.rings = 40
-	for zz in [-0.17, 0.17]:
-		var g := _mesh(inlay, gold, _disc_orient, Vector3(0, 0, zz))
-		g.rotation.x = PI * 0.5
-	# face on the front face
-	var face := Node3D.new()
-	_disc_orient.add_child(face)
-	face.position = Vector3(0, 0, -0.33)  # eyes etc. are placed at +0.5 below, so this puts them on the face (z = 0.17)
-	_build_face(face, Color(0.12, 0.08, 0.2))
-	_build_floating_limbs(Color(1.0, 0.82, 0.3), Color(0.86, 0.1, 0.14))
+	# four thread holes: the top two are the eyes
+	var hole := CylinderMesh.new()
+	hole.top_radius = 0.085
+	hole.bottom_radius = 0.085
+	hole.height = 0.26
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.03, 0.08, 0.1)
+	var eyes := Node3D.new()
+	_disc_orient.add_child(eyes)
+	eyes.position = Vector3(0, 0.12, 0.0)
+	var shine_m := SphereMesh.new()
+	shine_m.radius = 0.03
+	shine_m.height = 0.06
+	var shine := _unshaded(Color(1, 1, 1, 1))
+	for side in [-1.0, 1.0]:
+		var h := _mesh(hole, dark, eyes, Vector3(0.13 * side, 0, 0))
+		h.rotation.x = PI * 0.5
+		_mesh(shine_m, shine, eyes, Vector3(0.13 * side + 0.03, 0.03, 0.125))
+	_iris = eyes
+	_pupil = Node3D.new()
+	_disc_orient.add_child(_pupil)
+	for side in [-1.0, 1.0]:
+		var h2 := _mesh(hole, dark, _disc_orient, Vector3(0.13 * side, -0.14, 0))
+		h2.rotation.x = PI * 0.5
+	var stitch := CapsuleMesh.new()  # the smile: thread sewn between the bottom holes
+	stitch.radius = 0.028
+	stitch.height = 0.32
+	var thread_mat := StandardMaterial3D.new()
+	thread_mat.albedo_color = Color(1.0, 0.92, 0.8)
+	var st := _mesh(stitch, thread_mat, _disc_orient, Vector3(0, -0.15, 0.125))
+	st.rotation.z = PI * 0.5
+	var cheek_m := SphereMesh.new()
+	cheek_m.radius = 0.06
+	cheek_m.height = 0.12
+	var cheek_mat := _unshaded(Color(1.0, 0.5, 0.6, 0.6))
+	for side in [-1.0, 1.0]:
+		var ch2 := _mesh(cheek_m, cheek_mat, _disc_orient, Vector3(0.28 * side, -0.02, 0.12))
+		ch2.scale = Vector3(1.2, 0.7, 0.3)
+	_build_floating_limbs(Color(1.0, 0.85, 0.5), Color(0.1, 0.5, 0.52))
 	_build_crown()
 
 
@@ -1883,8 +2134,8 @@ func _apply_piece_color() -> void:
 	var eye: Color = EYE_COLORS.get(last, EYE_COLORS[""])
 	if character == "knit" and last == "":
 		eye = Color(0.3, 0.88, 0.92)  # aqua glass mitts until promoted
-	elif character == "dama" and last == "":
-		eye = Color(1.0, 0.82, 0.3)  # gold mitts
+	elif character == "button" and last == "":
+		eye = Color(1.0, 0.85, 0.5)  # cream mitts
 	_iris_mat.albedo_color = eye
 	_iris_mat.emission = eye * 0.5
 
@@ -2143,6 +2394,13 @@ func _update_visuals(delta: float) -> void:
 	# Dama: flip the disc onto its edge as it curls; roll like a wheel along its heading
 	if _disc_orient != null:
 		_disc_orient.rotation.y = (1.0 - _limb_out) * PI * 0.5
+		# Button wobbles like a rolling coin (more when slow), and sways a little standing
+		var wob := 0.0
+		if form == Form.MARBLE:
+			wob = sin(_fx_t * 9.0) * (0.06 + 0.22 * (1.0 - clampf(speed / 6.0, 0.0, 1.0))) * clampf(speed, 0.0, 1.0)
+		else:
+			wob = sin(_fx_t * 2.0) * 0.03
+		_disc_orient.rotation.z = wob
 		if form == Form.MARBLE and speed > 0.5:
 			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(flat.x, flat.z), 1.0 - exp(-12.0 * delta))
 	# lean into turns
@@ -2150,6 +2408,7 @@ func _update_visuals(delta: float) -> void:
 	_last_yaw = _visual.rotation.y
 	_turn_tilt = lerpf(_turn_tilt, clampf(-yaw_rate * 0.045, -0.35, 0.35), 1.0 - exp(-10.0 * delta))
 	_update_fx(delta, speed, on_floor)
+	_visual.visible = not aiming  # first person: the camera is inside Knit
 
 	_update_shadow()
 	_update_ring()
@@ -2342,6 +2601,9 @@ func _blink_arrive_fx(to: Vector3, snapped: bool) -> void:
 	var parent := get_parent()
 	if parent == null:
 		return
+	if character == "button":
+		_fx_snap(to - Vector3.UP * (_half_height() - 0.02))
+		_play(_snd_crack, 3.4, -8.0)  # snap!
 	var crown := Node3D.new()
 	parent.add_child(crown)
 	crown.global_position = to + Vector3.UP * (_half_height() + 0.5)
