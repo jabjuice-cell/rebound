@@ -33,6 +33,9 @@ A painted tin-and-wood pill-bug toy that curls into a striped ball, as real pill
 ### 4. Marble in a pawn shell
 A marble wearing a hollow pawn costume that splits and folds into a band when it curls. It's clever, but the costume does most of the acting, not the hero.
 
+## Round two (2026-11-24): Taw's jointed limbs looked odd
+New directions keep the "obviously rolls" quality but avoid thin jointed limbs: either **no connected limbs** (the whole body squashes and stretches) or **floating hands and feet**. Candidates: **Jax** the jacks ball (recommended), the **floating-limb marble**, **Roly** the pill bug, a **yarn creature**, a **clay blob**, a **paper doodle** and a **ladybird**. ChatGPT image prompts for all of them are in `character-mockup-prompts.md`.
+
 ## Animation plan (for Taw)
 **How:** model and rig in Blender with legs, arms, seams, eye and band, plus a few hand-keyed hero clips. Then layer **procedural motion** in Godot on top: springs for squash and stretch, follow-through on the arms, lean into turns, foot placement on slopes, and the eye tracking points of interest. Procedural layers keep everything smooth and responsive at 120 Hz. The clips add character.
 
