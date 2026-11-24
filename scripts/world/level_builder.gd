@@ -514,6 +514,46 @@ func felt_crate(center: Vector3, size: float, handle_dir: Vector3) -> void:
 	_pin_mesh(center + handle_dir * (size * 0.5 + 0.25), handle_dir, 0.5, body)
 
 
+## A paper wall with a dotted door outline: the scissors tool cuts it open.
+func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> void:
+	var lo := Vector3(minf(x0, x1), minf(y0, y1), minf(z0, z1))
+	var hi := Vector3(maxf(x0, x1), maxf(y0, y1), maxf(z0, z1))
+	var body := PaperWall.new()
+	body.collision_layer = LAYER_WORLD
+	body.collision_mask = 0
+	_fill_box(body, hi - lo, Color(0.98, 0.96, 0.9), "plastic")
+	body.add_to_group("soft")
+	body.add_to_group("resettable")
+	root.add_child(body)
+	body.position = (lo + hi) * 0.5
+	var dash := BoxMesh.new()  # the dotted "cut here" outline, on both faces
+	dash.size = Vector3(0.18, 0.05, 0.02)
+	var dark := mat(Color(0.2, 0.2, 0.25))
+	var w := hi.x - lo.x
+	var h := hi.y - lo.y
+	var d := (hi.z - lo.z) * 0.5 + 0.012
+	for face in [-1.0, 1.0]:
+		var x := -w * 0.35
+		while x <= w * 0.35:
+			for yy in [h * 0.35]:
+				var m := MeshInstance3D.new()
+				m.mesh = dash
+				m.material_override = dark
+				body.add_child(m)
+				m.position = Vector3(x, yy, d * face)
+			x += 0.3
+		var y := -h * 0.5 + 0.1
+		while y <= h * 0.35:
+			for xx in [-w * 0.35, w * 0.35]:
+				var m2 := MeshInstance3D.new()
+				m2.mesh = dash
+				m2.material_override = dark
+				body.add_child(m2)
+				m2.position = Vector3(xx, y, d * face)
+				m2.rotation.z = PI * 0.5
+			y += 0.3
+
+
 ## A sticky-tape dispenser. Stand at it and press Y to start steering the tape.
 func tape_dispenser(pos: Vector3, facing: Vector3) -> void:
 	block(pos.x - 0.5, pos.x + 0.5, pos.y, pos.y + 0.6, pos.z - 0.4, pos.z + 0.4, Color(0.85, 0.2, 0.25))
@@ -822,6 +862,16 @@ class FeltCrate extends StaticBody3D:
 
 	func reset() -> void:
 		global_position = home
+
+
+class PaperWall extends StaticBody3D:
+	func cut() -> void:
+		collision_layer = 0
+		visible = false
+
+	func reset() -> void:
+		collision_layer = 1
+		visible = true
 
 
 class TapeDispenser extends Area3D:

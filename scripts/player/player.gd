@@ -40,6 +40,9 @@ const CHARACTER_MOVES := {
 	"taw": ["blink", "checker", "charge"],
 }
 const CHARACTER_COLORS := {"knit": Color(1.0, 0.55, 0.82), "button": Color(0.2, 0.75, 0.75), "taw": Color(0.4, 0.6, 1.0)}
+## Knit's craft tools (B uses the selected one). Paint is shown but not built yet.
+const TOOLS := ["pins", "buttons", "snap", "tape", "scissors", "paint"]
+const TOOL_NAMES := {"pins": "Pins", "buttons": "Spare buttons", "snap": "Snap", "tape": "Sticky tape", "scissors": "Scissors", "paint": "Paint (soon)"}
 const YARN_PALETTE := [Color(0.93, 0.68, 0.12), Color(1.0, 0.45, 0.72), Color(0.3, 0.85, 0.92), Color(1.0, 0.78, 0.25), Color(0.65, 0.52, 1.0),
 	Color(0.45, 0.88, 0.5), Color(1.0, 0.45, 0.35), Color(0.95, 0.95, 1.0)]
 const GLASS_CANDY := [Color(1.0, 0.45, 0.72), Color(0.3, 0.88, 0.92), Color(1.0, 0.82, 0.3), Color(0.62, 0.5, 1.0)]
@@ -51,6 +54,9 @@ var latch_mode: String = ""  # "orbit" (ball round a floor pin), "pendulum" (han
 var latch_t: float = 0.0
 var rope_len: float = 4.0
 var curl_toggled: bool = false
+var tool: String = "pins"
+var wheel_open: bool = false
+var wheel_pick: int = 0
 var yarn_col: Color = Color(0.93, 0.68, 0.12)  # Knit's yarn colour (player's choice; mustard like the reference art)
 var _yarn_i: int = 0
 var aiming: bool = false  # Knit: hold B on foot to aim a pin, first person
@@ -361,6 +367,24 @@ func _physics_process(delta: float) -> void:
 		return
 	if f.color_pressed and character == "knit":
 		cycle_yarn_color()
+	if f.select_tool != "":
+		select_tool(f.select_tool)
+	if f.tool_direct != "":
+		select_tool(f.tool_direct)
+	if f.tool_cycle != 0:
+		_cycle_tool(f.tool_cycle)
+	if f.wheel_held:  # the tool wheel: stand still, point the stick at a tool
+		wheel_open = true
+		if f.move.length() > 0.5:
+			var ang := atan2(f.move.x, -f.move.y)
+			wheel_pick = posmod(int(round(ang / (TAU / float(TOOLS.size())))), TOOLS.size())
+		var hv := Vector3(velocity.x, 0.0, velocity.z).move_toward(Vector3.ZERO, ground_accel * delta)
+		velocity = Vector3(hv.x, maxf(velocity.y - Rules.gravity_down * delta, -max_fall), hv.z)
+		move_and_slide()
+		return
+	elif wheel_open:
+		wheel_open = false
+		select_tool(TOOLS[wheel_pick])
 	if aiming:
 		if not f.b_held or form != Form.FOOT:
 			_fire_pin()
@@ -380,18 +404,28 @@ func _physics_process(delta: float) -> void:
 			_latched_step(f, delta)
 			return
 	if form == Form.FOOT:
-		if f.b_pressed and can("pins"):
-			aiming = true  # Knit: hold B to aim a pin (first person), let go to fire
-			return
-		if f.b_pressed and has_piece("king") and can("blink"):
-			blink_buffer = 0.15
+		if f.b_pressed:  # B uses the selected tool
+			match tool:
+				"pins":
+					aiming = true  # hold B to aim a pin (first person), let go to fire
+					return
+				"snap":
+					blink_buffer = 0.15
+				"buttons":
+					_checker_drop()
+				"tape":
+					if is_on_floor():
+						_start_tape()
+						return
+				"scissors":
+					_cut()
+				"paint":
+					_say("Paint is coming soon", Color(0.85, 0.85, 0.85))
 		if blink_buffer > 0.0 and king_cooldown <= 0.0:
 			blink_buffer = 0.0
 			_king_blink(f)
 			if zip_ticks > 0:
 				return
-		if f.checker_pressed and has_piece("checker") and can("checker"):
-			_checker_drop()
 		_physics_foot(f, delta)
 	else:
 		_physics_marble(f, delta)
@@ -693,6 +727,58 @@ func set_character(id: String) -> void:
 
 # ---------------------------------------------------------------- Knit's crafts: yarn colour, pins, tape
 
+func tool_unlocked(t: String) -> bool:
+	match t:
+		"snap":
+			return has_piece("king")
+		"buttons":
+			return has_piece("checker")
+		"paint":
+			return false
+	return true
+
+
+func select_tool(t: String) -> void:
+	if not t in TOOLS:
+		return
+	if not tool_unlocked(t):
+		_say("%s: locked" % TOOL_NAMES[t], Color(0.8, 0.8, 0.8))
+		return
+	if tool == t:
+		return
+	tool = t
+	_say("Tool: %s" % TOOL_NAMES[t], yarn_col)
+	_play(_snd_crack, 2.4, -16.0)
+	status_changed.emit()
+
+
+func _cycle_tool(dir: int) -> void:
+	var i := TOOLS.find(tool)
+	for k in TOOLS.size():
+		i = posmod(i + dir, TOOLS.size())
+		if tool_unlocked(TOOLS[i]):
+			select_tool(TOOLS[i])
+			return
+
+
+## Scissors: snip through a paper wall along its dotted line.
+func _cut() -> void:
+	var from := global_position + Vector3.UP * 0.2
+	var ex: Array[RID] = [get_rid()]
+	var q := PhysicsRayQueryParameters3D.create(from, from + facing * 2.5, MASK_WORLD, ex)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var c: Node = null
+	if not hit.is_empty():
+		c = hit["collider"] as Node
+	if c != null and c.has_method("cut"):
+		c.call("cut")
+		_say("Snip!", yarn_col)
+		_play(_snd_crack, 3.2, -6.0)
+		_fx_ring(hit["position"], Color(1, 1, 1, 0.8), 1.6, 0.25)
+	else:
+		_say("Nothing to cut: scissors cut paper along dotted lines", Color(0.85, 0.85, 0.85))
+
+
 func cycle_yarn_color() -> void:
 	_yarn_i = (_yarn_i + 1) % YARN_PALETTE.size()
 	yarn_col = YARN_PALETTE[_yarn_i]
@@ -780,8 +866,12 @@ func give_pin() -> void:
 
 func _start_tape() -> void:
 	taping = true
-	tape_head = dispenser.global_position + Vector3.UP * 0.35
-	tape_heading = dispenser.get_meta("facing", Vector3.FORWARD)
+	if dispenser != null:
+		tape_head = dispenser.global_position + Vector3.UP * 0.35
+		tape_heading = dispenser.get_meta("facing", Vector3.FORWARD)
+	else:  # the tape tool: lay it from Knit's feet, the way it's facing
+		tape_head = global_position + Vector3.DOWN * (_half_height() - 0.35) + facing * 0.8
+		tape_heading = facing
 	tape_points = [tape_head]
 	tape_len = 0.0
 	velocity = Vector3.ZERO
@@ -1186,7 +1276,7 @@ func _king_blink(f: InputFrame) -> void:
 	_ghost(from, 0.0, 0.7, 1.25)  # an echo left at the start that swells and fades
 	_fx_streak(from, target, Color(1.0, 0.95, 0.75, 0.9), 0.3, 0.22)
 	_fx_ring(from - Vector3.UP * (_half_height() - 0.05), Color(1.0, 0.9, 0.5, 0.8), 1.8, 0.35)
-	if character == "button":
+	if tool == "snap":
 		_fx_snap(from - Vector3.UP * (_half_height() - 0.02))
 	_blink_through_thin(from, target)
 
@@ -1341,6 +1431,7 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	_refill_air()
 	latched = false
 	curl_toggled = false
+	wheel_open = false
 	aiming = false
 	if taping:
 		_end_tape(false)
@@ -2447,7 +2538,7 @@ func _update_ring() -> void:
 
 
 func _update_clock() -> void:
-	var cooling := king_cooldown > 0.0 and has_piece("king") and can("blink")
+	var cooling := king_cooldown > 0.0
 	if not cooling:
 		if _clock.visible:
 			_clock.visible = false
@@ -2601,7 +2692,7 @@ func _blink_arrive_fx(to: Vector3, snapped: bool) -> void:
 	var parent := get_parent()
 	if parent == null:
 		return
-	if character == "button":
+	if tool == "snap":
 		_fx_snap(to - Vector3.UP * (_half_height() - 0.02))
 		_play(_snd_crack, 3.4, -8.0)  # snap!
 	var crown := Node3D.new()

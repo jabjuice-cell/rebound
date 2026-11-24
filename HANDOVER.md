@@ -15,6 +15,7 @@ For the next Claude picking up this project. Read this first, then `CLAUDE.md` (
 - Engine source for API checks: `C:\GameDesign\godot-master` (4.8-dev, read-only reference)
 
 ## Where things stand
+- **One character, Knit, with a craft tool wheel** (LB): pins, spare buttons, snap, sticky tape, scissors (paint locked). B uses the tool on foot, X is the yarn (pins). See `design/13-crafts.md`.
 - **Knit is locked to the user's reference art** (a crocheted mustard yarn creature with button eyes; see `design/13-crafts.md`). Proposed direction: one character, Knit, with a craft **tool wheel** instead of several characters. The current build has Knit (pins fired from first person on B, X pulls pins, pin swings), Button (snap blink, spare buttons) and Taw, plus the arena craft yard (cork, paper flap, felt crate, sticky tape).
 - **Three characters** (see the table in `design/12-character.md`): Knit is fast (charge, pin moves on X), Dama is precise (blink, checkers), Taw is the old all-rounder. RB / Tab toggles the ball.
 - **Characters:** **Knit** (a yarn ball creature, the default) has every move plus a yarn tail that points charges, a rolling yarn trail, and the pivot-pin swing (hold Y / F as the ball). **Taw** (a living glass marble with fold-out wooden limbs, built from shapes in code with procedural animation) keeps the old move set. Switch on the arena pedestals. Capture frames with `--write-movie <file.png> --fixed-fps 30 -- --autotest --no-ui`.

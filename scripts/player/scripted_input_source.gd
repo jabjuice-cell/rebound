@@ -40,6 +40,11 @@ func sample() -> InputFrame:
 				f.checker_pressed = f.checker_pressed or tick == a
 				f.checker_held = f.checker_held or held
 				f.checker_released = f.checker_released or tick == b
+			"select":
+				if tick == a:
+					f.select_tool = String(s["value"])
+			"wheel":
+				f.wheel_held = f.wheel_held or held
 			"color":
 				f.color_pressed = f.color_pressed or tick == a
 			"y", "latch", "interact":

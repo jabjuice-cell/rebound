@@ -9,7 +9,10 @@ The reference art you made is now **the** Knit:
 
 Save the image as `design/ref/knit_reference.png` so it lives with the project. The in-game model is still a placeholder built from simple shapes. The next art step is a Blender model built from this reference: crochet texture, button eyes, and a rigged curl. The in-game yarn already defaults to mustard, and **D-pad up / C** cycles other colours.
 
-## Proposal: one character, many craft "weapons"
+## Decided: one character, Knit, with craft tools (built 2026-11-24)
+**Hold LB / G** for the tool wheel and point the stick, or use the D-pad left/right (Z / V), or keys 1–6. **B / Q** uses the tool on foot (as the ball, B is still the charge). **X / E** stays Knit's yarn button: spin round, pull and hang from pins. Each course section hands you the right tool as you arrive. Built: **pins, spare buttons, snap, sticky tape (tool and dispenser), scissors**. Paint is a locked slot. Button and Taw are no longer playable; their code is kept for reference.
+
+### The original proposal
 Instead of switching characters, Knit could carry a **tool wheel** (hold LB to pick a tool, then use it with B). Every tool is a craft item:
 
 | Tool | Use | Works on |

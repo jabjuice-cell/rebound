@@ -7,9 +7,9 @@ extends CanvasLayer
 const CONTROLS := "CONTROLS   (gamepad  /  keyboard)\n" \
 	+ "Move: Left stick / WASD    Camera: Right stick / Arrows    Jump: A / Space (again in the air = double jump)\n" \
 	+ "Ball: hold RT or LT (Shift / Ctrl), or toggle with RB / Tab.  As the ball: A = jump, tap on impact = PERFECT, hold B = charge\n" \
-	+ "KNIT: hold B = aim a pin (first person), let go = fire.  X near a pin: ball = spin and fling, on foot = pull it, mid-air = hang\n" \
-	+ "      D-pad up / C = change yarn colour\n" \
-	+ "BUTTON: on foot, B / Q = SNAP (blink), X / E = spare button (air: drop, ground: toss).  Y / F at a tape dispenser = sticky tape\n" \
+	+ "TOOLS: hold LB / G for the wheel (or D-pad left/right, Z / V, keys 1-6).  B / Q uses the tool on foot:\n" \
+	+ "   pins = hold to aim, let go to fire;  spare buttons = drop (air) / toss (ground);  snap = blink;  tape = steer;  scissors = snip\n" \
+	+ "YARN: X / E near a pin: ball = spin and fling, on foot = pull it, mid-air = hang.   D-pad up / C = yarn colour.   Y / F = tape dispenser\n" \
 	+ "Back / Backspace: restart section     Esc: quit"
 
 var _title: Label
@@ -21,6 +21,8 @@ var _checker_panel: PanelContainer
 var _checker_count: Label
 var _checker_cap: Label
 var _crosshair: Label
+var _wheel: Control
+var _wheel_labels: Array = []
 
 
 func _ready() -> void:
@@ -109,12 +111,44 @@ func _ready() -> void:
 	_crosshair.offset_bottom = 30
 	_crosshair.visible = false
 
+	# the tool wheel (hold LB): six tools in a ring, the pointed-at one highlighted
+	_wheel = Control.new()
+	root.add_child(_wheel)
+	_wheel.set_anchors_preset(Control.PRESET_CENTER)
+	for i in 6:
+		var ang := TAU * float(i) / 6.0
+		var pl := PanelContainer.new()
+		pl.add_theme_stylebox_override("panel", _box(Color(0.08, 0.07, 0.12, 0.8)))
+		var l := _label(20, Color.WHITE)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pl.add_child(l)
+		_wheel.add_child(pl)
+		pl.custom_minimum_size = Vector2(170, 0)
+		pl.position = Vector2(sin(ang) * 190.0 - 85.0, -cos(ang) * 190.0 - 20.0)
+		_wheel_labels.append(l)
+	_wheel.visible = false
+
 
 ## Big checker counter (bottom-right): how many checkers you're carrying.
 func set_checkers(text: String, show_it: bool, caption: String = "BUTTONS") -> void:
 	_checker_panel.visible = show_it
 	_checker_count.text = text
 	_checker_cap.text = caption
+
+
+const WHEEL_NAMES := ["Pins", "Spare buttons", "Snap", "Sticky tape", "Scissors", "Paint (soon)"]
+
+
+func set_wheel(open: bool, pick: int, unlocked: Array, current: int) -> void:
+	_wheel.visible = open
+	if not open:
+		return
+	for i in _wheel_labels.size():
+		var l: Label = _wheel_labels[i]
+		l.text = WHEEL_NAMES[i] + ("" if unlocked[i] else " (locked)") + ("  *" if i == current else "")
+		var c := Color(1.0, 0.85, 0.3) if i == pick else (Color.WHITE if unlocked[i] else Color(0.55, 0.55, 0.6))
+		l.add_theme_color_override("font_color", c)
+		l.add_theme_font_size_override("font_size", 26 if i == pick else 20)
 
 
 func set_crosshair(on: bool, good: bool) -> void:

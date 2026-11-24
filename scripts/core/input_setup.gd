@@ -20,6 +20,12 @@ func _ready() -> void:
 	_button("curl_toggle", JOY_BUTTON_RIGHT_SHOULDER, [KEY_TAB])  # RB: toggle the ball instead of holding RT
 	_button("interact", JOY_BUTTON_Y, [KEY_F])  # tape dispensers
 	_button("yarn_color", JOY_BUTTON_DPAD_UP, [KEY_C])  # Knit: change yarn colour
+	_button("tool_wheel", JOY_BUTTON_LEFT_SHOULDER, [KEY_G])  # hold for the tool wheel
+	_button("tool_prev", JOY_BUTTON_DPAD_LEFT, [KEY_Z])
+	_button("tool_next", JOY_BUTTON_DPAD_RIGHT, [KEY_V])
+	var digits := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
+	for i in 6:
+		_button("tool_%d" % (i + 1), JOY_BUTTON_INVALID, [digits[i]])
 	_button("restart", JOY_BUTTON_BACK, [KEY_BACKSPACE])
 
 
@@ -46,7 +52,8 @@ func _axis(action: String, axis: JoyAxis, dir: float, keys: Array, deadzone: flo
 
 func _button(action: String, button: JoyButton, keys: Array) -> void:
 	_ensure(action, 0.5)
-	var ev := InputEventJoypadButton.new()
-	ev.button_index = button
-	InputMap.action_add_event(action, ev)
+	if button != JOY_BUTTON_INVALID:
+		var ev := InputEventJoypadButton.new()
+		ev.button_index = button
+		InputMap.action_add_event(action, ev)
 	_keys(action, keys)

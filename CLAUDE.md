@@ -22,5 +22,5 @@ Also follow `C:\GameDesign\CLAUDE.md` (engine source reference, git workflow).
 
 ## Running
 - Godot: `C:\GameDesign\Godot_v4.7.2-stable_win64.exe` (console build alongside). Main scene: TL-00 Move Lab.
-- Headless smoke tests: `Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --autotest` (also `--autotest-pieces`, `--autotest-bullets`, `--autotest-arena`, `--autotest-runner`, `--autotest-yarn`, `--autotest-swing`; look checks: `--autotest-pose [--dama] --no-ui` with `--write-movie`). They must finish with `AUTOTEST DONE` and no script errors.
+- Headless smoke tests: `Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --autotest` (also `--autotest-pieces`, `--autotest-bullets`, `--autotest-arena`, `--autotest-runner`, `--autotest-yarn`, `--autotest-swing`, `--autotest-crafts`, `--autotest-tape`, `--autotest-tools`; look checks: `--autotest-pose [--dama] --no-ui` with `--write-movie`). They must finish with `AUTOTEST DONE` and no script errors.
 - Levels are built in code with `scripts/world/level_builder.gd`; collision layers: 1 world, 2 player, 4 thin (King blinks through), 8 hazards.
