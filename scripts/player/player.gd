@@ -1851,6 +1851,9 @@ func _build_taw() -> void:
 ## Knit: a ball wound from candy-coloured glass thread round a softly glowing core, with a big friendly
 ## cartoon face and floating glass mitts and boots (no limbs). Its glowing thread points its charges.
 func _build_knit() -> void:
+	_knit_body_mi = null
+	_knit_face = []
+	_knit_ball_mi = null
 	_visual = Node3D.new()
 	add_child(_visual)
 	_body = Node3D.new()
@@ -2018,6 +2021,81 @@ func _build_knit() -> void:
 		sh.rotation.z = 0.5 * side
 		_shoulders.append(sh)
 	_build_crown()
+	_apply_knit_model()
+
+
+const KNIT_MODEL := "res://art/models/knit.glb"
+const KNIT_PARTS := ["knit_body", "knit_smile", "knit_eyes", "knit_thigh", "knit_shin", "knit_arm", "knit_ball"]
+static var _knit_cache: Dictionary = {}
+static var _knit_cache_loaded := false
+var _knit_body_mi: MeshInstance3D
+var _knit_face: Array = []
+var _knit_ball_mi: MeshInstance3D
+
+
+func _knit_meshes() -> Dictionary:
+	if _knit_cache_loaded:
+		return _knit_cache
+	_knit_cache_loaded = true
+	if not ResourceLoader.exists(KNIT_MODEL):
+		return _knit_cache
+	var ps := load(KNIT_MODEL) as PackedScene
+	if ps == null:
+		return _knit_cache
+	var inst := ps.instantiate()
+	var stack: Array = [inst]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			for p in KNIT_PARTS:
+				if String(n.name).begins_with(p) and not _knit_cache.has(p):
+					_knit_cache[p] = (n as MeshInstance3D).mesh
+	inst.free()
+	return _knit_cache
+
+
+func _apply_knit_model() -> void:
+	var m := _knit_meshes()
+	for p in KNIT_PARTS:
+		if not m.has(p):
+			return
+	var stack: Array = [_visual]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if (n is MeshInstance3D or n is MultiMeshInstance3D) and not (is_instance_valid(_crown_top) and (n == _crown_top or _crown_top.is_ancestor_of(n))):
+			(n as Node3D).visible = false
+	var body_mat: StandardMaterial3D = _knit_tint(m["knit_body"])
+	var ball_mat: StandardMaterial3D = _knit_tint(m["knit_ball"])
+	_glass_mat = body_mat
+	_knit_body_mi = _knit_add(m["knit_body"], _body, body_mat)
+	_knit_face = [_knit_add(m["knit_smile"], _body, null), _knit_add(m["knit_eyes"], _iris, null)]
+	for i in 2:
+		_knit_add(m["knit_thigh"], _hips[i], body_mat)
+		_knit_add(m["knit_shin"], _knees[i], body_mat)
+		_knit_add(m["knit_arm"], _shoulders[i], body_mat)
+	_knit_ball_mi = _knit_add(m["knit_ball"], _spin, ball_mat)
+	_knit_ball_mi.visible = false
+
+
+func _knit_tint(mesh: Mesh) -> StandardMaterial3D:
+	var mat := mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+	if mat == null:
+		mat = StandardMaterial3D.new()
+	mat.albedo_color = yarn_col
+	mat.emission_enabled = true
+	mat.emission = Color.BLACK
+	return mat
+
+
+func _knit_add(mesh: Mesh, parent: Node3D, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	if mat != null:
+		mi.set_surface_override_material(0, mat)
+	parent.add_child(mi)
+	return mi
 
 
 ## Button: a big glossy sewing button with a raised rim and four thread holes. Its top two holes are its eyes,
@@ -2394,6 +2472,14 @@ func _update_visuals(delta: float) -> void:
 	_limbs_root.visible = _limb_out > 0.02
 	_limbs_root.scale = Vector3.ONE * maxf(out_e, 0.01)
 	_crown_top.visible = has_piece("king") and _limb_out > 0.6
+	if is_instance_valid(_knit_ball_mi) and is_instance_valid(_knit_body_mi):
+		var kc := 1.0 - _limb_out
+		_knit_ball_mi.visible = kc > 0.08
+		_knit_ball_mi.scale = Vector3.ONE * lerpf(0.7, 1.02, kc)
+		_knit_body_mi.visible = kc < 0.92
+		for f in _knit_face:
+			if is_instance_valid(f):
+				f.visible = kc < 0.6
 
 	# --- squash & stretch spring (landings, jumps) ---
 	if on_floor and not _vis_on_floor:

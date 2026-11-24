@@ -7,10 +7,16 @@ The reference art you made is now **the** Knit:
 - Chunky knitted arms and legs, and a loose strand of yarn for a tail.
 - **Curling up:** it tucks into a ball, the yarn wraps round it, and it becomes a wound **ball of yarn** with the loose end trailing as it rolls.
 
-Save the image as `design/ref/knit_reference.png` so it lives with the project. The in-game model is still a placeholder built from simple shapes. The next art step is a Blender model built from this reference: crochet texture, button eyes, and a rigged curl. The in-game yarn already defaults to mustard, and **D-pad up / C** cycles other colours.
+Save the image as `design/ref/knit_reference.png` so it lives with the project. **C** cycles the yarn colour.
+
+### The Blender model (built 2026-11-24)
+- `art/blender/gen_textures.py` makes greyscale crochet and wound-yarn stitch textures (numpy + Pillow); the game tints them with the yarn colour.
+- `art/blender/build_knit.py` builds Knit in Blender 5.3 and exports `art/models/knit.glb`: body, stitched smile, four-hole button eyes with an X stitch, thighs, shins with chunky feet, arms with mitts, and the wound ball of yarn.
+- Each part's origin is its joint, so the game's own procedural animation drives it (walk, tuck, squash, blink). Curling hides the body and grows the wound ball.
+- Rebuild: `blender.exe --background --factory-startup --python art/blender/build_knit.py -- <project root> [preview.png]`, then `--import` in Godot. If the glb is missing, the old primitive Knit is used.
 
 ## Decided: one character, Knit, with craft tools (built 2026-11-24)
-**Hold LB / G** for the tool wheel and point the stick, or use the D-pad left/right (Z / V), or keys 1–6. **B / Q** uses the tool on foot (as the ball, B is still the charge). **X / E** stays Knit's yarn button: spin round, pull and hang from pins. Each course section hands you the right tool as you arrive. Built: **pins, spare buttons, snap, sticky tape (tool and dispenser), scissors**. Paint is a locked slot. Button and Taw are no longer playable; their code is kept for reference.
+**Tools are on the D-pad** (keys 1–5): up = pins, right = snap, down = spare buttons, left = tape (press again for scissors). **B / Q** uses the tool on foot (as the ball, B is still the charge). **X / E** stays Knit's yarn button: spin round, pull and hang from pins. Each course section hands you the right tool as you arrive. Built: **pins, spare buttons, snap, sticky tape (tool and dispenser), scissors**. Paint is a locked slot. Button and Taw are no longer playable; their code is kept for reference.
 
 ### The original proposal
 Instead of switching characters, Knit could carry a **tool wheel** (hold LB to pick a tool, then use it with B). Every tool is a craft item:
