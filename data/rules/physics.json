@@ -166,5 +166,29 @@
     "min_speed": 7.0,
     "trail_life": 6.0,
     "trail_spacing": 0.22
+  },
+  "characters": {
+    "_doc": "Multipliers on the Marble's base numbers. Foot movement is shared so jump gaps stay fair for everyone.",
+    "knit": {
+      "role": "fast, long distance: charge, swing, double jump",
+      "roll_speed_mult": 1.3,
+      "roll_accel_mult": 1.2,
+      "turn_mult": 0.85,
+      "charge_mult": 1.25
+    },
+    "dama": {
+      "role": "precise: blink, checkers, tight steering",
+      "roll_speed_mult": 0.8,
+      "roll_accel_mult": 1.1,
+      "turn_mult": 1.5,
+      "charge_mult": 0.8
+    },
+    "taw": {
+      "role": "the old all-rounder, kept to compare",
+      "roll_speed_mult": 1.0,
+      "roll_accel_mult": 1.0,
+      "turn_mult": 1.0,
+      "charge_mult": 1.0
+    }
   }
 }

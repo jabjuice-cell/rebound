@@ -378,35 +378,59 @@ func tossed_checker(pos: Vector3, vel: Vector3, level: Node) -> void:
 	t.global_position = pos
 
 
-## A dressmaker's pivot pin in a cork post: Knit latches on and swings round it. (Hazards are drawing pins;
-## pivot pins are tall, with a big shiny round head, so they never look alike.)
+## A dressmaker's pin pushed into the board: a steel shaft and a big shiny pink glass head. Knit latches on with X.
+## (Hazards are short drawing pins; pivot pins are tall with a round head, so they never look alike.)
 func pivot_pin(pos: Vector3) -> void:
-	block(pos.x - 0.35, pos.x + 0.35, pos.y, pos.y + 1.0, pos.z - 0.35, pos.z + 0.35, Color(0.72, 0.52, 0.34))
-	var shaft := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.03
-	cm.bottom_radius = 0.03
-	cm.height = 1.2
-	shaft.mesh = cm
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.8, 0.82, 0.86)
-	steel.metallic = 1.0
-	steel.roughness = 0.2
-	shaft.material_override = steel
-	root.add_child(shaft)
-	shaft.position = pos + Vector3(0, 1.6, 0)
-	var head := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.22
-	sm.height = 0.44
-	head.mesh = sm
-	head.material_override = mat(Color(1.0, 0.35, 0.6))
-	root.add_child(head)
-	head.position = pos + Vector3(0, 2.3, 0)
+	_pin_mesh(pos + Vector3(0, 0.9, 0), Vector3.UP, 1.8)
 	var marker := Node3D.new()
 	marker.add_to_group("pivot_pin")
+	marker.set_meta("overhead", false)
 	root.add_child(marker)
 	marker.position = pos
+
+
+## A pin sticking out sideways from a beam overhead: hang from it and swing across a gap.
+func overhead_pin(head: Vector3, out_dir: Vector3) -> void:
+	_pin_mesh(head - out_dir * 0.6, out_dir, 1.2)
+	var marker := Node3D.new()
+	marker.add_to_group("pivot_pin")
+	marker.set_meta("overhead", true)
+	root.add_child(marker)
+	marker.position = head
+
+
+func _pin_mesh(shaft_center: Vector3, axis: Vector3, length: float) -> void:
+	var shaft := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.035
+	cm.bottom_radius = 0.02
+	cm.height = length
+	shaft.mesh = cm
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.82, 0.84, 0.88)
+	steel.metallic = 1.0
+	steel.roughness = 0.15
+	shaft.material_override = steel
+	root.add_child(shaft)
+	var y := axis.normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	shaft.global_transform = Transform3D(Basis(x, y, x.cross(y)), shaft_center)
+	var head := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.24
+	sm.height = 0.48
+	head.mesh = sm
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(1.0, 0.35, 0.6)
+	glass.roughness = 0.05
+	glass.metallic_specular = 1.0
+	glass.clearcoat_enabled = true
+	glass.clearcoat = 1.0
+	glass.emission_enabled = true
+	glass.emission = Color(1.0, 0.3, 0.55) * 0.3
+	head.material_override = glass
+	root.add_child(head)
+	head.global_position = shaft_center + y * length * 0.5
 
 
 ## Step on it to play as this character.

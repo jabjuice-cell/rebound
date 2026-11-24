@@ -5,12 +5,12 @@ extends CanvasLayer
 ## centre = feedback pops (PERFECT x3, CHECK!), bottom-left = full controls card.
 
 const CONTROLS := "CONTROLS   (gamepad  /  keyboard)\n" \
-	+ "Move: Left stick / WASD        Camera: Right stick / Arrow keys\n" \
-	+ "PAWN:    A / Space = jump (again in the air = double jump)    B / Q = King's Step    X / E = Checker (air: drop, ground: toss)\n" \
-	+ "MARBLE:  hold RT or LT (Shift / Ctrl) to curl.  A = jump, tap as you hit something = PERFECT\n" \
-	+ "         hold B or X (Q / E) = charge (aim with the stick), release = launch / dash.  Flick the stick backwards = brake\n" \
-	+ "KNIT only:  as the ball, hold Y / F near a pivot pin = latch and spin round it, let go = fling\n" \
-	+ "Let go of the curl in the air = Pop.     Back / Backspace: restart section     Esc: quit"
+	+ "Move: Left stick / WASD        Camera: Right stick / Arrow keys        Jump: A / Space (again in the air = double jump)\n" \
+	+ "Curl into the ball: hold RT or LT (Shift / Ctrl).  As the ball: A = jump, tap as you hit something = PERFECT,\n" \
+	+ "   hold B or X (Q / E) = charge, release = launch / dash.  Flick the stick backwards = brake\n" \
+	+ "Toggle the ball: RB / Tab.   KNIT (fast): X / E near a pin: ball = spin and fling, on foot = yank and vault, overhead pin = swing\n" \
+	+ "DAMA (precise): on foot, B / Q = King's Step blink, X / E = checker (air: drop, ground: toss)\n" \
+	+ "Back / Backspace: restart section     Esc: quit"
 
 var _title: Label
 var _hint: Label

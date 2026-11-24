@@ -8,6 +8,7 @@ var jump_pressed: bool = false  # A
 var jump_held: bool = false
 var jump_released: bool = false
 var curl_held: bool = false  # RT or LT
+var curl_toggle_pressed: bool = false  # RB: switch ball / normal without holding
 var b_pressed: bool = false  # B: Pawn = King's Step, Marble = charge (hold)
 var b_held: bool = false
 var b_released: bool = false

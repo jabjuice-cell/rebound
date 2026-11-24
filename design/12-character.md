@@ -95,3 +95,18 @@ The first Knit (mustard wool, button eyes, stitched mouth) looked creepy, like a
 - **Hands and feet:** **floating glass mitts** (aqua; they take your latest piece's colour) and **glass boots** (pink). There are no limbs; they swing, bob and tuck with the same animation as before.
 - **Yarn:** the trail and charge tail are now **glowing glass thread**.
 - Capture the look with `--write-movie <file.png> --fixed-fps 30 -- --autotest-pose --no-ui`. Knit faces the camera, jumps and curls.
+
+
+## Three characters (2026-11-24)
+| Character | Role | Moves |
+|---|---|---|
+| **Knit** (glass-thread ball) | Fast, long distance | Charge (B), **pins with X**: as the ball, spin round a floor pin and fling; on foot, get yanked to a pin and vault over it; hang from an **overhead pin** and swing across a gap. Faster rolling, stronger charge. No blink or checkers |
+| **Dama** (red draughts piece) | Precise, careful | King's Step blink (B on foot), checkers (X on foot), charge. Slower rolling and tighter steering. Curled up, it flips onto its edge and rolls like a wheel |
+| **Taw** (glass marble) | The old all-rounder, kept to compare | Everything except the yarn moves |
+
+- The course uses Knit for sections 1–6 and switches to Dama for 7–10 (blink, checkers, bullet hell). The arena has a pedestal for each.
+- **RB / Tab** toggles the ball, as an alternative to holding RT or LT.
+- Pins are now just pins pushed into the board (no block). Overhead pins stick out of a cork beam across the arena's swing gap.
+- Visual detail added: footstep puffs, landing dust rings, take-off rings, speed lines and glints when rolling fast, sparkles rushing in while charging, leaning into turns, perfect-bounce rings, and a much stronger blink ghost trail.
+- Knit's yarn: a short tail low and off to one side; while charging, it lies thin and taut along the predicted arc (2–5 m) instead of dots.
+- **Next:** more developed, less cartoony designs. See "Round three" in `character-mockup-prompts.md`.

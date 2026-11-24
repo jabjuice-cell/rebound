@@ -28,6 +28,8 @@ func sample() -> InputFrame:
 				f.jump_pressed = f.jump_pressed or tick == a
 				f.jump_held = f.jump_held or held
 				f.jump_released = f.jump_released or tick == b
+			"curl_toggle":
+				f.curl_toggle_pressed = f.curl_toggle_pressed or tick == a
 			"curl":
 				f.curl_held = f.curl_held or held
 			"b", "blink", "charge":

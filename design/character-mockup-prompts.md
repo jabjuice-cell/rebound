@@ -62,3 +62,26 @@ Tip: keep the style block identical across characters so the results can be comp
 
 ## Animation keyframe sheet (for the chosen character)
 > A 2D animation keyframe sheet for [character], drawn in clean cartoon style with arcs and timing marks, showing the 12 principles of animation in action: an anticipation squash before the jump, a stretched teardrop at take-off, overshoot and settle on the landing, follow-through on any loose parts, and a smear frame during a fast roll. Six keyframes per action for: jump, land, run cycle, and the curl into a ball.
+
+---
+
+# Round three: well-developed characters (less cartoony)
+The simple cartoon versions of Knit and Dama read as generic: stick-on arms and legs, and standard "googly" eyes. These prompts aim for **premium stylised characters**. Think a high-end animated feature or a modern AAA stylised platformer: believable materials, real craftsmanship, a strong silhouette and personality, not chibi.
+
+## Style block v2 (paste first)
+> Premium stylised 3D character concept art for a high-end video game. Grounded and believable rather than cartoony: real materials with physically convincing detail (blown and spun glass with refraction and caustics, hand-lacquered wood, burnished brass, fine thread). Expressive but restrained proportions, no chibi, no big googly eyes. Sculpted forms, clear readable silhouette, appealing shape language. Soft cinematic studio lighting with a warm key light, a cool rim light and subtle bounce. A neutral grey background. Show craftsmanship and micro-detail. No text, no logos, no watermark. The character lives on a game designer's workbench in a world of handmade board games, and can roll up into a ball.
+
+## Knit, a creature of spun glass thread (fast)
+> A small, agile creature made entirely of fine spun-glass filament wound into a tight sphere, like a ball of glass yarn: thousands of hair-thin strands in rose, aqua, amber and lilac, catching the light with tiny glints and rainbow dispersion. Through the outer strands you can see a soft warm glow at its core, like an ember. Its limbs are not stuck on: when it stands, strands unspool from the ball and braid themselves into slender, elegant legs and arms, with loose fibres at the ends forming delicate three-fingered hands and pointed feet, like a living glass-thread sculpture. Its face is subtle: two deep, faceted dichroic glass-bead eyes set into the weave, with visible depth and a swirling filament iris that shifts colour, plus thread "brows" and a small expressive mouth seam. One long loose strand trails from its back like a tail and glows faintly. Personality: quick, curious, a little reckless; built for speed. Show: a full-body three-quarter hero pose mid-stride, a close-up of the eyes and thread texture, and a five-frame strip of the limbs unspooling back into the ball as it curls up and rolls.
+
+## Dama, the lacquered draughts piece (precise)
+> A compact, poised character based on an antique draughts piece: a thick disc of deep red lacquered resin with a hand-carved ridged rim and a gold-leaf inlay ring on its faces, worn smooth at the edges from years of play. It stands upright on its edge like a coin. It has a serene, determined face carved into the front face: almond-shaped inlaid mother-of-pearl eyes with dark polished-onyx pupils, a fine carved brow line and a small composed mouth. Slim articulated brass arms and legs fold out from hidden hinges in the rim, like a fine clockwork automaton, ending in small gloved brass hands and neat felt-soled feet. A delicate gold crown floats just above it, glowing faintly (its King's power). Personality: calm, exact, elegant, never hurried. Show: a full-body three-quarter pose, an expression sheet (focused, surprised, determined, pleased), a close-up of the materials, and a five-frame strip of the limbs folding into the rim as it tips onto its edge and rolls like a wheel.
+
+## Alternative limb ideas to explore (ask for one sheet each)
+> Show [Knit / Dama] with four different limb solutions side by side: (1) limbs braided from its own material (thread or lacquered segments) that grow out and retract; (2) no limbs at all, the body itself hops, leans and squashes to move; (3) a ring of short tendrils or petals around its middle that act as feet; (4) small separate floating hands and feet in the same material.
+
+## Expression and eye exploration
+> An expression and eye-design sheet for [character]: eight versions of the eyes that are not generic cartoon eyes. Glass beads with depth, faceted gemstones, carved inlay, glowing filament irises, eyes made of the same material as the body. Show each eye style with three expressions: happy, focused, scared.
+
+## Turnaround for the 3D modeller
+> A clean orthographic model sheet of [character]: front, side, back and top views in a neutral pose on a light-grey background, with material callouts labelled (glass filament, core glow, lacquer, brass, felt) and the proportions marked with guide lines.

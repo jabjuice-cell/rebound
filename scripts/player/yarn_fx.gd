@@ -5,8 +5,8 @@ extends Node3D
 ##  - a strand laid behind the ball as it rolls, which drapes down onto the floor and fades away,
 ##  - the taut thread to a pin while swinging.
 
-const TAIL_N := 12
-const TAIL_SEG := 0.13
+const TAIL_N := 22
+const TAIL_SEG := 0.04  # resting segment: a short tail (about 0.85 m)
 const MAX_TRAIL := 320
 
 var trail_life: float = 6.0
@@ -75,42 +75,43 @@ func reset() -> void:
 
 ## anchor: where the tail is tied on (the back of the body, or the front of the ball while charging).
 func update(delta: float, anchor: Vector3, rolling: bool, ball_bottom: Vector3, charging: bool, aim: Vector3,
-		charge_k: float, latched: bool, ball_center: Vector3, pin: Vector3) -> void:
+		charge_k: float, latched: bool, ball_center: Vector3, pin: Vector3, path: PackedVector3Array = PackedVector3Array()) -> void:
 	if _mm_tail == null:
 		return
 	_time += delta
 	_charge_k = charge_k if charging else move_toward(_charge_k, 0.0, delta * 6.0)
-	_update_tail(delta, anchor, charging, aim, charge_k, ball_bottom.y)
+	_update_tail(delta, anchor, charging, aim, charge_k, ball_bottom.y, path)
 	_update_trail(delta, rolling, ball_bottom)
 	_thread.visible = latched
 	if latched:
-		_thread.global_transform = _seg_xf(ball_center, Vector3(pin.x, ball_center.y, pin.z), 0.035)
+		_thread.global_transform = _seg_xf(ball_center, pin, 0.035)
 
 
-func _update_tail(delta: float, anchor: Vector3, charging: bool, aim: Vector3, k: float, floor_y: float) -> void:
+func _update_tail(delta: float, anchor: Vector3, charging: bool, aim: Vector3, k: float, floor_y: float,
+		path: PackedVector3Array) -> void:
 	if _tail.size() != TAIL_N:
 		_tail.resize(TAIL_N)
 		_tail_prev.resize(TAIL_N)
 		for i in TAIL_N:
 			_tail[i] = anchor + Vector3.DOWN * TAIL_SEG * float(i)
 			_tail_prev[i] = _tail[i]
+	# while charging, the yarn lays itself along the predicted arc: 2 m at the start of a charge, 5 m at full
+	var length := 2.0 + 3.0 * k
+	var seg := length / float(TAIL_N - 1) if charging else TAIL_SEG
 	_tail[0] = anchor
 	_tail_prev[0] = anchor
 	var side := aim.cross(Vector3.UP).normalized() if aim.length() > 0.01 else Vector3.RIGHT
 	for i in range(1, TAIL_N):
 		var p := _tail[i]
-		var v := (p - _tail_prev[i]) * 0.9
+		var v := (p - _tail_prev[i]) * 0.88
 		_tail_prev[i] = p
-		if charging:
-			# whip out along the aim and stiffen as the charge fills; a buzzing wiggle near full charge
-			var reach := TAIL_SEG * float(i) * (0.9 + 0.7 * k)  # grows to about 2.5 m at full charge
-			var wig := side * sin(_time * 28.0 - float(i) * 0.8) * 0.06 * k * float(i) / float(TAIL_N)
-			var droop := Vector3.DOWN * 0.012 * float(i * i) * (1.0 - k)
-			var target := anchor + aim * reach + droop + wig
-			p = p.lerp(target, 1.0 - exp(-(14.0 + 40.0 * k) * delta))
+		if charging and path.size() > 1:
+			var target := _along(path, seg * float(i))
+			target += side * sin(_time * 30.0 - float(i) * 0.6) * 0.04 * k * float(i) / float(TAIL_N)  # buzz near full
+			p = p.lerp(target, 1.0 - exp(-(16.0 + 30.0 * k) * delta))
 		else:
 			p += v + Vector3.DOWN * 9.8 * delta * delta
-		p.y = maxf(p.y, floor_y + 0.03)
+			p.y = maxf(p.y, floor_y + 0.03)
 		_tail[i] = p
 	for it in 3:  # keep the segments at their length
 		for i in range(1, TAIL_N):
@@ -119,7 +120,6 @@ func _update_tail(delta: float, anchor: Vector3, charging: bool, aim: Vector3, k
 			var d := b - a
 			var l := d.length()
 			if l > 0.0001:
-				var seg := TAIL_SEG * (1.0 + 0.7 * _charge_k)
 				var diff := (l - seg) / l
 				if i == 1:
 					_tail[i] = b - d * diff
@@ -127,11 +127,27 @@ func _update_tail(delta: float, anchor: Vector3, charging: bool, aim: Vector3, k
 					_tail[i - 1] = a + d * diff * 0.5
 					_tail[i] = b - d * diff * 0.5
 		_tail[0] = anchor
-	var r := 0.035 + (0.03 * k if charging else 0.0)
+	var r := 0.016 + 0.004 * k if charging else 0.028  # thin and taut when pointing
 	for i in range(1, TAIL_N):
 		_mm_tail.set_instance_transform(i - 1, _seg_xf(_tail[i - 1], _tail[i], r))
 	_mm_tail.visible_instance_count = TAIL_N - 1
 	_knot.global_position = _tail[TAIL_N - 1]
+	_knot.scale = Vector3.ONE * (0.6 if charging else 1.0)
+
+
+## A point a given distance along a polyline (extends past the end in its last direction).
+func _along(path: PackedVector3Array, dist: float) -> Vector3:
+	var left := dist
+	for i in range(1, path.size()):
+		var a := path[i - 1]
+		var b := path[i]
+		var l := a.distance_to(b)
+		if left <= l and l > 0.0001:
+			return a.lerp(b, left / l)
+		left -= l
+	var n := path.size()
+	var dir := (path[n - 1] - path[n - 2]).normalized()
+	return path[n - 1] + dir * left
 
 
 func _update_trail(delta: float, rolling: bool, bottom: Vector3) -> void:

@@ -10,6 +10,7 @@ func sample() -> InputFrame:
 	f.jump_held = Input.is_action_pressed("jump")
 	f.jump_released = Input.is_action_just_released("jump")
 	f.curl_held = Input.is_action_pressed("curl")
+	f.curl_toggle_pressed = Input.is_action_just_pressed("curl_toggle")
 	f.b_pressed = Input.is_action_just_pressed("b_action")
 	f.b_held = Input.is_action_pressed("b_action")
 	f.b_released = Input.is_action_just_released("b_action")
