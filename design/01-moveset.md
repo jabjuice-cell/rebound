@@ -9,7 +9,7 @@ All numbers live in `data/rules/physics.json`. The values here are **starting po
 | Right stick | Camera (free-cam sections only) | Camera |
 | **A** | Jump (hold = higher); again in the air = **double jump** | Jump. On any impact: **tap** for a PERFECT rebound |
 | **RT or LT** (hold) | Curl into the Marble (a very fast spinning flip; control is instant) | Release in the air = **pop** out (small hop, keeps momentum) |
-| **X** | **Checker**: drop one just ahead of your feet, **in the air only** | Same as B: hold = **charge** |
+| **X** | **Checker**: in the air = drop one just ahead of your feet; on the ground = **toss** one ~3 m ahead | Same as B: hold = **charge** |
 | **B** | **King's Step** (blink) + stick; 0.3 s cooldown shown by a gold disc on the character that fills clockwise | Hold = **charge**, release when you choose (it never auto-launches). Horizontal only |
 | Back/View | Instant restart section | |
 

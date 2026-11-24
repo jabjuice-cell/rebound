@@ -96,3 +96,10 @@ Every bar you pass through wobbles (a quick decaying rock), throws a little star
 
 ## Placed checkers
 Landing on one bumps it down 0.14 m in 0.05 s, then it springs back with a slight overshoot.
+
+
+## Blink (updated 2026-11-24)
+- A zip of about 0.06 s with a strong ease-out. A gold see-through ghost of the character is left every couple of frames along the path, each fading in about 0.3 s.
+- Departure: a soft whoosh. Arrival: the crown pops, a light "ting", and a tiny squash-settle.
+- Snapping onto a checker adds a gold burst at your feet and a second chime.
+- The Marble is now deep cobalt glass with an amber swirl (it was too pale).

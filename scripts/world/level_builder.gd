@@ -357,6 +357,27 @@ func rook_turret(pos: Vector3, opts: Dictionary) -> BulletEmitter:
 	return e
 
 
+## A checker tossed from the ground: flies in an arc and becomes a placed checker where it lands.
+func tossed_checker(pos: Vector3, vel: Vector3, level: Node) -> void:
+	var t := TossedChecker.new()
+	t.vel = vel
+	t.level = level
+	t.g_up = Rules.gravity_up
+	t.g_down = Rules.gravity_down
+	t.add_to_group("resettable")
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = CHECKER_RADIUS
+	cm.bottom_radius = CHECKER_RADIUS
+	cm.height = 0.3
+	mi.mesh = cm
+	mi.material_override = mat(Color(0.92, 0.16, 0.2))
+	t.add_child(mi)
+	t.visual = mi
+	root.add_child(t)
+	t.global_position = pos
+
+
 ## A box with any orientation.
 func oriented_box(xf: Transform3D, size: Vector3, color: Color, groups: Array = [], layer: int = LAYER_WORLD) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -497,6 +518,43 @@ class PlacedChecker extends StaticBody3D:
 				var tw := c.create_tween()
 				tw.tween_property(c, "position:y", base - 0.14, 0.05)
 				tw.tween_property(c, "position:y", base, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+class TossedChecker extends Node3D:
+	var vel := Vector3.ZERO
+	var level: Node
+	var visual: Node3D
+	var g_up := 34.0
+	var g_down := 54.0
+	var life := 2.5
+
+	func _physics_process(delta: float) -> void:
+		life -= delta
+		if life <= 0.0:
+			queue_free()
+			return
+		var p := global_position
+		var np := p + vel * delta
+		vel.y -= (g_up if vel.y > 0.0 else g_down) * delta
+		var seg := np - p
+		if seg.length() > 0.0001:
+			var q := PhysicsRayQueryParameters3D.create(p, np + seg.normalized() * 0.15, 1)
+			var hit := get_world_3d().direct_space_state.intersect_ray(q)
+			if not hit.is_empty():
+				var n: Vector3 = hit["normal"]
+				if n.y > 0.6:
+					var hp: Vector3 = hit["position"]
+					level.call("place_checker", hp + Vector3.UP * 0.15)
+					queue_free()
+					return
+				vel = vel.bounce(n) * 0.4  # glance off walls
+				np = p
+		global_position = np
+		if visual != null:
+			visual.rotate_x(delta * 14.0)
+
+	func reset() -> void:
+		queue_free()
 
 
 class ThinBar extends StaticBody3D:

@@ -170,6 +170,8 @@ func token_collected(t: Node) -> void:
 
 
 func place_checker(center: Vector3) -> void:
+	if _autotest:
+		print("[t=%d] place checker at %s" % [_tick, center])
 	var best: Node3D = null
 	for c in get_tree().get_nodes_in_group("placed_checker"):
 		var cn := c as Node3D
@@ -184,6 +186,12 @@ func place_checker(center: Vector3) -> void:
 		b.placed_checker(best.global_position + Vector3(0, 0.3, 0), true)
 	else:
 		b.placed_checker(center, false)
+
+
+func toss_checker(pos: Vector3, vel: Vector3) -> void:
+	if _autotest:
+		print("[t=%d] toss from %s vel %s" % [_tick, pos, vel])
+	b.tossed_checker(pos, vel, self)
 
 
 func finish() -> void:
@@ -338,7 +346,7 @@ func _build() -> void:
 	_section("8 - PROMOTION: CHECKER",
 		"Step on the red pedestal to gain the CHECKER. You keep the King on B / Q.\n"
 		+ "Walk over or land on loose checkers to collect them (max 8). The big counter bottom-right shows how many you have.\n"
-		+ "X / E (as the PAWN, in the AIR): drop one just ahead of your feet, a foothold for another jump.\n"
+		+ "X / E (as the PAWN): in the AIR = drop one just ahead of your feet. On the GROUND = TOSS one about 3 m ahead.\nBLINK (B / Q) toward a checker and you snap perfectly onto its top: toss ahead, then blink onto it.\n"
 		+ "Jump on top of a checker and drop another to stack it: 2 high = KINGED, a springy jump (gold rim).\n"
 		+ "Cross the big gap on footholds, then build your way up the wall. Run out and you're stuck, so don't waste them!",
 		Vector3(0, 1.5, -154.1), Vector2(6, 4), Vector3(0, 2.35, -152.6))
@@ -440,7 +448,7 @@ func _build_arena() -> void:
 
 	# checker ledge (right)
 	b.block(9.0, 13.0, 0.0, 4.0, 30.0, 34.0, C_PUR)
-	b.label(Vector3(11.0, 6.5, 32.0), "CHECKERS: X / E as the Pawn, in the air\n(infinite here) Stack 2 = kinged")
+	b.label(Vector3(11.0, 6.5, 32.0), "CHECKERS: X / E as the Pawn (infinite here)\nAir = drop, ground = toss, blink = snap onto one")
 
 	# marble runner: climb the tower (from the glass platform), curl up and roll (left middle)
 	b.block(-19.5, -17.5, 0.0, 5.5, 20.0, 21.5, C_CARD)
@@ -502,11 +510,13 @@ func _start_autotest_pieces() -> void:
 		{"from": 120, "to": 121, "input": "blink"},                        # blink forward: allowed
 		{"from": 183, "to": 187, "input": "move", "value": Vector2(0, -1)},
 		{"from": 185, "to": 186, "input": "blink"},                        # through the exit fence (after the cooldown)
+		{"from": 200, "to": 201, "input": "checker"},                      # on the ground: toss one ~3 m ahead
 		{"from": 210, "to": 250, "input": "jump"},
 		{"from": 240, "to": 241, "input": "checker"},                      # foothold just ahead of the feet, mid-air
-		{"from": 330, "to": 330, "input": "checker"},                      # on the ground: refused ("jump first")
 		{"from": 360, "to": 390, "input": "jump"},
 		{"from": 380, "to": 381, "input": "checker"},                      # in the air above it: stacks (kinged)
+		{"from": 470, "to": 474, "input": "move", "value": Vector2(0, -1)},
+		{"from": 472, "to": 473, "input": "blink"},                        # blink toward the tossed checker: snaps on top
 	])
 
 

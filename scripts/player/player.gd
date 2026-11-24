@@ -27,8 +27,8 @@ const PIECE_COLORS := {
 	"checker": Color(0.92, 0.16, 0.2),
 }
 const EYE_COLORS := {
-	"": Color(0.2, 0.55, 1.0),
-	"king": Color(1.0, 0.7, 0.1),
+	"": Color(1.0, 0.5, 0.08),
+	"king": Color(1.0, 0.85, 0.15),
 	"checker": Color(0.95, 0.15, 0.25),
 }
 
@@ -118,6 +118,13 @@ var perfect_chain: int = 0
 var king_cooldown: float = 0.0
 var invuln: float = 0.0
 var freeze_ticks: int = 0
+var blink_buffer: float = 0.0  # a B press during the cooldown fires as soon as it's ready
+var zip_ticks: int = 0  # the blink is a very fast zip, not a teleport
+var zip_total: int = 7
+var zip_from: Vector3 = Vector3.ZERO
+var zip_to: Vector3 = Vector3.ZERO
+var zip_velocity: Vector3 = Vector3.ZERO
+var zip_snapped: bool = false
 var _brake_fx_t: float = 0.0
 
 # --- nodes ---
@@ -234,9 +241,17 @@ func _physics_process(delta: float) -> void:
 		die()
 		return
 	_tick_timers(delta)
+	if zip_ticks > 0:
+		_zip_step()
+		return
 	if form == Form.FOOT:
 		if f.b_pressed and has_piece("king"):
+			blink_buffer = 0.15
+		if blink_buffer > 0.0 and king_cooldown <= 0.0:
+			blink_buffer = 0.0
 			_king_blink(f)
+			if zip_ticks > 0:
+				return
 		if f.checker_pressed and has_piece("checker"):
 			_checker_drop()
 		_physics_foot(f, delta)
@@ -251,6 +266,7 @@ func _process(delta: float) -> void:
 
 func _tick_timers(delta: float) -> void:
 	king_cooldown = maxf(king_cooldown - delta, 0.0)
+	blink_buffer = maxf(blink_buffer - delta, 0.0)
 	_brake_fx_t = maxf(_brake_fx_t - delta, 0.0)
 	if invuln > 0.0:
 		invuln -= delta
@@ -630,47 +646,101 @@ func add_checker() -> bool:
 
 
 ## King's Step (Pawn only): blink one square, then a short cooldown shown by the clock over your head.
+## King's Step: a very fast zip (about 0.06 s) in the exact stick direction, leaving a ghost trail.
+## Snaps perfectly onto a checker you aim at; shortens itself instead of failing when something's in the way.
 func _king_blink(f: InputFrame) -> void:
-	if king_cooldown > 0.0:
-		return
 	var wish := _wish_dir(f.move)
 	var dir := wish.normalized() if wish.length() > 0.2 else facing
-	var fwd := -camera_basis.z
-	fwd.y = 0.0
-	if fwd.length() < 0.01:
-		fwd = Vector3.FORWARD
-	fwd = fwd.normalized()
-	var cam_yaw := atan2(fwd.x, fwd.z)
-	var rel := snappedf(wrapf(atan2(dir.x, dir.z) - cam_yaw, -PI, PI), PI / 4.0)
-	var a := cam_yaw + rel
-	dir = Vector3(sin(a), 0.0, cos(a))
+	dir.y = 0.0
+	dir = dir.normalized()
 	var from := global_position
-	var target := from + dir * blink_distance
-	if _overlaps(target, MASK_HAZARD, true):
-		_say("CHECK!  Can't blink into a hazard", Color(1.0, 0.3, 0.3))
-		_play(_snd_chime, 0.6, -14.0)
-		return
-	if _bullets_at(target):
-		# landing inside a bullet wall: carry on through it to the first clear spot
-		var found := false
-		for k in range(1, 9):
-			var t2 := from + dir * (blink_distance + 0.25 * k)
-			if not _danger_at(t2) and not _blink_blocked(from, t2):
-				target = t2
-				found = true
-				break
-		if not found:
-			_say("CHECK!  Can't blink into a hazard", Color(1.0, 0.3, 0.3))
-			_play(_snd_chime, 0.6, -14.0)
+	var target := Vector3.INF
+	var snapped := false
+	# 1) aimed at a checker? land exactly on top of it
+	var snap := _find_checker_snap(from, dir)
+	if snap != Vector3.INF and not _danger_at(snap) and not _blink_blocked(from, snap):
+		target = snap
+		snapped = true
+	# 2) otherwise the full blink, carrying through bullet walls, else the furthest clear spot
+	if target == Vector3.INF:
+		var full := from + dir * blink_distance
+		if _overlaps(full, MASK_HAZARD, true):
+			_refuse("CHECK!  Can't blink into a hazard")
 			return
-	if _blink_blocked(from, target):
-		_say("Blocked: only thin bars can be blinked through", Color(0.7, 0.7, 0.7))
+		var dists: Array = [blink_distance]
+		if _bullets_at(full):
+			dists = []
+			for k in range(1, 9):
+				dists.append(blink_distance + 0.25 * k)
+		else:
+			for k in range(1, 6):
+				dists.append(blink_distance - 0.25 * k)
+		for d in dists:
+			var t := from + dir * float(d)
+			for lift in [0.0, 0.6]:  # also try stepping up onto a low ledge
+				var t2 := t + Vector3.UP * float(lift)
+				if not _danger_at(t2) and not _blink_blocked(from, t2):
+					target = t2
+					break
+			if target != Vector3.INF:
+				break
+	if target == Vector3.INF:
+		_refuse("Blocked: only thin bars can be blinked through")
 		return
-	global_position = target
-	invuln = blink_invuln + 2.0 / 120.0
+	facing = dir
+	zip_from = from
+	zip_to = target
+	zip_ticks = zip_total
+	zip_snapped = snapped
+	zip_velocity = Vector3.ZERO if snapped else velocity
+	invuln = blink_invuln + float(zip_total) / 120.0
 	king_cooldown = blink_cooldown
-	_blink_fx(from, target)
+	_play(_snd_crack, 3.0, -18.0)  # soft whoosh
 	_blink_through_thin(from, target)
+
+
+func _zip_step() -> void:
+	zip_ticks -= 1
+	var k := 1.0 - float(zip_ticks) / float(zip_total)
+	var e := 1.0 - pow(1.0 - k, 3.0)  # fast out, gentle in
+	global_position = zip_from.lerp(zip_to, e)
+	if zip_ticks % 2 == 1 or zip_ticks == zip_total - 1:
+		_ghost(global_position, k)
+	if zip_ticks == 0:
+		global_position = zip_to
+		velocity = zip_velocity
+		_blink_arrive_fx(zip_to, zip_snapped)
+
+
+func _find_checker_snap(from: Vector3, dir: Vector3) -> Vector3:
+	var feet_y := from.y - _half_height()
+	var nominal := from + dir * blink_distance
+	var best := Vector3.INF
+	var best_score := 1e9
+	for c in get_tree().get_nodes_in_group("placed_checker"):
+		var n3 := c as Node3D
+		if n3 == null or n3.is_queued_for_deletion():
+			continue
+		var top := n3.global_position + Vector3.UP * 0.15
+		var flat := Vector3(top.x - from.x, 0.0, top.z - from.z)
+		var dist := flat.length()
+		if dist < 0.6 or dist > 4.2:  # a ground toss lands 3-4 m ahead
+			continue
+		if flat.normalized().dot(dir) < cos(deg_to_rad(35.0)):
+			continue
+		var dy := top.y - feet_y
+		if dy < -2.5 or dy > 2.5:
+			continue
+		var score := Vector2(top.x - nominal.x, top.z - nominal.z).length() - top.y * 0.01
+		if score < best_score:
+			best_score = score
+			best = top + Vector3.UP * (_half_height() + 0.02)
+	return best
+
+
+func _refuse(msg: String) -> void:
+	_say(msg, Color(1.0, 0.35, 0.35))
+	_play(_snd_chime, 0.6, -14.0)
 
 
 ## Bars you slipped through twang, spark and ping.
@@ -722,7 +792,7 @@ func _sparks(pos: Vector3, dir: Vector3) -> void:
 		tw.chain().tween_callback(s.queue_free)
 
 
-## Checker (Pawn only): in the air it lands just ahead of your feet (you're still moving forward); on the ground, in front.
+## Checker (Pawn only). In the air: drops just ahead of your feet. On the ground: tossed ~3 m ahead in an arc.
 func _checker_drop() -> void:
 	if checker_stack <= 0 and not infinite_checkers:
 		_say("Out of checkers! Land on loose ones to pick them up", Color(0.7, 0.7, 0.7))
@@ -732,15 +802,19 @@ func _checker_drop() -> void:
 	if level == null:
 		return
 	if is_on_floor():
-		_say("Jump first: checkers drop under you in the air", Color(0.8, 0.8, 0.8))
-		return
-	var feet := global_position.y - _half_height()
-	var lead := Vector3(velocity.x, 0.0, velocity.z) * checker_lead
-	var center := Vector3(global_position.x, feet - 0.16, global_position.z) + lead
-	level.call("place_checker", center)
+		var flat_v := Vector3(velocity.x, 0.0, velocity.z)
+		var toss := facing * 8.0 + Vector3.UP * 5.0 + flat_v * 0.4
+		level.call("toss_checker", global_position + Vector3.UP * 0.4 + facing * 0.6, toss)
+		_play(_snd_crack, 1.4, -10.0)
+	else:
+		var feet := global_position.y - _half_height()
+		var lead := Vector3(velocity.x, 0.0, velocity.z) * checker_lead
+		if lead.length() > 0.6:  # fast after a charge or pop: never fling it far ahead
+			lead = lead.normalized() * 0.6
+		level.call("place_checker", Vector3(global_position.x, feet - 0.16, global_position.z) + lead)
+		_play(_snd_crack, 0.55, -4.0)
 	if not infinite_checkers:
 		checker_stack -= 1
-	_play(_snd_crack, 0.55, -4.0)
 	status_changed.emit()
 
 
@@ -768,6 +842,8 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	late_t = -1.0
 	perfect_chain = 0
 	freeze_ticks = 0
+	zip_ticks = 0
+	blink_buffer = 0.0
 	invuln = 0.0
 	king_cooldown = 0.0
 	jump_buffer = 0.0
@@ -972,7 +1048,7 @@ func _build_visuals() -> void:
 	petal.height = 0.9
 	for i in 4:
 		var vane := _mesh(petal, _eye_mat, _marble, Vector3.ZERO)
-		vane.scale = Vector3(0.42, 1.0, 0.05)
+		vane.scale = Vector3(0.55, 1.0, 0.07)
 		vane.rotation = Vector3(0.0, PI * float(i) / 4.0, 0.45 * (1.0 if i % 2 == 0 else -1.0))
 	var core := SphereMesh.new()
 	core.radius = 0.07
@@ -991,7 +1067,7 @@ func _build_visuals() -> void:
 	glass.rings = 24
 	var gmat := StandardMaterial3D.new()
 	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gmat.albedo_color = Color(0.9, 0.97, 1.0, 0.12)
+	gmat.albedo_color = Color(0.1, 0.3, 0.85, 0.45)  # deep cobalt glass
 	gmat.roughness = 0.0
 	gmat.metallic_specular = 1.0
 	gmat.clearcoat_enabled = true
@@ -1277,39 +1353,34 @@ func _burst(pos: Vector3, color: Color, size: float) -> void:
 	tw.chain().tween_callback(mi.queue_free)
 
 
-## King's Step: gold afterimages along the path, a light streak and a crown flash. No camera movement.
-func _blink_fx(from: Vector3, to: Vector3) -> void:
+## One ghost in the blink trail: a gold, see-through copy of the Pawn that fades fast.
+func _ghost(pos: Vector3, k: float) -> void:
 	var parent := get_parent()
 	if parent == null:
 		return
-	var cap := CapsuleMesh.new()
-	cap.radius = FOOT_RADIUS
-	cap.height = FOOT_HEIGHT
-	for i in 4:
-		var k := float(i) / 4.0
-		var gmat := _unshaded(Color(1.0, 0.85, 0.3, 0.5 - k * 0.1))
-		var g := MeshInstance3D.new()
-		g.mesh = cap
-		g.material_override = gmat
-		parent.add_child(g)
-		g.global_position = from.lerp(to, k)
-		var tw := g.create_tween()
-		tw.tween_interval(0.03 * i)
-		tw.set_parallel(true)
-		tw.tween_property(g, "scale", Vector3(0.3, 1.1, 0.3), 0.22)
-		tw.tween_property(gmat, "albedo_color:a", 0.0, 0.22)
-		tw.chain().tween_callback(g.queue_free)
-	var streak := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.1, 0.1, from.distance_to(to))
-	streak.mesh = bm
-	var smat := _unshaded(Color(1.0, 0.95, 0.6, 0.8))
-	streak.material_override = smat
-	parent.add_child(streak)
-	streak.look_at_from_position((from + to) * 0.5, to, Vector3.UP)
-	var stw := streak.create_tween()
-	stw.tween_property(smat, "albedo_color:a", 0.0, 0.18)
-	stw.tween_callback(streak.queue_free)
+	var g := Node3D.new()
+	parent.add_child(g)
+	g.global_position = pos
+	g.rotation.y = _visual.rotation.y
+	var mat := _unshaded(Color(1.0, 0.86, 0.35, 0.55 - 0.25 * k))
+	for c in _pawn.get_children():
+		if c is MeshInstance3D:
+			var m := MeshInstance3D.new()
+			m.mesh = (c as MeshInstance3D).mesh
+			m.material_override = mat
+			g.add_child(m)
+			m.position = (c as MeshInstance3D).position
+	var tw := g.create_tween().set_parallel(true)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.28)
+	tw.tween_property(g, "scale", Vector3(0.85, 1.05, 0.85), 0.28)
+	tw.chain().tween_callback(g.queue_free)
+
+
+## Arrival: crown flash, a soft burst, a light "ting" and a tiny settle. No camera movement.
+func _blink_arrive_fx(to: Vector3, snapped: bool) -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
 	var crown := Node3D.new()
 	parent.add_child(crown)
 	crown.global_position = to + Vector3.UP * (_half_height() + 0.5)
@@ -1325,10 +1396,16 @@ func _blink_fx(from: Vector3, to: Vector3) -> void:
 	for i in 5:
 		var ang := TAU * float(i) / 5.0
 		_mesh(spike, cmat, crown, Vector3(cos(ang) * 0.26, 0.13, sin(ang) * 0.26))
-	var ctw := crown.create_tween()
-	ctw.set_parallel(true)
+	var ctw := crown.create_tween().set_parallel(true)
 	ctw.tween_property(crown, "position:y", crown.position.y + 0.5, 0.35)
 	ctw.tween_property(cmat, "albedo_color:a", 0.0, 0.25).set_delay(0.1)
 	ctw.chain().tween_callback(crown.queue_free)
 	_burst(to, Color(1.0, 0.95, 0.7, 0.7), 1.4)
 	_play(_snd_chime, 2.6, -16.0)  # light, airy ting
+	if snapped:
+		_say("Perfect landing!", GOLD)
+		_burst(to - Vector3.UP * _half_height(), GOLD, 2.0)
+		_play(_snd_chime, 2.0, -12.0)
+	_visual.scale = Vector3(1.1, 0.9, 1.1)
+	var tw := create_tween()
+	tw.tween_property(_visual, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

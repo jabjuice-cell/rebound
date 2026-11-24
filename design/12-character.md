@@ -1,0 +1,62 @@
+# 12 — The Main Character
+
+**Goal:** a unique hero whose marble form makes complete sense, with smooth, detailed, expressive animation. The Pawn idea is optional; the marble is not.
+
+## The core problem
+The hero spends half the game as a marble, so the best design is one where **the marble is the character**, not a costume it changes into. Then:
+- the switch can be near-instant, which the controls need (control changes on the very first frame),
+- the silhouette stays readable (always a ball at the centre),
+- and the marble's look (glass, swirl, colour) *is* the character's face and personality.
+
+## Concepts
+
+### 1. Taw: a living shooter marble (Recommended)
+In a game of marbles, your **taw** is your shooter: the special marble you flick. Taw is the designer's favourite shooter, which came alive on the workbench.
+
+| Part | Design |
+|---|---|
+| **Body** | One deep cobalt glass sphere, 1 m across (the Marble, always) |
+| **Face** | The amber **cat's-eye swirl** inside the glass reads as one big eye. It turns to look around, narrows when charging, and widens on a perfect |
+| **Limbs** | Two springy varnished-wood legs with red felt-pad feet, and two small wooden arms. They fold out of thin **brass seams** that run round the marble like a pocket watch |
+| **Equator band** | A brass ring around the middle that holds the limb hinges; it catches the light and shows which way Taw is facing |
+| **Promotions** | Pieces show as trinkets: the **King** is a small gold crown clipped to the top of the band; the **Checker** is a red disc holster on the back with the stack count |
+| **Personality** | Eager, bouncy, a little reckless. It makes clicks and glassy "tinks", not words |
+
+**Why it works:** curling up is mechanical and believable. The limbs simply snap into the seams (click-click-click in 0.1 s) and Taw is already a marble, with no shape change. Uncurling pops them back out with a wobble. The eye gives huge expressiveness from one shape, and nothing else in platformers looks like it.
+
+### 2. Glass-head Pawn
+A wooden pawn whose round head is a glass marble. To curl, the wooden body telescopes up into the head in stacked rings, and the head rolls away. It keeps the board-game Pawn, but it's a bigger shape change, so it's harder to read and harder to make feel instant.
+
+### 3. Roly, the wind-up pill bug
+A painted tin-and-wood pill-bug toy that curls into a striped ball, as real pill bugs do. The segment-by-segment curl animates beautifully, but the "marble" is a striped shell, not glass.
+
+### 4. Marble in a pawn shell
+A marble wearing a hollow pawn costume that splits and folds into a band when it curls. It's clever, but the costume does most of the acting, not the hero.
+
+## Animation plan (for Taw)
+**How:** model and rig in Blender with legs, arms, seams, eye and band, plus a few hand-keyed hero clips. Then layer **procedural motion** in Godot on top: springs for squash and stretch, follow-through on the arms, lean into turns, foot placement on slopes, and the eye tracking points of interest. Procedural layers keep everything smooth and responsive at 120 Hz. The clips add character.
+
+| Moment | Animation |
+|---|---|
+| **Idle** | A gentle bounce like breathing; the eye glances around and blinks (the swirl squeezes); a foot taps; after a few seconds, Taw polishes the glass with an arm |
+| **Run** | A bouncy waddle: the body rolls a little with each step, arms swing, the eye leads into turns. Felt feet leave tiny dust puffs |
+| **Skid / turn** | The body leans back, feet plant, the eye squints |
+| **Jump** | A quick squash, legs extend, the glass stretches tall |
+| **Double jump** | A tucked front flip, limbs pulled in, with a sparkle trail |
+| **Land** | Squash, feet splay, a wobble settle; a big drop adds a dust ring and a heavier squash |
+| **Curl (to Marble)** | Arms, then legs, snap into their seams (three clicks, 0.1 s total) while the body spins forward; the band flashes. Control is instant |
+| **Uncurl** | Limbs spring out in reverse with an overshoot wobble; Taw lands on its feet facing the stick direction |
+| **Charge** | The eye narrows to a slit, the swirl spins faster, and the glass glows brighter as it fills |
+| **Perfect rebound** | The eye pops wide, a starburst glint crosses the glass, and the chime plays |
+| **King's Step** | The eye flashes gold; the zip leaves gold afterimages of Taw; a crown pops on arrival |
+| **Checker toss** | A quick overarm flick from the back holster |
+| **Hurt / death** | The glass rings like a bell; Taw spins and the eraser-smudge wipe takes it |
+| **Promotion** | Taw hops up, the new trinket clicks onto the band, and it does a proud little spin |
+
+## Colour
+- Glass: deep cobalt (no longer pale), semi-transparent, a strong rim highlight.
+- Eye swirl: warm amber by default. It takes the colour of the latest promotion (gold for King, red for Checker).
+- Wood: honey varnish. Brass: warm gold. Felt: red.
+
+## Next step
+Once a concept is chosen, I can build a **procedural prototype** in Godot from primitives: the marble body, fold-out limbs, a moving eye, and spring squash and stretch. You can judge the feel before any Blender work.

@@ -32,7 +32,7 @@ For the next Claude picking up this project. Read this first, then `CLAUDE.md` (
 | Decided pieces | **King** (blink) and **Checker** (stack & drop). Everything else is a *candidate* (`design/02-pieces.md`) |
 | Marble | Hold RT **or LT** to curl. A jumps; **tap A at impact** (0.15 s before or after) for a Perfect; untapped walls bounce, untapped floors land. **B (hold) = charge** on the ground or in the air, horizontal only, strong. **Slam removed**; jelly bounces the ball high instead. Arcade steering with hard brakes |
 | Buttons | As the **Pawn**: B = King's Step, X = Checker, A = jump + double jump. As the **Marble**: B = charge, A = jump/tap. Pieces only work as the Pawn |
-| King | Blinks 2 m in 8 directions, keeps velocity, passes through thin bars, brief invulnerability, **0.5 s cooldown with a clock above the head**, no camera kick, and **"can't move into check"** (a blink into a hazard or bullet is refused) |
+| King | King's Step: a very fast **zip** (about 0.06 s) in the exact stick direction with a gold ghost trail. It passes through thin bars, shortens itself or steps up instead of failing, carries through bullet walls, **snaps onto an aimed checker**, and buffers presses during its 0.3 s cooldown (a gold disc fills clockwise on the character). It also keeps "can't move into check" |
 | Checker | Picked up by landing on or rolling over it (max 8), shown on a **big HUD counter** (not on the head). As the Pawn, X drops one: mid-air just ahead of your feet, on the ground 1.6 m in front. 1.7 m across. Two stacked = "kinged" spring jump. Resets on death |
 | Wall rebound | A sharp **crack** sound. Each perfect in a row plays the next note of a major scale (`design/10-game-feel.md`) |
 | Bullet hell | Rook turrets fire deterministic patterns; you blink *through* bullet walls (`design/11-bullet-hell.md`) |
@@ -47,7 +47,7 @@ For the next Claude picking up this project. Read this first, then `CLAUDE.md` (
 | A / Space | Jump (hold = higher), again in the air = double jump | Jump. Any impact: tap = PERFECT |
 | RT or LT / Shift or Ctrl (hold) | Curl into the Marble | Release in the air = pop |
 | B / Q | King's Step (0.3 s cooldown: a gold disc on the character fills clockwise) | Hold = charge, release = launch / flat dash (horizontal only, never auto-fires) |
-| X / E | Drop a checker (in the air only) | Same as B: hold = charge |
+| X / E | Checker: air = drop just ahead, ground = toss ~3 m ahead | Same as B: hold = charge |
 | Back / Backspace | Restart section | |
 | Esc | Quit | |
 
@@ -94,6 +94,7 @@ The other runs are `--autotest-pieces`, `--autotest-bullets`, `--autotest-arena`
 - Before relying on a Godot API, check it against `C:\GameDesign\godot-master/doc/classes/<Class>.xml` (the engine source is newer than the 4.7 target, so watch for version skew).
 
 ## Open questions (full list in `design/open-questions.md`)
+0. **Main character:** pick a concept in `design/12-character.md` (recommended: **Taw**, a living shooter marble with fold-out wooden limbs), then build a procedural prototype.
 1. Which pieces complete the ring, and is it 6 or 8? Recommended: King, Checker, Knight, Die, Reversi *or* Coin, Spinning Top. The Bishop is also written up.
 2. When more pieces are decided, which buttons do they get (Y is free), or do boards choose which pieces are active?
 3. Adopt the proposed Pawn moves En Passant (side-hop) and Tap Down (stamp shockwave)?

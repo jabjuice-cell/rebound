@@ -180,3 +180,9 @@ Paint jobs for the Pawn and its pieces (gold leaf, glitter, wood grain, marbled)
 - **King:** the blink cooldown is down to 0.3 s. Blinking through thin bars now twangs them, throws sparks and pings, with a "Slipped through!" pop. If a blink would land inside a **bullet wall**, it carries you on through to the first clear spot (up to 2 m further). Invulnerability after a blink is now 0.25 s.
 - **Checker:** drops in the air only. Dropping one **above** a placed checker (up to 3 m above) stacks it on top, which is how you make a kinged pair. Landing on a checker bumps it down slightly and quickly.
 - **Open question:** should X on the ground *throw* a checker forward instead of doing nothing? See `open-questions.md`.
+
+
+## Latest changes (2026-11-24)
+- **King's Step is now a very fast zip, not a teleport.** It takes about 0.06 s, eases out, and leaves a trail of gold ghost copies. It goes in the **exact stick direction** (no more 8-way snapping). If something's in the way, it **shortens itself** or steps up onto a low ledge instead of failing. A press during the cooldown is **buffered** and fires as soon as it's ready. There is no camera movement.
+- **Blink snap:** aim a blink at a placed checker up to 4.2 m away (within 35° of your aim, up to 2.5 m above or below) and you land **exactly on its top** ("Perfect landing!"), stopping dead.
+- **Checker toss:** X on the **ground** tosses a checker about 3 m ahead in an arc, and it becomes a platform where it lands. In the air, X still drops one just ahead of your feet. That drop is now capped at 0.6 m ahead, so it lands in the right place after a fast charge or pop. The combo: **toss ahead, then blink onto it**.
