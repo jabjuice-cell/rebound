@@ -86,3 +86,12 @@ Both are playable. Step on the pedestals at the practice arena entrance to switc
 - **Taw** is the glass marble with the old move set, for comparison.
 
 Not built yet: yarn wrapping round several pins, stitching tightropes between pins, throwing your own pins, cotton-reel refills.
+
+
+## Knit, take two: a ball of glass thread (2026-11-24)
+The first Knit (mustard wool, button eyes, stitched mouth) looked creepy, like a horror doll. It's now:
+- **Body:** a ball wound from **candy-coloured glass threads** (pink, aqua, gold, lilac) over a softly glowing pink core, under a faint clear glass skin.
+- **Face:** **big shiny cartoon eyes** (white with dark pupils and two highlights) that blink, widen on a perfect and narrow while charging, plus a **happy open mouth** with a tongue and **rosy cheeks**.
+- **Hands and feet:** **floating glass mitts** (aqua; they take your latest piece's colour) and **glass boots** (pink). There are no limbs; they swing, bob and tuck with the same animation as before.
+- **Yarn:** the trail and charge tail are now **glowing glass thread**.
+- Capture the look with `--write-movie <file.png> --fixed-fps 30 -- --autotest-pose --no-ui`. Knit faces the camera, jumps and curls.

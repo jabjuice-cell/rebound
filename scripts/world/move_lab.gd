@@ -95,6 +95,16 @@ func _ready() -> void:
 			{"from": 50, "to": 230, "input": "y"},                             # latch, spin up, release = fling
 			{"from": 400, "to": 460, "input": "b"},                            # charge (the yarn points the way)
 		])
+	elif "--autotest-pose" in args:  # stands facing the camera, jumps, curls: for checking the look
+		_autotest = true
+		player.call("set_character", "knit")
+		player.set("facing", Vector3.BACK)
+		(player.get("_visual") as Node3D).rotation.y = 0.0  # face the camera
+		player.input_source = ScriptedInputSource.new([
+			{"from": 90, "to": 130, "input": "jump"},
+			{"from": 200, "to": 320, "input": "curl"},
+			{"from": 360, "to": 420, "input": "move", "value": Vector2(1, 0)},
+		])
 	elif "--autotest-arena" in args:
 		_autotest = true
 		player.input_source = ScriptedInputSource.new([
@@ -488,7 +498,7 @@ func _build_arena() -> void:
 	b.character_pedestal(Vector3(-4.0, 0.0, 11.5), "taw", Color(0.25, 0.45, 1.0))
 	b.label(Vector3(-4.0, 3.0, 11.5), "TAW\nglass marble (old moves)")
 	b.character_pedestal(Vector3(4.0, 0.0, 11.5), "knit", Color(0.95, 0.68, 0.2))
-	b.label(Vector3(4.0, 3.0, 11.5), "KNIT\nyarn ball (all moves + yarn)")
+	b.label(Vector3(4.0, 3.0, 11.5), "KNIT\nglass-thread ball (all moves + yarn)")
 
 	# pivot pins for Knit's swing (right middle)
 	for pp in [Vector3(8.0, 0.0, 15.0), Vector3(12.5, 0.0, 21.0), Vector3(7.5, 0.0, 25.0), Vector3(12.0, 0.0, 27.5)]:

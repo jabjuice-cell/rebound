@@ -32,7 +32,8 @@ const EYE_COLORS := {
 	"checker": Color(0.95, 0.15, 0.25),
 }
 
-const KNIT_YARN := Color(0.93, 0.66, 0.2)
+const KNIT_YARN := Color(1.0, 0.5, 0.78)  # the glowing glass thread
+const GLASS_CANDY := [Color(1.0, 0.45, 0.72), Color(0.3, 0.88, 0.92), Color(1.0, 0.82, 0.3), Color(0.62, 0.5, 1.0)]
 
 var input_source: InputSource = HumanInputSource.new()
 var character: String = "knit"  # "knit" (yarn creature: every move + yarn moves) or "taw" (glass marble: the old set)
@@ -1425,7 +1426,8 @@ func _build_taw() -> void:
 	_crown_top.visible = false
 
 
-## Knit: a ball of mustard yarn with button eyes and chunky knitted limbs. Its yarn tail points its charges.
+## Knit: a ball wound from candy-coloured glass thread round a softly glowing core, with a big friendly
+## cartoon face and floating glass mitts and boots (no limbs). Its glowing thread points its charges.
 func _build_knit() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
@@ -1434,95 +1436,147 @@ func _build_knit() -> void:
 	_body.position.y = 0.25
 	_spin = Node3D.new()
 	_body.add_child(_spin)
-	var yarn := StandardMaterial3D.new()
-	yarn.albedo_color = KNIT_YARN
-	yarn.roughness = 1.0
-	yarn.emission_enabled = true
-	yarn.emission = Color(1.0, 0.6, 0.2)
-	yarn.emission_energy_multiplier = 0.0
-	_glass_mat = yarn  # glows while charging, like Taw's glass
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = KNIT_YARN.darkened(0.28)
-	dark.roughness = 1.0
-	var ball := SphereMesh.new()
-	ball.radius = MARBLE_RADIUS * 0.96
-	ball.height = MARBLE_RADIUS * 1.92
-	ball.radial_segments = 32
-	ball.rings = 16
-	_mesh(ball, yarn, _spin, Vector3.ZERO)
-	var wrap := TorusMesh.new()  # strands wound round and round
-	wrap.inner_radius = 0.455
-	wrap.outer_radius = 0.515
-	wrap.rings = 40
-	wrap.ring_segments = 8
-	for w in 8:
-		var wm := _mesh(wrap, dark if w % 2 == 0 else yarn, _spin, Vector3.ZERO)
-		wm.rotation = Vector3(float(w) * 0.42 + 0.3, float(w) * 0.93, float(w) * 0.27)
-	# button eyes (they take your latest piece's colour once you're promoted)
-	_iris_mat = StandardMaterial3D.new()
-	_iris_mat.albedo_color = Color(0.3, 0.17, 0.1)
-	_iris_mat.roughness = 0.3
-	_iris_mat.clearcoat_enabled = true
-	_iris_mat.clearcoat = 0.8
+
+	# the glowing core and a clear glass skin (glows brighter while charging)
+	var core := SphereMesh.new()
+	core.radius = 0.3
+	core.height = 0.6
+	var core_mat := StandardMaterial3D.new()
+	core_mat.albedo_color = Color(1.0, 0.68, 0.86)
+	core_mat.emission_enabled = true
+	core_mat.emission = Color(1.0, 0.55, 0.8)
+	core_mat.emission_energy_multiplier = 0.6
+	_mesh(core, core_mat, _spin, Vector3.ZERO)
+	var skin := SphereMesh.new()
+	skin.radius = MARBLE_RADIUS * 0.95
+	skin.height = MARBLE_RADIUS * 1.9
+	skin.radial_segments = 40
+	skin.rings = 20
+	_glass_mat = StandardMaterial3D.new()
+	_glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glass_mat.albedo_color = Color(0.96, 0.9, 1.0, 0.16)
+	_glass_mat.roughness = 0.0
+	_glass_mat.metallic_specular = 1.0
+	_glass_mat.clearcoat_enabled = true
+	_glass_mat.clearcoat = 1.0
+	_glass_mat.rim_enabled = true
+	_glass_mat.rim = 0.4
+	_glass_mat.emission_enabled = true
+	_glass_mat.emission = Color(1.0, 0.6, 0.85)
+	_glass_mat.emission_energy_multiplier = 0.0
+	_mesh(skin, _glass_mat, _spin, Vector3.ZERO)
+
+	# glass threads wound round and round, in candy colours
+	var wrap := TorusMesh.new()
+	wrap.inner_radius = 0.44
+	wrap.outer_radius = 0.5
+	wrap.rings = 48
+	wrap.ring_segments = 10
+	for w in 16:
+		var c: Color = GLASS_CANDY[w % GLASS_CANDY.size()]
+		var tm := StandardMaterial3D.new()
+		tm.albedo_color = c
+		tm.clearcoat_enabled = true
+		tm.clearcoat = 1.0
+		tm.roughness = 0.05
+		tm.metallic_specular = 1.0
+		tm.emission_enabled = true
+		tm.emission = c * 0.35
+		var wm := _mesh(wrap, tm, _spin, Vector3.ZERO)
+		wm.rotation = Vector3(float(w) * 0.39 + 0.3, float(w) * 1.13, float(w) * 0.23)
+
+	# a big friendly cartoon face: shiny eyes, rosy cheeks, a happy open mouth
+	var face := Node3D.new()
+	_spin.add_child(face)
 	var eyes := Node3D.new()
-	_spin.add_child(eyes)
-	eyes.position = Vector3(0, 0.08, 0.47)
-	var btn := CylinderMesh.new()
-	btn.top_radius = 0.085
-	btn.bottom_radius = 0.085
-	btn.height = 0.05
-	var hole := SphereMesh.new()
-	hole.radius = 0.014
-	hole.height = 0.028
-	var hole_mat := StandardMaterial3D.new()
-	hole_mat.albedo_color = Color(0.1, 0.05, 0.03)
+	face.add_child(eyes)
+	eyes.position = Vector3(0, 0.1, 0.5)  # out on the surface, in front of the threads
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color(1, 1, 1)
+	white.roughness = 0.15
+	var ink := StandardMaterial3D.new()
+	ink.albedo_color = Color(0.12, 0.08, 0.2)
+	ink.roughness = 0.1
+	var eye_m := SphereMesh.new()
+	eye_m.radius = 0.14
+	eye_m.height = 0.28
+	var pupil_m := SphereMesh.new()
+	pupil_m.radius = 0.065
+	pupil_m.height = 0.14
+	var shine_m := SphereMesh.new()
+	shine_m.radius = 0.024
+	shine_m.height = 0.048
+	var shine_mat := _unshaded(Color(1, 1, 1, 1))
 	for side in [-1.0, 1.0]:
-		var bm := _mesh(btn, _iris_mat, eyes, Vector3(0.16 * side, 0, 0))
-		bm.rotation.x = PI * 0.5
-		for hx in [-0.025, 0.025]:
-			for hy in [-0.025, 0.025]:
-				_mesh(hole, hole_mat, eyes, Vector3(0.16 * side + hx, hy, 0.028))
-	_iris = eyes
+		var e := _mesh(eye_m, white, eyes, Vector3(0.15 * side, 0, 0))
+		e.scale = Vector3(1.0, 1.0, 0.55)
+		var pp := _mesh(pupil_m, ink, eyes, Vector3(0.15 * side + 0.01, -0.01, 0.055))
+		pp.scale = Vector3(1.0, 1.1, 0.5)
+		_mesh(shine_m, shine_mat, eyes, Vector3(0.15 * side + 0.035, 0.035, 0.09))
+		_mesh(shine_m, shine_mat, eyes, Vector3(0.15 * side - 0.01, -0.035, 0.088)).scale = Vector3.ONE * 0.55
+	_iris = eyes  # blinks (squash), widens on a perfect, narrows while charging
 	_pupil = Node3D.new()
-	_spin.add_child(_pupil)
-	var smile := CapsuleMesh.new()  # a stitched smile
-	smile.radius = 0.018
-	smile.height = 0.14
-	var sm := _mesh(smile, hole_mat, _spin, Vector3(0, -0.1, 0.475))
-	sm.rotation.z = PI * 0.5
-	# chunky knitted legs and nub arms (stubby, so they squash and swing well)
+	face.add_child(_pupil)
+	var mouth_m := SphereMesh.new()
+	mouth_m.radius = 0.07
+	mouth_m.height = 0.14
+	var mouth := _mesh(mouth_m, ink, face, Vector3(0, -0.12, 0.5))
+	mouth.scale = Vector3(1.3, 0.75, 0.35)
+	var tongue := _mesh(mouth_m, _unshaded(Color(1.0, 0.45, 0.55, 1.0)), face, Vector3(0, -0.145, 0.515))
+	tongue.scale = Vector3(0.7, 0.35, 0.3)
+	var cheek_m := SphereMesh.new()
+	cheek_m.radius = 0.07
+	cheek_m.height = 0.14
+	var cheek_mat := _unshaded(Color(1.0, 0.45, 0.6, 0.55))
+	for side in [-1.0, 1.0]:
+		var ch := _mesh(cheek_m, cheek_mat, face, Vector3(0.29 * side, -0.05, 0.44))
+		ch.scale = Vector3(1.2, 0.7, 0.4)
+
+	# floating glass boots and mitts (no limbs): they swing, bob and tuck exactly like the old legs
+	_iris_mat = StandardMaterial3D.new()  # mitts take your latest piece's colour
+	_iris_mat.albedo_color = Color(0.3, 0.88, 0.92)
+	_iris_mat.roughness = 0.05
+	_iris_mat.metallic_specular = 1.0
+	_iris_mat.clearcoat_enabled = true
+	_iris_mat.clearcoat = 1.0
+	_iris_mat.emission_enabled = true
+	_iris_mat.emission = Color(0.3, 0.88, 0.92) * 0.25
+	var boot_mat := StandardMaterial3D.new()
+	boot_mat.albedo_color = Color(1.0, 0.45, 0.72)
+	boot_mat.roughness = 0.05
+	boot_mat.metallic_specular = 1.0
+	boot_mat.clearcoat_enabled = true
+	boot_mat.clearcoat = 1.0
+	boot_mat.emission_enabled = true
+	boot_mat.emission = Color(1.0, 0.45, 0.72) * 0.25
 	_limbs_root = Node3D.new()
 	_body.add_child(_limbs_root)
-	var thigh := CapsuleMesh.new()
-	thigh.radius = 0.1
-	thigh.height = 0.34
-	var shin := CapsuleMesh.new()
-	shin.radius = 0.095
-	shin.height = 0.3
-	var foot := SphereMesh.new()
-	foot.radius = 0.13
-	foot.height = 0.26
+	var boot := SphereMesh.new()
+	boot.radius = 0.14
+	boot.height = 0.28
 	for side in [-1.0, 1.0]:
 		var hip := Node3D.new()
 		_limbs_root.add_child(hip)
 		hip.position = Vector3(0.2 * side, -0.36, 0.0)
-		_mesh(thigh, yarn, hip, Vector3(0, -0.14, 0))
 		var knee := Node3D.new()
 		hip.add_child(knee)
 		knee.position = Vector3(0, -0.28, 0)
-		_mesh(shin, yarn, knee, Vector3(0, -0.12, 0))
-		var ft := _mesh(foot, dark, knee, Vector3(0, -0.28, 0.05))
-		ft.scale = Vector3(1.0, 0.5, 1.3)
+		var bt := _mesh(boot, boot_mat, knee, Vector3(0, -0.28, 0.06))
+		bt.scale = Vector3(1.0, 0.62, 1.4)
 		_hips.append(hip)
 		_knees.append(knee)
-	var arm := CapsuleMesh.new()
-	arm.radius = 0.085
-	arm.height = 0.28
+	var mitt := SphereMesh.new()
+	mitt.radius = 0.13
+	mitt.height = 0.26
+	var thumb := SphereMesh.new()
+	thumb.radius = 0.045
+	thumb.height = 0.09
 	for side in [-1.0, 1.0]:
 		var sh := Node3D.new()
 		_limbs_root.add_child(sh)
-		sh.position = Vector3(0.46 * side, -0.02, 0.0)
-		_mesh(arm, yarn, sh, Vector3(0.0, -0.1, 0.0))
+		sh.position = Vector3(0.5 * side, -0.02, 0.0)
+		_mesh(mitt, _iris_mat, sh, Vector3(0.0, -0.22, 0.0))
+		_mesh(thumb, _iris_mat, sh, Vector3(0.0, -0.16, 0.08))
 		sh.rotation.z = 0.5 * side
 		_shoulders.append(sh)
 	_build_crown()
@@ -1554,7 +1608,7 @@ func _apply_piece_color() -> void:
 	var last: String = pieces_owned.back() if not pieces_owned.is_empty() else ""
 	var eye: Color = EYE_COLORS.get(last, EYE_COLORS[""])
 	if character == "knit" and last == "":
-		eye = Color(0.3, 0.17, 0.1)  # brown buttons until promoted
+		eye = Color(0.3, 0.88, 0.92)  # aqua glass mitts until promoted
 	_iris_mat.albedo_color = eye
 	_iris_mat.emission = eye * 0.5
 
