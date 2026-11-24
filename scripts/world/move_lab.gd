@@ -96,6 +96,14 @@ func _ready() -> void:
 			{"from": 50, "to": 230, "input": "x"},                             # latch, spin up, release = fling
 			{"from": 400, "to": 460, "input": "b"},                            # charge (the yarn points the way)
 		])
+	elif "--autotest-facing" in args:  # run toward, away, right, left of the camera; log where Knit faces
+		_autotest = true
+		player.input_source = ScriptedInputSource.new([
+			{"from": 30, "to": 150, "input": "move", "value": Vector2(0, 1)},   # toward the camera
+			{"from": 180, "to": 300, "input": "move", "value": Vector2(1, 0)},  # right
+			{"from": 330, "to": 450, "input": "move", "value": Vector2(0, -1)}, # away
+			{"from": 480, "to": 600, "input": "move", "value": Vector2(-1, 0)}, # left
+		])
 	elif "--autotest-pose" in args:  # stands facing the camera, jumps, curls: for checking the look
 		_autotest = true
 		player.grant_piece("king")
@@ -777,6 +785,13 @@ func _autotest_tick() -> void:
 		print("[t=%d] pos=(%.2f, %.2f, %.2f) vel=(%.1f, %.1f, %.1f) form=%s floor=%s deaths=%d" % [
 			_tick, p.x, p.y, p.z, player.velocity.x, player.velocity.y, player.velocity.z,
 			"FOOT" if player.form == Player.Form.FOOT else "MARBLE", player.is_on_floor(), player.deaths])
+	if _tick % 60 == 0 and "--autotest-facing" in OS.get_cmdline_user_args():
+		var v := player.get("_visual") as Node3D
+		var face := v.global_transform.basis.z
+		var cam := get_viewport().get_camera_3d().global_position - player.global_position
+		print("[t=%d] FACING facing=(%.2f,%.2f) face_axis=(%.2f,%.2f) vel=(%.1f,%.1f) face_dot_cam=%.2f" % [
+			_tick, player.facing.x, player.facing.z, face.x, face.z, player.velocity.x, player.velocity.z,
+			Vector2(face.x, face.z).normalized().dot(Vector2(cam.x, cam.z).normalized())])
 	if _tick == 600:
 		var placed := get_tree().get_nodes_in_group("placed_checker").size()
 		var kinged := get_tree().get_nodes_in_group("kinged").size()
