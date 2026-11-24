@@ -11,8 +11,10 @@ Save the image as `design/ref/knit_reference.png` so it lives with the project. 
 
 ### The Blender model (built 2026-11-24)
 - `art/blender/gen_textures.py` makes greyscale crochet and wound-yarn stitch textures (numpy + Pillow); the game tints them with the yarn colour.
-- `art/blender/build_knit.py` builds Knit in Blender 5.3 and exports `art/models/knit.glb`: body, stitched smile, four-hole button eyes with an X stitch, thighs, shins with chunky feet, arms with mitts, and the wound ball of yarn.
-- Each part's origin is its joint, so the game's own procedural animation drives it (walk, tuck, squash, blink). Curling hides the body and grows the wound ball.
+- `art/blender/build_knit.py` builds Knit from the concept sheet in Blender 5.3 and exports `art/models/knit.glb`. It is one skinned mesh on a rig (root, torso, head, arms, thighs, shins, ball): a big knitted head, dark four-hole button eyes with a yellow X stitch, a stitched smile, a small body, chunky arms and legs, and a wound ball of thick plied yarn.
+- **Clips (made in Blender):** idle, run, jump, fall, curl. The game advances the AnimationPlayer by hand each physics tick, so it stays deterministic. Run speed follows ground speed. The curl clip is scrubbed by the curl amount, so tucking in and unrolling are one animation played both ways.
+- The game still adds its own squash, lean, flip and rolling spin on top.
+- Polish still to do: the stitches pinch at the top of the head; the yarn tail is drawn separately and is still pink.
 - Rebuild: `blender.exe --background --factory-startup --python art/blender/build_knit.py -- <project root> [preview.png]`, then `--import` in Godot. If the glb is missing, the old primitive Knit is used.
 
 ## Decided: one character, Knit, with craft tools (built 2026-11-24)

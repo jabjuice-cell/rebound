@@ -61,7 +61,7 @@ def save(h, name):
     # albedo: deep crevices dark, fibre tops bright, a touch of fuzz noise
     rng = np.random.default_rng(7)
     fuzz = rng.normal(0, 0.035, h.shape)
-    alb = np.clip(0.38 + 0.62 * h ** 0.8 + fuzz, 0, 1)
+    alb = np.clip(0.58 + 0.42 * h ** 0.8 + fuzz, 0, 1)
     Image.fromarray((alb * 255).astype(np.uint8), "L").convert("RGB").save(f"{OUT}/{name}_albedo.png")
     # tangent-space normal map from the height field (wraps, so it tiles)
     s = 6.0

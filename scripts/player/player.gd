@@ -1851,9 +1851,9 @@ func _build_taw() -> void:
 ## Knit: a ball wound from candy-coloured glass thread round a softly glowing core, with a big friendly
 ## cartoon face and floating glass mitts and boots (no limbs). Its glowing thread points its charges.
 func _build_knit() -> void:
-	_knit_body_mi = null
-	_knit_face = []
-	_knit_ball_mi = null
+	_knit_model = null
+	_knit_anim = null
+	_knit_clip = ""
 	_visual = Node3D.new()
 	add_child(_visual)
 	_body = Node3D.new()
@@ -2024,78 +2024,119 @@ func _build_knit() -> void:
 	_apply_knit_model()
 
 
+## The Blender Knit (art/blender/build_knit.py): one skinned mesh with clips idle, run, jump, fall and curl.
+## Its AnimationPlayer is advanced by hand every physics tick (deterministic); "curl" is scrubbed by the curl amount.
 const KNIT_MODEL := "res://art/models/knit.glb"
-const KNIT_PARTS := ["knit_body", "knit_smile", "knit_eyes", "knit_thigh", "knit_shin", "knit_arm", "knit_ball"]
-static var _knit_cache: Dictionary = {}
-static var _knit_cache_loaded := false
-var _knit_body_mi: MeshInstance3D
-var _knit_face: Array = []
-var _knit_ball_mi: MeshInstance3D
+const KNIT_CLIPS := ["idle", "run", "jump", "fall", "curl"]
+static var _knit_scene: PackedScene
+static var _knit_scene_loaded := false
+var _knit_model: Node3D
+var _knit_anim: AnimationPlayer
+var _knit_names: Dictionary = {}  # clip -> animation name in the imported player
+var _knit_clip := ""
 
 
-func _knit_meshes() -> Dictionary:
-	if _knit_cache_loaded:
-		return _knit_cache
-	_knit_cache_loaded = true
-	if not ResourceLoader.exists(KNIT_MODEL):
-		return _knit_cache
-	var ps := load(KNIT_MODEL) as PackedScene
-	if ps == null:
-		return _knit_cache
-	var inst := ps.instantiate()
-	var stack: Array = [inst]
-	while not stack.is_empty():
-		var n: Node = stack.pop_back()
-		stack.append_array(n.get_children())
-		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
-			for p in KNIT_PARTS:
-				if String(n.name).begins_with(p) and not _knit_cache.has(p):
-					_knit_cache[p] = (n as MeshInstance3D).mesh
-	inst.free()
-	return _knit_cache
+func _knit_packed() -> PackedScene:
+	if not _knit_scene_loaded:
+		_knit_scene_loaded = true
+		if ResourceLoader.exists(KNIT_MODEL):
+			_knit_scene = load(KNIT_MODEL) as PackedScene
+	return _knit_scene
 
 
 func _apply_knit_model() -> void:
-	var m := _knit_meshes()
-	for p in KNIT_PARTS:
-		if not m.has(p):
-			return
+	var ps := _knit_packed()
+	if ps == null:
+		return
+	var inst := ps.instantiate() as Node3D
+	var anim := inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var names := {}
+	if anim != null:
+		for n in anim.get_animation_list():
+			for c in KNIT_CLIPS:
+				if String(n).begins_with(c) and not names.has(c):
+					names[c] = n
+	if names.size() < KNIT_CLIPS.size():
+		inst.free()  # incomplete export: keep the primitive Knit
+		return
+	# hide the primitive Knit (the crown stays)
 	var stack: Array = [_visual]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
 		stack.append_array(n.get_children())
 		if (n is MeshInstance3D or n is MultiMeshInstance3D) and not (is_instance_valid(_crown_top) and (n == _crown_top or _crown_top.is_ancestor_of(n))):
 			(n as Node3D).visible = false
-	var body_mat: StandardMaterial3D = _knit_tint(m["knit_body"])
-	var ball_mat: StandardMaterial3D = _knit_tint(m["knit_ball"])
-	_glass_mat = body_mat
-	_knit_body_mi = _knit_add(m["knit_body"], _body, body_mat)
-	_knit_face = [_knit_add(m["knit_smile"], _body, null), _knit_add(m["knit_eyes"], _iris, null)]
-	for i in 2:
-		_knit_add(m["knit_thigh"], _hips[i], body_mat)
-		_knit_add(m["knit_shin"], _knees[i], body_mat)
-		_knit_add(m["knit_arm"], _shoulders[i], body_mat)
-	_knit_ball_mi = _knit_add(m["knit_ball"], _spin, ball_mat)
-	_knit_ball_mi.visible = false
+	# tint the yarn with the chosen colour; the body's yarn glows while charging
+	var yarn: StandardMaterial3D = null
+	var wound: StandardMaterial3D = null
+	stack = [inst]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(s) as StandardMaterial3D
+			if mat == null:
+				continue
+			if mat.resource_name.begins_with("knit_yarn"):
+				if yarn == null:
+					yarn = _knit_tint(mat)
+				mi.set_surface_override_material(s, yarn)
+			elif mat.resource_name.begins_with("knit_wound"):
+				if wound == null:
+					wound = _knit_tint(mat)
+				mi.set_surface_override_material(s, wound)
+	if yarn != null:
+		_glass_mat = yarn
+	_spin.add_child(inst)
+	inst.position = Vector3(0.0, -_body.position.y, 0.0)  # the model's origin is the capsule centre
+	for c in ["idle", "run", "fall"]:
+		anim.get_animation(names[c]).loop_mode = Animation.LOOP_LINEAR
+	for c in ["jump", "curl"]:
+		anim.get_animation(names[c]).loop_mode = Animation.LOOP_NONE
+	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_knit_model = inst
+	_knit_anim = anim
+	_knit_names = names
+	_knit_clip = ""
+	_knit_play("idle", 0.0)
 
 
-func _knit_tint(mesh: Mesh) -> StandardMaterial3D:
-	var mat := mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-	if mat == null:
-		mat = StandardMaterial3D.new()
+func _knit_tint(src: StandardMaterial3D) -> StandardMaterial3D:
+	var mat := src.duplicate() as StandardMaterial3D
 	mat.albedo_color = yarn_col
 	mat.emission_enabled = true
 	mat.emission = Color.BLACK
 	return mat
 
 
-func _knit_add(mesh: Mesh, parent: Node3D, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	if mat != null:
-		mi.set_surface_override_material(0, mat)
-	parent.add_child(mi)
-	return mi
+func _knit_play(clip: String, blend: float) -> void:
+	if _knit_clip == clip:
+		return
+	_knit_clip = clip
+	_knit_anim.play(_knit_names[clip], blend)
+
+
+## Pick the clip from the controller's state. Curling scrubs the curl clip by the curl amount,
+## so tucking in and unrolling are the same animation run forwards and backwards.
+func _knit_animate(delta: float) -> void:
+	var curl_k := clampf(1.0 - _limb_out, 0.0, 1.0)
+	if curl_k > 0.01:
+		_knit_play("curl", 0.0)
+		_knit_anim.seek(_knit_anim.current_animation_length * curl_k, true)
+		return
+	var flat := Vector2(velocity.x, velocity.z).length()
+	var rate := 1.0
+	if not is_on_floor():
+		_knit_play("jump" if velocity.y > 0.0 else "fall", 0.1)
+	elif flat > 0.4:
+		_knit_play("run", 0.12)
+		rate = clampf(flat / run_speed, 0.5, 1.6)
+	else:
+		_knit_play("idle", 0.2)
+	_knit_anim.advance(delta * rate)
 
 
 ## Button: a big glossy sewing button with a raised rim and four thread holes. Its top two holes are its eyes,
@@ -2472,14 +2513,8 @@ func _update_visuals(delta: float) -> void:
 	_limbs_root.visible = _limb_out > 0.02
 	_limbs_root.scale = Vector3.ONE * maxf(out_e, 0.01)
 	_crown_top.visible = has_piece("king") and _limb_out > 0.6
-	if is_instance_valid(_knit_ball_mi) and is_instance_valid(_knit_body_mi):
-		var kc := 1.0 - _limb_out
-		_knit_ball_mi.visible = kc > 0.08
-		_knit_ball_mi.scale = Vector3.ONE * lerpf(0.7, 1.02, kc)
-		_knit_body_mi.visible = kc < 0.92
-		for f in _knit_face:
-			if is_instance_valid(f):
-				f.visible = kc < 0.6
+	if is_instance_valid(_knit_anim):
+		_knit_animate(delta)
 
 	# --- squash & stretch spring (landings, jumps) ---
 	if on_floor and not _vis_on_floor:
