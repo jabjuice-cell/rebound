@@ -65,6 +65,10 @@ func _ready() -> void:
 	rig.snap_to_target()
 	start_ms = Time.get_ticks_msec()
 	var args := OS.get_cmdline_user_args()
+	if "--no-ui" in args:  # clean captures: no HUD, no signs
+		hud.visible = false
+		for n in find_children("*", "Label3D", true, false):
+			(n as Label3D).visible = false
 	if "--autotest" in args:
 		_start_autotest()
 	elif "--autotest-pieces" in args:
@@ -399,7 +403,7 @@ func _build_arena() -> void:
 	b.block(-20.6, -1.5, 0.0, 0.6, 7.4, 8.0, C_WALL)
 	b.block(1.5, 20.6, 0.0, 0.6, 7.4, 8.0, C_WALL)
 	b.section_trigger(-1, Vector3(0, 6.0, 28.0), Vector3(40.0, 12.0, 40.0), self)
-	b.signpost(Vector3(-6.0, 4.5, 9.0), ARENA_TITLE + "\n" + ARENA_HINT)
+	b.signpost(Vector3(-6.0, 5.0, 16.0), ARENA_TITLE + "\n" + ARENA_HINT)
 
 	# glass platform with a slam hole (left)
 	b.block(-19.0, -17.0, 0.0, 3.0, 14.0, 20.0, C_BLUE)

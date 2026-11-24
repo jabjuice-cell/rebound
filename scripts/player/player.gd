@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody3D
-## The Pawn and its Marble form, plus the decided pieces.
+## Taw, a living shooter marble (design/12-character.md), and its rolled-up Marble form, plus the decided pieces.
 ## Pawn: A jump + double jump, B = King's Step (with cooldown clock), X = drop a Checker.
 ## Marble (hold RT or LT): A = jump / tap at impact for a PERFECT, B (hold) = charge (ground or air, horizontal only).
 ## Reads one InputFrame per physics tick from an InputSource, so a playtester can drive it exactly like a human.
@@ -132,10 +132,6 @@ var _shape: CollisionShape3D
 var _capsule := CapsuleShape3D.new()
 var _sphere := SphereShape3D.new()
 var _visual: Node3D
-var _pawn: Node3D
-var _pawn_mat: StandardMaterial3D
-var _marble: Node3D
-var _eye_mat: StandardMaterial3D
 var _ring: MeshInstance3D
 var _ring_mat: StandardMaterial3D
 var _shadow: MeshInstance3D
@@ -145,11 +141,37 @@ var _arrow_mat: StandardMaterial3D
 var _charge_ring: MeshInstance3D
 var _clock: MeshInstance3D
 var _clock_mat: ShaderMaterial
-var _glint: MeshInstance3D
 var _prev_on_floor: bool = true
 var _snd_crack: AudioStreamPlayer
 var _snd_chime: AudioStreamPlayer
 var _form_tw: Tween
+
+# --- Taw: a glass marble body with fold-out wooden limbs (procedural animation) ---
+var _body: Node3D  # the marble body; sits on the legs as Taw, drops to the centre as the Marble
+var _spin: Node3D  # rolls with the Marble: glass, eye, band and seams
+var _iris: MeshInstance3D
+var _pupil: MeshInstance3D
+var _iris_mat: StandardMaterial3D
+var _glass_mat: StandardMaterial3D
+var _limbs_root: Node3D
+var _hips: Array[Node3D] = []
+var _knees: Array[Node3D] = []
+var _shoulders: Array[Node3D] = []
+var _crown_top: Node3D
+var _limb_out: float = 1.0  # 1 = limbs out (Taw), 0 = folded into the seams (Marble)
+var _pop_offset: float = 0.0  # hides the physics jump when the collision shape changes
+var _walk_phase: float = 0.0
+var _squash: float = 0.0  # spring: + squashed, - stretched
+var _squash_v: float = 0.0
+var _last_vy: float = 0.0
+var _vis_on_floor: bool = true
+var _eye_blink_t: float = 2.5
+var _eye_blink: float = 0.0
+var _eye_blinks: int = 0
+var _eye_wide: float = 0.0
+var _flip_t: float = -1.0
+var _idle_t: float = 0.0
+var _lean: float = 0.0
 
 
 func _ready() -> void:
@@ -591,6 +613,7 @@ func _rebound(v_in: Vector3, n: Vector3, grade: Grade, collider: Object) -> void
 		Grade.PERFECT:
 			perfect_chain += 1
 			_refill_air()
+			_eye_wide = 1.0
 			var semis: int = CHAIN_SEMITONES[mini(perfect_chain - 1, CHAIN_SEMITONES.size() - 1)]
 			_play(_snd_crack, randf_range(0.97, 1.03), lerpf(-6.0, 2.0, loud))
 			_play(_snd_chime, pow(2.0, semis / 12.0), -4.0)
@@ -848,6 +871,10 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	king_cooldown = 0.0
 	jump_buffer = 0.0
 	_refill_air()
+	_limb_out = 1.0
+	_pop_offset = 0.0
+	_flip_t = -1.0
+	_visual.rotation.y = atan2(facing.x, facing.z)  # face the way you respawn
 	checker_stack = stack
 	status_changed.emit()
 
@@ -1015,77 +1042,169 @@ func _mesh(mesh: Mesh, mat: Material, parent: Node3D, pos: Vector3) -> MeshInsta
 func _build_visuals() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
+	_body = Node3D.new()
+	_visual.add_child(_body)
+	_body.position.y = 0.25
+	_spin = Node3D.new()
+	_body.add_child(_spin)
 
-	# the Pawn
-	_pawn = Node3D.new()
-	_visual.add_child(_pawn)
-	_pawn_mat = _glossy(PIECE_COLORS[""])
-	var base := CylinderMesh.new()
-	base.top_radius = 0.22
-	base.bottom_radius = 0.4
-	base.height = 1.0
-	_mesh(base, _pawn_mat, _pawn, Vector3(0, -0.3, 0))
-	var collar := CylinderMesh.new()
-	collar.top_radius = 0.3
-	collar.bottom_radius = 0.3
-	collar.height = 0.1
-	_mesh(collar, _pawn_mat, _pawn, Vector3(0, 0.22, 0))
-	var head := SphereMesh.new()
-	head.radius = 0.3
-	head.height = 0.6
-	_mesh(head, _pawn_mat, _pawn, Vector3(0, 0.5, 0))
-
-	# the Marble: clear glass, a twisted cat's-eye ribbon inside, tiny air bubbles and a glint
-	_marble = Node3D.new()
-	_visual.add_child(_marble)
-	_eye_mat = StandardMaterial3D.new()
-	_eye_mat.albedo_color = EYE_COLORS[""]
-	_eye_mat.roughness = 0.15
-	_eye_mat.emission_enabled = true
-	_eye_mat.emission = EYE_COLORS[""] * 0.45
-	var petal := SphereMesh.new()
-	petal.radius = 0.36
-	petal.height = 0.9
-	for i in 4:
-		var vane := _mesh(petal, _eye_mat, _marble, Vector3.ZERO)
-		vane.scale = Vector3(0.55, 1.0, 0.07)
-		vane.rotation = Vector3(0.0, PI * float(i) / 4.0, 0.45 * (1.0 if i % 2 == 0 else -1.0))
-	var core := SphereMesh.new()
-	core.radius = 0.07
-	core.height = 0.14
-	_mesh(core, _eye_mat, _marble, Vector3.ZERO)
-	var bubble := SphereMesh.new()
-	bubble.radius = 0.035
-	bubble.height = 0.07
-	var bmat := _unshaded(Color(1, 1, 1, 0.55))
-	for bp in [Vector3(0.22, 0.18, 0.1), Vector3(-0.15, -0.25, 0.2), Vector3(0.05, 0.3, -0.24)]:
-		_mesh(bubble, bmat, _marble, bp)
+	# glass: deep cobalt, glossy, slightly refractive
 	var glass := SphereMesh.new()
 	glass.radius = MARBLE_RADIUS
 	glass.height = MARBLE_RADIUS * 2.0
 	glass.radial_segments = 48
 	glass.rings = 24
-	var gmat := StandardMaterial3D.new()
-	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gmat.albedo_color = Color(0.1, 0.3, 0.85, 0.45)  # deep cobalt glass
-	gmat.roughness = 0.0
-	gmat.metallic_specular = 1.0
-	gmat.clearcoat_enabled = true
-	gmat.clearcoat = 1.0
-	gmat.clearcoat_roughness = 0.0
-	gmat.rim_enabled = true
-	gmat.rim = 0.5
-	gmat.rim_tint = 0.2
-	gmat.refraction_enabled = true
-	gmat.refraction_scale = 0.06
-	_mesh(glass, gmat, _marble, Vector3.ZERO)
-	var shine := SphereMesh.new()  # a fixed glint, like light catching glass (doesn't spin)
+	_glass_mat = StandardMaterial3D.new()
+	_glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glass_mat.albedo_color = Color(0.02, 0.22, 0.85, 0.84)  # deep cobalt, mostly solid
+	_glass_mat.roughness = 0.0
+	_glass_mat.metallic_specular = 1.0
+	_glass_mat.clearcoat_enabled = true
+	_glass_mat.clearcoat = 1.0
+	_glass_mat.clearcoat_roughness = 0.0
+	_glass_mat.rim_enabled = true
+	_glass_mat.rim = 0.25
+	_glass_mat.rim_tint = 0.2
+	_glass_mat.refraction_enabled = false
+	_glass_mat.refraction_scale = 0.06
+	_glass_mat.emission_enabled = true
+	_glass_mat.emission = Color(0.05, 0.15, 0.5)
+	_glass_mat.emission_energy_multiplier = 0.0
+
+	# the cat's-eye: an amber iris with a slit pupil, looking out of the front (+Z)
+	_iris_mat = StandardMaterial3D.new()
+	_iris_mat.albedo_color = EYE_COLORS[""]
+	_iris_mat.roughness = 0.2
+	_iris_mat.emission_enabled = true
+	_iris_mat.emission = EYE_COLORS[""] * 0.5
+	var iris_m := SphereMesh.new()
+	iris_m.radius = 0.2
+	iris_m.height = 0.4
+	_iris = _mesh(iris_m, _iris_mat, _spin, Vector3(0, 0.06, 0.47))  # on the surface, so it always reads
+	_iris.scale = Vector3(1.0, 1.0, 0.3)
+	var pupil_m := SphereMesh.new()
+	pupil_m.radius = 0.11
+	pupil_m.height = 0.22
+	var pupil_mat := StandardMaterial3D.new()
+	pupil_mat.albedo_color = Color(0.03, 0.02, 0.05)
+	pupil_mat.roughness = 0.1
+	_pupil = _mesh(pupil_m, pupil_mat, _spin, Vector3(0, 0.06, 0.52))
+	_pupil.scale = Vector3(0.35, 1.0, 0.3)
+	# a faint swirl behind the eye, so it still reads as a marble when rolling
+	var swirl_mat := StandardMaterial3D.new()
+	swirl_mat.albedo_color = Color(EYE_COLORS[""], 0.55)
+	swirl_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	swirl_mat.emission_enabled = true
+	swirl_mat.emission = EYE_COLORS[""] * 0.25
+	var petal := SphereMesh.new()
+	petal.radius = 0.34
+	petal.height = 0.8
+	for i in 3:
+		var vane := _mesh(petal, swirl_mat, _spin, Vector3(0, 0, -0.05))
+		vane.scale = Vector3(0.5, 1.0, 0.06)
+		vane.rotation = Vector3(0.0, PI * float(i) / 3.0 + 0.4, 0.45 * (1.0 if i % 2 == 0 else -1.0))
+	var bubble := SphereMesh.new()
+	bubble.radius = 0.035
+	bubble.height = 0.07
+	var bmat := _unshaded(Color(1, 1, 1, 0.55))
+	for bp in [Vector3(0.24, 0.2, -0.1), Vector3(-0.2, -0.25, 0.05), Vector3(0.05, 0.32, -0.22)]:
+		_mesh(bubble, bmat, _spin, bp)
+	_mesh(glass, _glass_mat, _spin, Vector3.ZERO)
+
+	# brass equator band and two seams (where the limbs fold away)
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.85, 0.62, 0.22)
+	brass.metallic = 0.9
+	brass.roughness = 0.25
+	var band := TorusMesh.new()
+	band.inner_radius = 0.485
+	band.outer_radius = 0.53
+	band.rings = 48
+	_mesh(band, brass, _spin, Vector3.ZERO)
+	var seam := TorusMesh.new()
+	seam.inner_radius = 0.495
+	seam.outer_radius = 0.515
+	seam.rings = 48
+	for yaw in [PI * 0.5 - 0.35, PI * 0.5 + 0.35]:
+		var sm := _mesh(seam, brass, _spin, Vector3.ZERO)
+		sm.rotation = Vector3(0.0, yaw, PI * 0.5)
+
+	# a fixed glint, like light catching the glass (doesn't spin)
+	var shine := SphereMesh.new()
 	shine.radius = 0.08
 	shine.height = 0.16
-	_glint = _mesh(shine, _unshaded(Color(1, 1, 1, 0.85)), _visual, Vector3(-0.2, 0.28, 0.24))
-	_glint.scale = Vector3(1.0, 0.6, 0.4)
-	_glint.visible = false
-	_marble.visible = false
+	var glint := _mesh(shine, _unshaded(Color(1, 1, 1, 0.85)), _body, Vector3(-0.2, 0.28, 0.24))
+	glint.scale = Vector3(1.0, 0.6, 0.4)
+
+	# limbs: honey-varnished wood, red felt feet, folding out of the seams
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.86, 0.6, 0.32)
+	wood.roughness = 0.35
+	wood.clearcoat_enabled = true
+	wood.clearcoat = 0.6
+	var felt := StandardMaterial3D.new()
+	felt.albedo_color = Color(0.85, 0.15, 0.18)
+	felt.roughness = 1.0
+	_limbs_root = Node3D.new()
+	_body.add_child(_limbs_root)
+	var thigh := CapsuleMesh.new()
+	thigh.radius = 0.065
+	thigh.height = 0.36
+	var shin := CapsuleMesh.new()
+	shin.radius = 0.058
+	shin.height = 0.34
+	var foot := SphereMesh.new()
+	foot.radius = 0.11
+	foot.height = 0.22
+	for side in [-1.0, 1.0]:
+		var hip := Node3D.new()
+		_limbs_root.add_child(hip)
+		hip.position = Vector3(0.2 * side, -0.36, 0.0)
+		_mesh(thigh, wood, hip, Vector3(0, -0.15, 0))
+		var knee := Node3D.new()
+		hip.add_child(knee)
+		knee.position = Vector3(0, -0.3, 0)
+		_mesh(shin, wood, knee, Vector3(0, -0.14, 0))
+		var ft := _mesh(foot, felt, knee, Vector3(0, -0.3, 0.05))
+		ft.scale = Vector3(1.0, 0.42, 1.5)
+		_hips.append(hip)
+		_knees.append(knee)
+	var arm := CapsuleMesh.new()
+	arm.radius = 0.045
+	arm.height = 0.32
+	var mitt := SphereMesh.new()
+	mitt.radius = 0.075
+	mitt.height = 0.15
+	for side in [-1.0, 1.0]:
+		var sh := Node3D.new()
+		_limbs_root.add_child(sh)
+		sh.position = Vector3(0.48 * side, 0.0, 0.0)
+		var a := _mesh(arm, wood, sh, Vector3(0.0, -0.14, 0.0))
+		a.rotation.z = 0.0
+		_mesh(mitt, felt, sh, Vector3(0.0, -0.3, 0.0))
+		sh.rotation.z = 0.5 * side
+		_shoulders.append(sh)
+
+	# promotion trinket: the King's crown clips onto the top of the band
+	_crown_top = Node3D.new()
+	_body.add_child(_crown_top)
+	_crown_top.position = Vector3(0, 0.5, 0)
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = GOLD
+	gold.metallic = 1.0
+	gold.roughness = 0.2
+	var cband := TorusMesh.new()
+	cband.inner_radius = 0.12
+	cband.outer_radius = 0.17
+	_mesh(cband, gold, _crown_top, Vector3.ZERO)
+	var cspike := CylinderMesh.new()
+	cspike.top_radius = 0.0
+	cspike.bottom_radius = 0.045
+	cspike.height = 0.14
+	for i in 5:
+		var ang := TAU * float(i) / 5.0
+		_mesh(cspike, gold, _crown_top, Vector3(cos(ang) * 0.145, 0.08, sin(ang) * 0.145))
+	_crown_top.visible = false
 
 	# landing / tap ring
 	var torus := TorusMesh.new()
@@ -1141,7 +1260,7 @@ func _build_visuals() -> void:
 
 	# blink cooldown: a radial icon on the character that fills clockwise
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.55, 0.55)
+	quad.size = Vector2(0.38, 0.38)
 	_clock_mat = ShaderMaterial.new()
 	_clock_mat.shader = load("res://shaders/radial_fill.gdshader")
 	_clock = _mesh(quad, _clock_mat, self, Vector3.ZERO)
@@ -1150,70 +1269,136 @@ func _build_visuals() -> void:
 
 func _apply_piece_color() -> void:
 	var last: String = pieces_owned.back() if not pieces_owned.is_empty() else ""
-	_pawn_mat.albedo_color = PIECE_COLORS.get(last, PIECE_COLORS[""])
 	var eye: Color = EYE_COLORS.get(last, EYE_COLORS[""])
-	_eye_mat.albedo_color = eye
-	_eye_mat.emission = eye * 0.3
+	_iris_mat.albedo_color = eye
+	_iris_mat.emission = eye * 0.5
 
 
-## Very fast spinning flip into (or out of) the ball. Purely visual: control switches instantly.
+## Curl / uncurl: the limbs snap into (or out of) the brass seams in about 0.1 s while the body drops onto (or
+## rises off) the ground. Purely visual: control switches on the very first frame.
 func _animate_form(instant: bool) -> void:
-	if _form_tw != null:
-		_form_tw.kill()
-	_pawn.rotation = Vector3.ZERO
-	_pawn.scale = Vector3.ONE
-	_marble.scale = Vector3.ONE
+	var drop := FOOT_HEIGHT * 0.5 - MARBLE_RADIUS
 	if instant:
-		_pawn.visible = form == Form.FOOT
-		_marble.visible = form == Form.MARBLE
-		_glint.visible = _marble.visible
+		_limb_out = 1.0 if form == Form.FOOT else 0.0
+		_pop_offset = 0.0
 		return
-	_pawn.visible = true
-	_marble.visible = true
-	_form_tw = create_tween().set_parallel(true)
+	_pop_offset += drop if form == Form.MARBLE else -drop
 	if form == Form.MARBLE:
-		_marble.scale = Vector3.ONE * 0.3
-		_form_tw.tween_property(_pawn, "rotation:x", -TAU, 0.11)
-		_form_tw.tween_property(_pawn, "scale", Vector3.ONE * 0.25, 0.11)
-		_form_tw.tween_property(_marble, "scale", Vector3.ONE, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for i in 3:  # click, click, click
+			get_tree().create_timer(0.025 * float(i)).timeout.connect(func() -> void: _play(_snd_crack, 2.8 + 0.2 * float(i), -18.0))
+		_burst(global_position, Color(1, 1, 1, 0.5), 1.2)
 	else:
-		_pawn.scale = Vector3.ONE * 0.3
-		_pawn.rotation.x = TAU
-		_form_tw.tween_property(_pawn, "rotation:x", 0.0, 0.11)
-		_form_tw.tween_property(_pawn, "scale", Vector3.ONE, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_form_tw.tween_property(_marble, "scale", Vector3.ONE * 0.2, 0.08)
-	_form_tw.chain().tween_callback(func() -> void:
-		_pawn.visible = form == Form.FOOT
-		_marble.visible = form == Form.MARBLE
-		_glint.visible = _marble.visible
-		_pawn.rotation = Vector3.ZERO
-		_pawn.scale = Vector3.ONE
-		_marble.scale = Vector3.ONE)
-	_burst(global_position, Color(1, 1, 1, 0.6), 1.3)
+		_play(_snd_crack, 2.2, -16.0)
+		_eye_wide = 0.6
 
 
-## A quick flip for the double jump.
-func _flip_pawn(time: float) -> void:
-	if _form_tw != null and _form_tw.is_running():
-		return
-	_pawn.rotation.x = 0.0
-	var tw := create_tween()
-	tw.tween_property(_pawn, "rotation:x", -TAU, time)
-	tw.tween_callback(func() -> void: _pawn.rotation.x = 0.0)
+## Double jump: a tucked front flip.
+func _flip_pawn(_time: float) -> void:
+	_flip_t = 0.0
+
+
+func _ease_out_back(x: float) -> float:
+	var c1 := 1.70158
+	var c3 := c1 + 1.0
+	return 1.0 + c3 * pow(x - 1.0, 3.0) + c1 * pow(x - 1.0, 2.0)
 
 
 func _update_visuals(delta: float) -> void:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var speed := flat.length()
+	var on_floor := is_on_floor()
+	_idle_t += delta
+
+	# --- curl / uncurl: fold the limbs and move the body ---
+	var target_out := 1.0 if form == Form.FOOT else 0.0
+	_limb_out = move_toward(_limb_out, target_out, (12.0 if form == Form.MARBLE else 9.0) * delta)
+	_pop_offset = move_toward(_pop_offset, 0.0, 3.2 * delta)
+	var out_e := _ease_out_back(_limb_out) if form == Form.FOOT else _limb_out
+	_limbs_root.visible = _limb_out > 0.02
+	_limbs_root.scale = Vector3.ONE * maxf(out_e, 0.01)
+	_crown_top.visible = has_piece("king") and _limb_out > 0.6
+
+	# --- squash & stretch spring (landings, jumps) ---
+	if on_floor and not _vis_on_floor:
+		_squash_v += clampf(-_last_vy * 0.06, 0.0, 1.6)  # land: squash by impact
+	elif not on_floor and _vis_on_floor and velocity.y > 4.0:
+		_squash_v -= 1.0  # take-off: stretch
+	_vis_on_floor = on_floor
+	_last_vy = velocity.y
+	_squash_v += (-220.0 * _squash - 14.0 * _squash_v) * delta
+	_squash += _squash_v * delta
+	var sq := clampf(_squash, -0.25, 0.35)
+
 	if form == Form.MARBLE:
-		var flat := Vector3(velocity.x, 0.0, velocity.z)
-		var spin_axis := Vector3.UP.cross(flat.normalized()) if flat.length() > 0.1 else Vector3.ZERO
-		var spin := flat.length() / MARBLE_RADIUS
-		if charging:  # spin up hard while charging, in the aim direction
+		# rolling: spin the glass; charging spins it up hard in the aim direction
+		var spin_axis := Vector3.UP.cross(flat.normalized()) if speed > 0.1 else Vector3.ZERO
+		var spin := speed / MARBLE_RADIUS
+		if charging:
 			spin_axis = Vector3.UP.cross(charge_dir)
 			spin = 10.0 + 40.0 * clampf(charge_t / ac_full, 0.0, 1.0)
 		if spin_axis.length() > 0.01:
-			_marble.rotate(_visual.global_transform.basis.inverse() * spin_axis.normalized(), spin * delta)
-	elif Vector3(velocity.x, 0.0, velocity.z).length() > 0.5:
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-14.0 * delta))
+			_spin.rotate(_visual.global_transform.basis.inverse() * spin_axis.normalized(), spin * delta)
+		var csq := 0.25 * clampf(charge_t / ac_full, 0.0, 1.0) if charging else 0.0
+		_body.scale = Vector3(1.0 + sq * 0.5 + csq * 0.5, 1.0 - sq - csq, 1.0 + sq * 0.5 + csq * 0.5)
+		_body.position.y = lerpf(0.0, 0.25, _limb_out) + _pop_offset
+		_body.rotation = Vector3.ZERO
+	else:
+		# stand the eye back up, facing forward
+		_spin.basis = _spin.basis.orthonormalized().slerp(Basis.IDENTITY, 1.0 - exp(-14.0 * delta))
+		if speed > 0.5:
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-14.0 * delta))
+		# walk cycle
+		var swing := clampf(speed / run_speed, 0.0, 1.0)
+		if on_floor and speed > 0.3:
+			_walk_phase += delta * (7.0 + speed * 1.5)
+		var bob := absf(sin(_walk_phase)) * 0.06 * swing if on_floor else 0.0
+		var breathe := sin(_idle_t * 2.3) * 0.015 * (1.0 - swing)
+		for i in 2:
+			var s := sin(_walk_phase + PI * float(i))
+			var hip_x := -s * 0.75 * swing
+			var knee_x := maxf(0.0, s) * 1.0 * swing
+			if not on_floor:
+				hip_x = -0.55 if velocity.y > 0.0 else 0.15  # tuck rising, reach falling
+				knee_x = 1.0 if velocity.y > 0.0 else 0.25
+			_hips[i].rotation.x = lerp_angle(_hips[i].rotation.x, hip_x, 1.0 - exp(-20.0 * delta))
+			_knees[i].rotation.x = lerp_angle(_knees[i].rotation.x, knee_x, 1.0 - exp(-20.0 * delta))
+			var side := -1.0 if i == 0 else 1.0
+			var arm_x := s * 0.7 * swing
+			var arm_z := (0.5 + 0.1 * swing) * side
+			if not on_floor:
+				arm_x = -0.3
+				arm_z = (1.6 if velocity.y > 0.0 else 1.1) * side  # arms up in the air
+			_shoulders[i].rotation.x = lerp_angle(_shoulders[i].rotation.x, arm_x, 1.0 - exp(-18.0 * delta))
+			_shoulders[i].rotation.z = lerp_angle(_shoulders[i].rotation.z, arm_z, 1.0 - exp(-18.0 * delta))
+		# lean into speed, rock with each step, flip on a double jump
+		_lean = lerpf(_lean, 0.18 * swing if on_floor else 0.05, 1.0 - exp(-10.0 * delta))
+		_body.position.y = lerpf(0.0, 0.25, _limb_out) + _pop_offset + bob - sq * 0.12
+		_body.scale = Vector3(1.0 + sq * 0.5, 1.0 - sq + breathe, 1.0 + sq * 0.5)
+		if _flip_t >= 0.0:
+			_flip_t += delta / 0.3
+			var e := 1.0 - pow(1.0 - minf(_flip_t, 1.0), 3.0)
+			_body.rotation = Vector3(TAU * e, 0.0, 0.0)
+			if _flip_t >= 1.0:
+				_flip_t = -1.0
+				_body.rotation = Vector3.ZERO
+		else:
+			_body.rotation = Vector3(_lean, 0.0, sin(_walk_phase) * 0.06 * swing)
+
+	# --- the eye: blinks, narrows when charging, pops wide on a perfect ---
+	_eye_blink_t -= delta
+	if _eye_blink_t <= 0.0:
+		_eye_blink = 1.0
+		_eye_blinks += 1
+		_eye_blink_t = 2.2 + float(_eye_blinks % 3) * 0.9
+	_eye_blink = move_toward(_eye_blink, 0.0, delta / 0.12)
+	_eye_wide = move_toward(_eye_wide, 0.0, delta * 2.5)
+	var lid := 1.0 - 0.9 * sin(_eye_blink * PI) if _eye_blink > 0.0 else 1.0
+	var charge_k := clampf(charge_t / ac_full, 0.0, 1.0) if charging else 0.0
+	var wide := 1.0 + 0.35 * _eye_wide
+	_iris.scale = Vector3(wide, wide * lid * (1.0 - 0.35 * charge_k), 0.3)
+	_pupil.scale = Vector3(0.35 * (1.0 - 0.6 * charge_k) * (1.0 + 0.8 * _eye_wide), lid * (1.0 - 0.2 * charge_k), 0.3)
+	_glass_mat.emission_energy_multiplier = 2.0 * charge_k
+
 	_update_shadow()
 	_update_ring()
 	_update_clock()
@@ -1258,7 +1443,7 @@ func _update_clock() -> void:
 			_burst(global_position + Vector3.UP * 0.3, Color(1.0, 0.85, 0.3, 0.8), 0.9)  # ready!
 		return
 	_clock.visible = true
-	_clock.global_position = global_position + Vector3.UP * (0.3 if form == Form.FOOT else 0.0)
+	_clock.global_position = global_position + Vector3.UP * (0.05 if form == Form.FOOT else -0.2)  # on the chest, below the eye
 	_clock_mat.set_shader_parameter("fill", 1.0 - king_cooldown / blink_cooldown)
 
 
@@ -1353,7 +1538,7 @@ func _burst(pos: Vector3, color: Color, size: float) -> void:
 	tw.chain().tween_callback(mi.queue_free)
 
 
-## One ghost in the blink trail: a gold, see-through copy of the Pawn that fades fast.
+## One ghost in the blink trail: a gold, see-through Taw that fades fast.
 func _ghost(pos: Vector3, k: float) -> void:
 	var parent := get_parent()
 	if parent == null:
@@ -1362,14 +1547,25 @@ func _ghost(pos: Vector3, k: float) -> void:
 	parent.add_child(g)
 	g.global_position = pos
 	g.rotation.y = _visual.rotation.y
-	var mat := _unshaded(Color(1.0, 0.86, 0.35, 0.55 - 0.25 * k))
-	for c in _pawn.get_children():
-		if c is MeshInstance3D:
-			var m := MeshInstance3D.new()
-			m.mesh = (c as MeshInstance3D).mesh
-			m.material_override = mat
-			g.add_child(m)
-			m.position = (c as MeshInstance3D).position
+	var mat := _unshaded(Color(1.0, 0.86, 0.35, 0.5 - 0.25 * k))
+	var sph := SphereMesh.new()
+	sph.radius = MARBLE_RADIUS
+	sph.height = MARBLE_RADIUS * 2.0
+	var body := MeshInstance3D.new()
+	body.mesh = sph
+	body.material_override = mat
+	g.add_child(body)
+	body.position.y = _body.position.y
+	if _limb_out > 0.5:
+		var leg := CapsuleMesh.new()
+		leg.radius = 0.07
+		leg.height = 0.62
+		for side in [-1.0, 1.0]:
+			var l := MeshInstance3D.new()
+			l.mesh = leg
+			l.material_override = mat
+			g.add_child(l)
+			l.position = Vector3(0.2 * side, _body.position.y - 0.66, 0.0)
 	var tw := g.create_tween().set_parallel(true)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.28)
 	tw.tween_property(g, "scale", Vector3(0.85, 1.05, 0.85), 0.28)

@@ -58,5 +58,17 @@ A marble wearing a hollow pawn costume that splits and folds into a band when it
 - Eye swirl: warm amber by default. It takes the colour of the latest promotion (gold for King, red for Checker).
 - Wood: honey varnish. Brass: warm gold. Felt: red.
 
-## Next step
-Once a concept is chosen, I can build a **procedural prototype** in Godot from primitives: the marble body, fold-out limbs, a moving eye, and spring squash and stretch. You can judge the feel before any Blender work.
+## Status: Taw prototype built (2026-11-24)
+Taw is now the playable character, built from simple shapes in code (`scripts/player/player.gd`, `_build_visuals` / `_update_visuals`):
+- **Body:** a deep cobalt glass marble with a brass band, two seams, a fixed glint and tiny bubbles.
+- **Eye:** on the surface, a red/amber iris with a slit pupil. It blinks, narrows while charging and pops wide on a perfect, and its colour follows your latest piece.
+- **Limbs:** wooden legs (hip and knee) with felt feet, and arms with felt mitts.
+- **Animation, all procedural:**
+  - a walk cycle with arm swing, bob, lean into speed and side-to-side rock
+  - tucked legs rising and reaching legs falling, arms up in the air
+  - a spring squash on landing and a stretch on take-off, plus idle breathing
+  - a tucked front flip on the double jump
+- **Curling:** the limbs fold into the seams with three clicks while the body drops onto the ground (about 0.1 s, purely visual, so control is instant). Uncurling springs them out with an overshoot.
+- **Trinkets and effects:** the King's crown sits on top of the band, the blink ghosts are Taw-shaped, and the cooldown disc sits on the chest.
+
+Next: hand-play for feel, then a Blender model and rig that replaces the shapes while keeping the same procedural layers.

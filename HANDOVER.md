@@ -15,6 +15,7 @@ For the next Claude picking up this project. Read this first, then `CLAUDE.md` (
 - Engine source for API checks: `C:\GameDesign\godot-master` (4.8-dev, read-only reference)
 
 ## Where things stand
+- **Character:** Taw, a living glass marble with fold-out wooden limbs, built from shapes in code with procedural animation. Capture frames with `--write-movie <file.png> --fixed-fps 30 -- --autotest --no-ui`.
 - **Design:** a broad first pass covering vision, moveset, pieces, world web, generator rules, playtester, marble-run track, bullet hell, game feel and setting. Everything is in `design/` (start at `design/00-vision.md`).
 - **Playable:** one hand-built test level, **TL-00 Move Lab** (the main scene). It has 10 sections plus a practice arena (walk *backwards* off the start pad).
 - **Not built yet:** the level generator, the playtester, the world web / pinboard hub, enemies, menus, assist options, ledge assist, real art.
@@ -94,7 +95,7 @@ The other runs are `--autotest-pieces`, `--autotest-bullets`, `--autotest-arena`
 - Before relying on a Godot API, check it against `C:\GameDesign\godot-master/doc/classes/<Class>.xml` (the engine source is newer than the 4.7 target, so watch for version skew).
 
 ## Open questions (full list in `design/open-questions.md`)
-0. **Main character:** pick a concept in `design/12-character.md` (recommended: **Taw**, a living shooter marble with fold-out wooden limbs), then build a procedural prototype.
+0. **Main character:** **Taw** (a living shooter marble with fold-out wooden limbs) is chosen and built as a procedural prototype; see `design/12-character.md`. Next is a Blender model and rig.
 1. Which pieces complete the ring, and is it 6 or 8? Recommended: King, Checker, Knight, Die, Reversi *or* Coin, Spinning Top. The Bishop is also written up.
 2. When more pieces are decided, which buttons do they get (Y is free), or do boards choose which pieces are active?
 3. Adopt the proposed Pawn moves En Passant (side-hop) and Tap Down (stamp shockwave)?
