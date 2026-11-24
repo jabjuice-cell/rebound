@@ -14,7 +14,7 @@ Save the image as `design/ref/knit_reference.png` so it lives with the project. 
 - `art/blender/build_knit.py` builds Knit from the concept sheet in Blender 5.3 and exports `art/models/knit.glb`. It is one skinned mesh on a rig (root, torso, head, arms, thighs, shins, ball): a big knitted head, dark four-hole button eyes with a yellow X stitch, a stitched smile, a small body, chunky arms and legs, and a wound ball of thick plied yarn.
 - **Clips (made in Blender):** idle, run, jump, fall, curl. The game advances the AnimationPlayer by hand each physics tick, so it stays deterministic. Run speed follows ground speed. The curl clip is scrubbed by the curl amount, so tucking in and unrolling are one animation played both ways.
 - The game still adds its own squash, lean, flip and rolling spin on top.
-- Polish still to do: the stitches pinch at the top of the head; the yarn tail is drawn separately and is still pink.
+- The head's stitch rows run over the top and down the face (its pinch points sit at the sides). The yarn tail uses the yarn colour.
 - Rebuild: `blender.exe --background --factory-startup --python art/blender/build_knit.py -- <project root> [preview.png]`, then `--import` in Godot. If the glb is missing, the old primitive Knit is used.
 
 ## Decided: one character, Knit, with craft tools (built 2026-11-24)

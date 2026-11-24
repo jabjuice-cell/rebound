@@ -113,7 +113,7 @@ BODY = Part()
 BALL = Part()
 
 
-def lathe(profile, centre, seg, u_rep, v_rep, axis_rot=None, wobble=0.0):
+def lathe(profile, centre, seg, u_rep, v_rep, axis_rot=None, wobble=0.0, swap_uv=False):
     """Surface of revolution round the local y axis; profile = [(radius, y)] top to bottom.
     axis_rot: a 3x3 (Godot space) applied before moving to centre."""
     verts, uvs, faces = [], [], []
@@ -126,7 +126,8 @@ def lathe(profile, centre, seg, u_rep, v_rep, axis_rot=None, wobble=0.0):
             if axis_rot is not None:
                 p = axis_rot @ p
             verts.append(p + Vector(centre))
-            uvs.append((j / seg * u_rep, 1.0 - i / (rings - 1) * v_rep))
+            uu, vv = j / seg * u_rep, 1.0 - i / (rings - 1) * v_rep
+            uvs.append((vv, uu) if swap_uv else (uu, vv))
     for i in range(rings - 1):
         for j in range(seg):
             a = i * (seg + 1) + j
@@ -176,7 +177,11 @@ HIP_X = 0.12
 SHOULDER = Vector((0.19, -0.06, 0.0))
 
 # head (slightly wider than tall, like the sheet)
-v, f, uv = lathe(dome(HEAD_R * 0.96, HEAD_R, HEAD_R * 0.92, 16), HEAD_C, 44, 1.3, 0.65, Matrix.Diagonal((1.04, 1.0, 1.0)), 0.018)
+# the head is turned on its side (axis through the ears) so the stitch rows run cleanly over the top and
+# down the face; the pinch points sit at the sides, under the eyes' line, where real amigurumi hides them too
+v, f, uv = lathe(dome(HEAD_R * 1.0, HEAD_R, HEAD_R * 1.0, 16), (0, 0, 0), 48, 1.0, 0.55,
+                 Matrix.Rotation(-math.pi * 0.5, 3, "Z") @ Matrix.Diagonal((1.0, 1.04, 1.0)), 0.018, True)
+v = [Vector((p.x, p.y * (0.96 if p.y > 0 else 0.92), p.z)) + HEAD_C for p in v]
 BODY.add(v, f, uv, M_YARN, rigid("head"))
 # torso: a small round body under the head
 v, f, uv = lathe(dome(TORSO_TOP - TORSO_C, 0.2, TORSO_C - TORSO_BOT, 10), (0, TORSO_C, 0), 30, 0.8, 0.4, None, 0.02)

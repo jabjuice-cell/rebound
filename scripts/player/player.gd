@@ -247,6 +247,7 @@ func _ready() -> void:
 	_build_visuals()
 	_yarn = YarnFx.new()
 	add_child(_yarn)
+	_yarn.set_color(yarn_col)  # the tail is the same yarn as Knit
 	_yarn.setup(KNIT_YARN)
 	_yarn.trail_life = Rules.physics.get("yarn", {}).get("trail_life", 6.0)
 	_yarn.trail_spacing = Rules.physics.get("yarn", {}).get("trail_spacing", 0.22)

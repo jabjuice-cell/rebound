@@ -66,8 +66,8 @@ var _mat: StandardMaterial3D
 func set_color(color: Color) -> void:
 	if _mat == null:
 		return
-	_mat.albedo_color = color.lightened(0.25)
-	_mat.emission = color
+	_mat.albedo_color = color.lightened(0.05)
+	_mat.emission = color * 0.35  # a soft glow; it reads as yarn, not neon
 
 
 func reset() -> void:
