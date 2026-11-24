@@ -369,7 +369,9 @@ func _physics_process(delta: float) -> void:
 		cycle_yarn_color()
 	if f.select_tool != "":
 		select_tool(f.select_tool)
-	if f.tool_direct != "":
+	if f.tool_direct == "tape_or_scissors":  # D-pad left: tape, press again for scissors
+		select_tool("scissors" if tool == "tape" else "tape")
+	elif f.tool_direct != "":
 		select_tool(f.tool_direct)
 	if f.tool_cycle != 0:
 		_cycle_tool(f.tool_cycle)
@@ -540,8 +542,6 @@ func _physics_marble(f: InputFrame, delta: float) -> void:
 			_charge_begin(true)
 	else:
 		_air_marble(f, delta)
-		if (f.b_pressed or (f.checker_pressed and not can("swing"))) and charge_ready and not charging:
-			_charge_begin(false)
 
 	var v_before := velocity
 	move_and_slide()

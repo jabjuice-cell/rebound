@@ -6,10 +6,10 @@ extends CanvasLayer
 
 const CONTROLS := "CONTROLS   (gamepad  /  keyboard)\n" \
 	+ "Move: Left stick / WASD    Camera: Right stick / Arrows    Jump: A / Space (again in the air = double jump)\n" \
-	+ "Ball: hold RT or LT (Shift / Ctrl), or toggle with RB / Tab.  As the ball: A = jump, tap on impact = PERFECT, hold B = charge\n" \
-	+ "TOOLS: hold LB / G for the wheel (or D-pad left/right, Z / V, keys 1-6).  B / Q uses the tool on foot:\n" \
-	+ "   pins = hold to aim, let go to fire;  spare buttons = drop (air) / toss (ground);  snap = blink;  tape = steer;  scissors = snip\n" \
-	+ "YARN: X / E near a pin: ball = spin and fling, on foot = pull it, mid-air = hang.   D-pad up / C = yarn colour.   Y / F = tape dispenser\n" \
+	+ "Ball: hold RT or LT (Shift / Ctrl), or toggle with RB / Tab.  As the ball: A = jump, tap on impact = PERFECT, hold B on the ground = charge\n" \
+	+ "TOOLS on the D-pad (keys 1-5):  up = pins,  right = snap,  down = spare buttons,  left = tape (press again: scissors)\n" \
+	+ "   B / Q uses the tool on foot:  pins = hold to aim, let go to fire;  buttons = drop (air) / toss (ground);  snap = blink;  tape = steer;  scissors = snip\n" \
+	+ "YARN: X / E near a pin: ball = spin and fling, on foot = pull it, mid-air = hang.   C = yarn colour.   Y / F = tape dispenser\n" \
 	+ "Back / Backspace: restart section     Esc: quit"
 
 var _title: Label

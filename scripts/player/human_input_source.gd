@@ -21,11 +21,14 @@ func sample() -> InputFrame:
 	f.y_held = Input.is_action_pressed("interact")
 	f.y_released = Input.is_action_just_released("interact")
 	f.color_pressed = Input.is_action_just_pressed("yarn_color")
-	f.wheel_held = Input.is_action_pressed("tool_wheel")
-	if Input.is_action_just_pressed("tool_prev"):
-		f.tool_cycle = -1
-	elif Input.is_action_just_pressed("tool_next"):
-		f.tool_cycle = 1
+	if Input.is_action_just_pressed("tool_up"):
+		f.tool_direct = "pins"
+	elif Input.is_action_just_pressed("tool_right"):
+		f.tool_direct = "snap"
+	elif Input.is_action_just_pressed("tool_down"):
+		f.tool_direct = "buttons"
+	elif Input.is_action_just_pressed("tool_left"):
+		f.tool_direct = "tape_or_scissors"
 	for i in 6:
 		if Input.is_action_just_pressed("tool_%d" % (i + 1)):
 			f.tool_direct = Player.TOOLS[i]

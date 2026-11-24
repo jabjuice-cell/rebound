@@ -19,10 +19,11 @@ func _ready() -> void:
 	_button("b_action", JOY_BUTTON_B, [KEY_Q])  # Pawn: King's Step. Marble: charge
 	_button("curl_toggle", JOY_BUTTON_RIGHT_SHOULDER, [KEY_TAB])  # RB: toggle the ball instead of holding RT
 	_button("interact", JOY_BUTTON_Y, [KEY_F])  # tape dispensers
-	_button("yarn_color", JOY_BUTTON_DPAD_UP, [KEY_C])  # Knit: change yarn colour
-	_button("tool_wheel", JOY_BUTTON_LEFT_SHOULDER, [KEY_G])  # hold for the tool wheel
-	_button("tool_prev", JOY_BUTTON_DPAD_LEFT, [KEY_Z])
-	_button("tool_next", JOY_BUTTON_DPAD_RIGHT, [KEY_V])
+	_button("yarn_color", JOY_BUTTON_INVALID, [KEY_C])  # Knit: change yarn colour (keyboard)
+	_button("tool_up", JOY_BUTTON_DPAD_UP, [])  # pins
+	_button("tool_right", JOY_BUTTON_DPAD_RIGHT, [])  # snap
+	_button("tool_down", JOY_BUTTON_DPAD_DOWN, [])  # spare buttons
+	_button("tool_left", JOY_BUTTON_DPAD_LEFT, [])  # tape / scissors
 	var digits := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 	for i in 6:
 		_button("tool_%d" % (i + 1), JOY_BUTTON_INVALID, [digits[i]])

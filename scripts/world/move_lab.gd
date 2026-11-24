@@ -410,23 +410,22 @@ func _build() -> void:
 
 	# ---- 6: Air charge -----------------------------------------------------
 	b.plat(0, 7.0, -92.6, -98.6, 6.0, C_PAD)
-	_section("6 - CHARGE IN THE AIR",
-		"As the Marble in the AIR, HOLD B or X (Q / E): you hang almost still while it charges.\n"
-		+ "The arrow shows your line. Charges only go flat (horizontal): aim with the stick, no stick = the way you're facing.\n"
-		+ "Let go to DASH: a long, flat burst, stronger the longer you hold (full at 0.5 s). It never fires by itself.\n"
+	_section("6 - CHARGE & JELLY",
+		"As the Marble ON THE GROUND, hold B / Q to charge, aim with the stick, and let go to launch.\n"
+		+ "The yarn shows your line. Charges only work from the ground, and only go flat (horizontal).\n"
+		+ "Stronger the longer you hold (full at 0.5 s). It never fires by itself.\n"
 		+ "One per jump. It refills when you land OR on any PERFECT rebound.\n"
-		+ "Part 1: jump, curl, charge across the gap.\n"
-		+ "Part 2: drop onto the pink jelly (it bounces you high and refills the charge), then charge across again.",
+		+ "Part 1: charge on the ledge and launch across the gap.\n"
+		+ "Part 2: roll off fast onto the pink jelly: it bounces you high and your rolling speed carries you across.",
 		Vector3(0, 7.0, -95.6), Vector2(6, 6), Vector3(0, 7.85, -94.0))
-	b.plat(0, 4.5, -107.6, -111.6, 4.0, C_GRN)
+	b.plat(0, 4.5, -105.6, -111.6, 4.0, C_GRN)  # 7 m gap: a full ground charge clears it
 	b.plat(0, 0.0, -113.6, -117.6, 4.0, LevelBuilder.JELLY, ["jelly"])
 
 	# ---- 7: King -----------------------------------------------------------
 	b.plat(0, 1.5, -124.6, -129.6, 6.0, C_PAD)
 	_section("7 - BUTTON: THE SNAP",
-		"Knit's TOOLS: hold LB for the tool wheel (or D-pad left/right, keys 1-6). B uses the tool. This section hands you the SNAP.
-Step on the gold pedestal to unlock the SNAP tool.
-"
+		"Knit's TOOLS are on the D-pad (keys 1-5): up = pins, right = snap, down = spare buttons, left = tape / scissors. B uses the tool.\n"
+		+ "Step on the gold pedestal to unlock the SNAP tool.\n"
 		+ "SNAP (on foot): B / Q (+ stick) = snap like a press-stud one square (2 m) in any of 8 directions. You keep your speed.\n"
 		+ "Blinks pass through THIN YELLOW BARS (not solid walls). You're briefly invulnerable.\n"
 		+ "CAN'T MOVE INTO CHECK: a blink into a hazard is refused. Find the safe square.\n"
@@ -446,9 +445,10 @@ Step on the gold pedestal to unlock the SNAP tool.
 	# ---- 8: Checker --------------------------------------------------------
 	b.plat(0, 1.5, -152.1, -156.1, 6.0, C_PAD)
 	_section("8 - SPARE BUTTONS",
-		"Step on the red pedestal to unlock SPARE BUTTONS. Swap between the snap and spare buttons with LB or the D-pad.\n"
+		"Step on the red pedestal to unlock SPARE BUTTONS. D-pad right = snap, D-pad down = spare buttons.\n"
 		+ "Walk over or land on loose buttons to collect them (max 8). The big counter bottom-right shows how many you have.\n"
-		+ "X / E (as the PAWN): in the AIR = drop one just ahead of your feet. On the GROUND = TOSS one about 3 m ahead.\nSNAP (B / Q) toward a button and you land perfectly on top: toss ahead, then snap onto it.\n"
+		+ "With spare buttons picked, B / Q: in the AIR = drop one just ahead of your feet. On the GROUND = TOSS one about 3 m ahead.\n"
+		+ "Then switch to the SNAP (D-pad right) and snap toward the button: you land perfectly on top.\n"
 		+ "Jump on top of a button and drop another to stack it: 2 high = KINGED, a springy jump (gold rim).\n"
 		+ "Cross the big gap on footholds, then build your way up the wall. Run out and you're stuck, so don't waste them!",
 		Vector3(0, 1.5, -154.1), Vector2(6, 4), Vector3(0, 2.35, -152.6), "buttons")
@@ -526,7 +526,7 @@ func _build_craft_yard() -> void:
 	b.block(-6.0, -5.4, 0.0, 4.0, 70.0, 76.0, C_WALL)
 	b.block(-10.6, -5.4, 4.0, 4.4, 70.0, 76.0, C_WALL)
 	b.token(Vector3(-8.0, 1.2, 74.0), self)
-	b.label(Vector3(-8.0, 5.5, 69.0), "SCISSORS\nSelect scissors (LB), face the dotted line, press B to snip")
+	b.label(Vector3(-8.0, 5.5, 69.0), "SCISSORS\nD-pad left twice for scissors, face the dotted line, press B to snip")
 	b.label(Vector3(9.0, 8.0, 77.0), "STICKY TAPE (anyone)\nStand at the dispenser, press Y / F, steer the tape\nround the wall until it sticks to the far ledge")
 
 
@@ -657,7 +657,7 @@ func _build_arena() -> void:
 
 	# checker ledge (right)
 	b.block(9.0, 13.0, 0.0, 4.0, 30.0, 34.0, C_PUR)
-	b.label(Vector3(11.0, 6.5, 32.0), "SPARE BUTTONS: X / E as Button (infinite here)\nAir = drop, ground = toss, snap onto one")
+	b.label(Vector3(11.0, 6.5, 32.0), "SPARE BUTTONS: D-pad down, then B (infinite here)\nAir = drop, ground = toss, snap onto one")
 
 	# marble runner: climb the tower (from the glass platform), curl up and roll (left middle)
 	b.block(-19.5, -17.5, 0.0, 5.5, 20.0, 21.5, C_CARD)
