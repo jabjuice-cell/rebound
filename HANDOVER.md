@@ -15,7 +15,7 @@ For the next Claude picking up this project. Read this first, then `CLAUDE.md` (
 - Engine source for API checks: `C:\GameDesign\godot-master` (4.8-dev, read-only reference)
 
 ## Where things stand
-- **Character:** Taw, a living glass marble with fold-out wooden limbs, built from shapes in code with procedural animation. Capture frames with `--write-movie <file.png> --fixed-fps 30 -- --autotest --no-ui`.
+- **Characters:** **Knit** (a yarn ball creature, the default) has every move plus a yarn tail that points charges, a rolling yarn trail, and the pivot-pin swing (hold Y / F as the ball). **Taw** (a living glass marble with fold-out wooden limbs, built from shapes in code with procedural animation) keeps the old move set. Switch on the arena pedestals. Capture frames with `--write-movie <file.png> --fixed-fps 30 -- --autotest --no-ui`.
 - **Design:** a broad first pass covering vision, moveset, pieces, world web, generator rules, playtester, marble-run track, bullet hell, game feel and setting. Everything is in `design/` (start at `design/00-vision.md`).
 - **Playable:** one hand-built test level, **TL-00 Move Lab** (the main scene). It has 10 sections plus a practice arena (walk *backwards* off the start pad).
 - **Not built yet:** the level generator, the playtester, the world web / pinboard hub, enemies, menus, assist options, ledge assist, real art.

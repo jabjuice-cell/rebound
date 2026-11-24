@@ -75,3 +75,14 @@ Taw is now the playable character, built from simple shapes in code (`scripts/pl
 - **Trinkets and effects:** the King's crown sits on top of the band, the blink ghosts are Taw-shaped, and the cooldown disc sits on the chest.
 
 Next: hand-play for feel, then a Blender model and rig that replaces the shapes while keeping the same procedural layers.
+
+
+## Prototype: Knit vs Taw (2026-11-24)
+Both are playable. Step on the pedestals at the practice arena entrance to switch.
+- **Knit** (the default) is a mustard yarn ball with button eyes, a stitched smile and chunky knitted limbs. It has every move, plus:
+  - **Yarn tail:** a loose strand dangles behind. While charging, it whips out and stiffens toward where the charge will go, buzzing at full charge (it replaces Taw's arrow).
+  - **Yarn trail:** rolling lays a strand behind you. Yarn laid in the air drapes down onto the floor, and the trail fades after 6 s. A swing leaves a circle round the pin.
+  - **Pivot pins:** as the ball, **hold Y / F** near a dressmaker's pin (big shiny pink head, cork post) to latch on. You orbit at your current distance, speeding up to 20 m/s while you hold; let go to **fling** off at a tangent. The swing runs on the same fixed game tick as everything else, so it's smooth and repeatable; the yarn itself is visual-only rope physics.
+- **Taw** is the glass marble with the old move set, for comparison.
+
+Not built yet: yarn wrapping round several pins, stitching tightropes between pins, throwing your own pins, cotton-reel refills.

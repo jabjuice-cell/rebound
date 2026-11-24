@@ -17,6 +17,7 @@ func _ready() -> void:
 	_button("jump", JOY_BUTTON_A, [KEY_SPACE])
 	_button("checker", JOY_BUTTON_X, [KEY_E])
 	_button("b_action", JOY_BUTTON_B, [KEY_Q])  # Pawn: King's Step. Marble: charge
+	_button("latch", JOY_BUTTON_Y, [KEY_F])  # Knit: latch onto a pivot pin
 	_button("restart", JOY_BUTTON_BACK, [KEY_BACKSPACE])
 
 

@@ -156,5 +156,15 @@
       1
     ],
     "hazard_outlines": false
+  },
+  "yarn": {
+    "_doc": "Knit's pivot-pin swing. Hold Y near a pin as the ball: latch, spin up around it, let go to fling. Trail/tail are visual only.",
+    "latch_range": 4.5,
+    "min_radius": 1.2,
+    "spin_accel": 22.0,
+    "spin_max": 20.0,
+    "min_speed": 7.0,
+    "trail_life": 6.0,
+    "trail_spacing": 0.22
   }
 }

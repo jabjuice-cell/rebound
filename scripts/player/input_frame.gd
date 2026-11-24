@@ -14,4 +14,7 @@ var b_released: bool = false
 var checker_pressed: bool = false  # X: Pawn = drop a checker (in the air), Marble = charge (like B)
 var checker_held: bool = false
 var checker_released: bool = false
+var y_pressed: bool = false  # Y: Knit latches onto a pivot pin (hold), release = fling
+var y_held: bool = false
+var y_released: bool = false
 var restart: bool = false

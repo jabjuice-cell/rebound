@@ -22,7 +22,8 @@ const ARENA_TITLE := "PRACTICE ARENA"
 const ARENA_HINT := "Every move is unlocked here and checkers are infinite. Die and you respawn in the arena.\n" \
 	+ "Stations: glass to break with a PERFECT landing (left), a wall-rebound CHIMNEY (back left), BLINK fences and a check zone (centre),\n" \
 	+ "JELLY trampolines to high ledges (centre back), a slope + kicker for ROLL / POP / CHARGE LAUNCH (right),\n" \
-	+ "a high ledge for CHECKER stacks (right), and two ROOK TURRETS for bullet-hell blink practice (back).\n" \
+	+ "a high ledge for CHECKER stacks (right), two ROOK TURRETS for bullet-hell blink practice (back),\n" \
+	+ "PIVOT PINS for Knit's swing (right middle) and two pedestals by the entrance to switch between KNIT and TAW.\n" \
 	+ "Walk back onto the start pad to return to the course."
 
 var b: LevelBuilder
@@ -82,6 +83,17 @@ func _ready() -> void:
 		player.input_source = ScriptedInputSource.new([
 			{"from": 5, "to": 1000, "input": "curl"},
 			{"from": 5, "to": 120, "input": "move", "value": Vector2(0, 1)},  # nudge into the trough
+		])
+	elif "--autotest-yarn" in args:
+		_autotest = true
+		_enter_arena()
+		player.global_position = Vector3(8.0, 0.85, 18.0)  # 3 m in front of a pin
+		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
+		player.input_source = ScriptedInputSource.new([
+			{"from": 5, "to": 700, "input": "curl"},
+			{"from": 10, "to": 50, "input": "move", "value": Vector2(1, 0)},  # roll sideways past the pin
+			{"from": 50, "to": 230, "input": "y"},                             # latch, spin up, release = fling
+			{"from": 400, "to": 460, "input": "b"},                            # charge (the yarn points the way)
 		])
 	elif "--autotest-arena" in args:
 		_autotest = true
@@ -221,6 +233,9 @@ func _refresh_hud() -> void:
 	var blink := "-"
 	if player.has_piece("king"):
 		blink = "ready" if player.king_cooldown <= 0.0 else "%.1f s" % player.king_cooldown
+	form = ("Knit, " if player.character == "knit" else "Taw, ") + form
+	if player.latched:
+		form += " (swinging)"
 	var where := "Practice arena" if in_arena else "Section %d / %d" % [current + 1, sections.size()]
 	hud.set_status("Form: %s\nPieces: %s\nAir charge: %s    Blink: %s\nPerfect chain: %d\nDeaths: %d    Tokens: %d (+%d held)\n%s" % [
 		form, pieces, "ready" if player.charge_ready else "used", blink,
@@ -468,6 +483,17 @@ func _build_arena() -> void:
 	run.append(Vector3(-12.0, 0.05, 23.0))
 	b.trough(run, 1.6, 0.7, C_ORG)
 	b.label(Vector3(-18.5, 10.5, 22.0), "MARBLE RUNNER\nClimb the tower from the glass platform,\ncurl up and roll down")
+
+	# characters: step on a pedestal to switch (Knit has every move plus yarn; Taw has the old set)
+	b.character_pedestal(Vector3(-4.0, 0.0, 11.5), "taw", Color(0.25, 0.45, 1.0))
+	b.label(Vector3(-4.0, 3.0, 11.5), "TAW\nglass marble (old moves)")
+	b.character_pedestal(Vector3(4.0, 0.0, 11.5), "knit", Color(0.95, 0.68, 0.2))
+	b.label(Vector3(4.0, 3.0, 11.5), "KNIT\nyarn ball (all moves + yarn)")
+
+	# pivot pins for Knit's swing (right middle)
+	for pp in [Vector3(8.0, 0.0, 15.0), Vector3(12.5, 0.0, 21.0), Vector3(7.5, 0.0, 25.0), Vector3(12.0, 0.0, 27.5)]:
+		b.pivot_pin(pp)
+	b.label(Vector3(10.0, 4.8, 20.0), "PIVOT PINS (Knit)\nCurl up, roll near a pin, HOLD Y / F to spin round it,\nlet go to FLING. Your yarn points where a charge will go")
 
 	# rook turrets for bullet-hell practice (back)
 	b.block(-10.0, -6.0, 0.0, 0.02, 26.5, 46.0, C_LANE)

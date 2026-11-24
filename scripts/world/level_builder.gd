@@ -378,6 +378,52 @@ func tossed_checker(pos: Vector3, vel: Vector3, level: Node) -> void:
 	t.global_position = pos
 
 
+## A dressmaker's pivot pin in a cork post: Knit latches on and swings round it. (Hazards are drawing pins;
+## pivot pins are tall, with a big shiny round head, so they never look alike.)
+func pivot_pin(pos: Vector3) -> void:
+	block(pos.x - 0.35, pos.x + 0.35, pos.y, pos.y + 1.0, pos.z - 0.35, pos.z + 0.35, Color(0.72, 0.52, 0.34))
+	var shaft := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.03
+	cm.bottom_radius = 0.03
+	cm.height = 1.2
+	shaft.mesh = cm
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.8, 0.82, 0.86)
+	steel.metallic = 1.0
+	steel.roughness = 0.2
+	shaft.material_override = steel
+	root.add_child(shaft)
+	shaft.position = pos + Vector3(0, 1.6, 0)
+	var head := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.22
+	sm.height = 0.44
+	head.mesh = sm
+	head.material_override = mat(Color(1.0, 0.35, 0.6))
+	root.add_child(head)
+	head.position = pos + Vector3(0, 2.3, 0)
+	var marker := Node3D.new()
+	marker.add_to_group("pivot_pin")
+	root.add_child(marker)
+	marker.position = pos
+
+
+## Step on it to play as this character.
+func character_pedestal(pos: Vector3, id: String, color: Color) -> void:
+	var base := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.9
+	cm.bottom_radius = 1.05
+	cm.height = 0.2
+	base.mesh = cm
+	base.material_override = mat(color, "glow")
+	root.add_child(base)
+	base.position = pos + Vector3(0, 0.1, 0)
+	var p := _area(CharacterPedestal.new(), pos + Vector3(0, 1.0, 0), Vector3(1.8, 2.0, 1.8)) as CharacterPedestal
+	p.char_id = id
+
+
 ## A box with any orientation.
 func oriented_box(xf: Transform3D, size: Vector3, color: Color, groups: Array = [], layer: int = LAYER_WORLD) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -518,6 +564,17 @@ class PlacedChecker extends StaticBody3D:
 				var tw := c.create_tween()
 				tw.tween_property(c, "position:y", base - 0.14, 0.05)
 				tw.tween_property(c, "position:y", base, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+class CharacterPedestal extends Area3D:
+	var char_id := "knit"
+
+	func _ready() -> void:
+		body_entered.connect(_on_body)
+
+	func _on_body(body: Node3D) -> void:
+		if body is Player:
+			body.call_deferred("set_character", char_id)
 
 
 class TossedChecker extends Node3D:

@@ -9,6 +9,7 @@ const CONTROLS := "CONTROLS   (gamepad  /  keyboard)\n" \
 	+ "PAWN:    A / Space = jump (again in the air = double jump)    B / Q = King's Step    X / E = Checker (air: drop, ground: toss)\n" \
 	+ "MARBLE:  hold RT or LT (Shift / Ctrl) to curl.  A = jump, tap as you hit something = PERFECT\n" \
 	+ "         hold B or X (Q / E) = charge (aim with the stick), release = launch / dash.  Flick the stick backwards = brake\n" \
+	+ "KNIT only:  as the ball, hold Y / F near a pivot pin = latch and spin round it, let go = fling\n" \
 	+ "Let go of the curl in the air = Pop.     Back / Backspace: restart section     Esc: quit"
 
 var _title: Label

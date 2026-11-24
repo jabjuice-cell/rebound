@@ -32,7 +32,20 @@ const EYE_COLORS := {
 	"checker": Color(0.95, 0.15, 0.25),
 }
 
+const KNIT_YARN := Color(0.93, 0.66, 0.2)
+
 var input_source: InputSource = HumanInputSource.new()
+var character: String = "knit"  # "knit" (yarn creature: every move + yarn moves) or "taw" (glass marble: the old set)
+var latched: bool = false
+var pin_pos: Vector3 = Vector3.ZERO
+var swing_radius: float = 2.0
+var swing_dir: float = 1.0
+var latch_range: float = 4.5
+var latch_min_radius: float = 1.2
+var spin_accel: float = 22.0
+var spin_max: float = 20.0
+var swing_min_speed: float = 7.0
+var _yarn: YarnFx
 var camera_basis: Basis = Basis.IDENTITY  # written by the camera rig
 var aim_screen_plane: bool = false  # kept for camera zones (unused by the horizontal charge)
 var shake_request: float = 0.0  # read by the camera rig
@@ -149,8 +162,8 @@ var _form_tw: Tween
 # --- Taw: a glass marble body with fold-out wooden limbs (procedural animation) ---
 var _body: Node3D  # the marble body; sits on the legs as Taw, drops to the centre as the Marble
 var _spin: Node3D  # rolls with the Marble: glass, eye, band and seams
-var _iris: MeshInstance3D
-var _pupil: MeshInstance3D
+var _iris: Node3D
+var _pupil: Node3D
 var _iris_mat: StandardMaterial3D
 var _glass_mat: StandardMaterial3D
 var _limbs_root: Node3D
@@ -188,6 +201,11 @@ func _ready() -> void:
 	_shape.shape = _capsule
 	add_child(_shape)
 	_build_visuals()
+	_yarn = YarnFx.new()
+	add_child(_yarn)
+	_yarn.setup(KNIT_YARN)
+	_yarn.trail_life = Rules.physics.get("yarn", {}).get("trail_life", 6.0)
+	_yarn.trail_spacing = Rules.physics.get("yarn", {}).get("trail_spacing", 0.22)
 	_snd_crack = _make_audio("res://audio/sfx/crack.wav")
 	_snd_chime = _make_audio("res://audio/sfx/chime.wav")
 
@@ -241,6 +259,12 @@ func _load_tuning() -> void:
 	dash_time = ac.get("dash_time", 0.2)
 	dash_exit_mult = ac.get("dash_exit_mult", 0.5)
 	ac_preview = ac["preview_time"]
+	var yarn: Dictionary = p.get("yarn", {})
+	latch_range = yarn.get("latch_range", 4.5)
+	latch_min_radius = yarn.get("min_radius", 1.2)
+	spin_accel = yarn.get("spin_accel", 22.0)
+	spin_max = yarn.get("spin_max", 20.0)
+	swing_min_speed = yarn.get("min_speed", 7.0)
 	var king: Dictionary = Rules.piece_params("king")
 	blink_distance = king.get("distance", 2.0)
 	blink_invuln = king.get("invuln_after", 0.1)
@@ -276,6 +300,8 @@ func _physics_process(delta: float) -> void:
 				return
 		if f.checker_pressed and has_piece("checker"):
 			_checker_drop()
+		if f.y_pressed and character == "knit":
+			_say("Curl up (RT / LT), then hold Y near a pin to swing", Color(0.85, 0.85, 0.85))
 		_physics_foot(f, delta)
 	else:
 		_physics_marble(f, delta)
@@ -284,6 +310,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_visuals(delta)
+	_update_yarn(delta)
 
 
 func _tick_timers(delta: float) -> void:
@@ -368,6 +395,22 @@ func _physics_marble(f: InputFrame, delta: float) -> void:
 		if late_t > tap_after:
 			late_t = -1.0
 
+	if latched:
+		if not f.curl_held or not f.y_held:
+			_release_latch()
+		else:
+			_swing(delta)
+			move_and_slide()
+			_swing_constrain()
+			return
+	elif f.y_pressed and character == "knit" and not charging:
+		_try_latch()
+		if latched:
+			_swing(delta)
+			move_and_slide()
+			_swing_constrain()
+			return
+
 	if not f.curl_held:
 		_end_charge()
 		_uncurl(on_floor)
@@ -410,6 +453,106 @@ func _roll(f: InputFrame, delta: float) -> void:
 		facing = flat.normalized()
 	if velocity.length() > max_speed:
 		velocity = velocity.normalized() * max_speed
+
+
+# ---------------------------------------------------------------- pin swing (Knit)
+
+func _try_latch() -> void:
+	var best: Node3D = null
+	var best_d := latch_range
+	for n in get_tree().get_nodes_in_group("pivot_pin"):
+		var pp := (n as Node3D).global_position
+		var dist := Vector2(pp.x - global_position.x, pp.z - global_position.z).length()
+		if dist <= best_d and dist >= 0.8:
+			best = n
+			best_d = dist
+	if best == null:
+		_say("No pin in reach", Color(0.8, 0.8, 0.8))
+		return
+	latched = true
+	pin_pos = best.global_position
+	swing_radius = clampf(best_d, latch_min_radius, latch_range)
+	var to := global_position - pin_pos
+	to.y = 0.0
+	var tangent := Vector3.UP.cross(to.normalized())
+	swing_dir = 1.0 if Vector3(velocity.x, 0.0, velocity.z).dot(tangent) >= 0.0 else -1.0
+	_end_charge()
+	dash_t = 0.0
+	tapped = false
+	_play(_snd_chime, 1.8, -10.0)
+	_say("Latched! Hold to spin, let go to fling", KNIT_YARN)
+
+
+## Tetherball around the pin: speed builds while you hold, the rope keeps you on the circle.
+func _swing(delta: float) -> void:
+	var to := global_position - pin_pos
+	to.y = 0.0
+	var radial := to.normalized() if to.length() > 0.01 else Vector3.RIGHT
+	var tangent := Vector3.UP.cross(radial) * swing_dir
+	var speed := maxf(Vector3(velocity.x, 0.0, velocity.z).dot(tangent), swing_min_speed)
+	speed = minf(speed + spin_accel * delta, spin_max)
+	var vy := velocity.y
+	if is_on_floor():
+		vy = minf(vy, 0.0)
+	else:
+		vy -= Rules.gravity_down * delta
+	velocity = tangent * speed + Vector3.UP * vy
+	facing = tangent
+
+
+func _swing_constrain() -> void:
+	var off := global_position - pin_pos
+	off.y = 0.0
+	if off.length() > 0.01:
+		global_position = Vector3(pin_pos.x, global_position.y, pin_pos.z) + off.normalized() * swing_radius
+
+
+func _release_latch() -> void:
+	if not latched:
+		return
+	latched = false
+	_play(_snd_crack, 1.6, -8.0)
+	_say("Fling! %d m/s" % int(Vector3(velocity.x, 0.0, velocity.z).length()), KNIT_YARN)
+	_burst(global_position, KNIT_YARN, 1.4)
+
+
+func _update_yarn(delta: float) -> void:
+	if _yarn == null:
+		return
+	_yarn.visible = character == "knit"
+	if character != "knit":
+		return
+	var body := _body.global_position
+	var fwd := _visual.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.01 else facing
+	var anchor := body - fwd * 0.48 + Vector3.UP * 0.05
+	var k := 0.0
+	if charging:
+		k = clampf(charge_t / (charge_time_max if charge_on_ground else ac_full), 0.0, 1.0)
+		anchor = body + charge_dir * 0.5
+	var bottom := global_position - Vector3.UP * _half_height()
+	_yarn.update(delta, anchor, form == Form.MARBLE, bottom, charging, charge_dir, k, latched, global_position, pin_pos)
+
+
+## Switch between Knit (yarn creature) and Taw (glass marble).
+func set_character(id: String) -> void:
+	if id == character:
+		return
+	character = id
+	latched = false
+	if _visual != null:
+		_visual.queue_free()
+	_hips.clear()
+	_knees.clear()
+	_shoulders.clear()
+	_build_character()
+	_apply_piece_color()
+	_animate_form(true)
+	if _yarn != null:
+		_yarn.reset()
+	_say("Now playing: %s" % ("Knit" if character == "knit" else "Taw"), KNIT_YARN if character == "knit" else Color(0.4, 0.6, 1.0))
+	status_changed.emit()
 
 
 ## Arcade steering: the rolling direction turns toward the stick; flicking the stick the other way brakes hard.
@@ -871,6 +1014,9 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	king_cooldown = 0.0
 	jump_buffer = 0.0
 	_refill_air()
+	latched = false
+	if _yarn != null:
+		_yarn.reset()
 	_limb_out = 1.0
 	_pop_offset = 0.0
 	_flip_t = -1.0
@@ -1040,6 +1186,78 @@ func _mesh(mesh: Mesh, mat: Material, parent: Node3D, pos: Vector3) -> MeshInsta
 
 
 func _build_visuals() -> void:
+	_build_character()
+
+	# landing / tap ring
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.42
+	torus.outer_radius = 0.55
+	_ring_mat = _unshaded(Color.WHITE)
+	_ring = _mesh(torus, _ring_mat, self, Vector3.ZERO)
+	_ring.top_level = true
+	_ring.visible = false
+
+	# blob shadow
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.42
+	disc.bottom_radius = 0.42
+	disc.height = 0.02
+	_shadow = _mesh(disc, _unshaded(Color(0, 0, 0, 0.35)), self, Vector3.ZERO)
+	_shadow.top_level = true
+
+	# charge: a big arrow, a filling ring and a dotted path
+	_arrow = Node3D.new()
+	add_child(_arrow)
+	_arrow.top_level = true
+	_arrow_mat = _unshaded(Color(1, 1, 1, 0.95))
+	var shaft := CylinderMesh.new()
+	shaft.top_radius = 0.09
+	shaft.bottom_radius = 0.09
+	shaft.height = 1.0
+	var s := _mesh(shaft, _arrow_mat, _arrow, Vector3(0, 0, -0.5))
+	s.rotation.x = PI * 0.5
+	var head_cone := CylinderMesh.new()
+	head_cone.top_radius = 0.0
+	head_cone.bottom_radius = 0.26
+	head_cone.height = 0.5
+	var h := _mesh(head_cone, _arrow_mat, _arrow, Vector3(0, 0, -1.25))
+	h.rotation.x = -PI * 0.5
+	h.name = "Head"
+	_arrow.visible = false
+	var cr := TorusMesh.new()
+	cr.inner_radius = 0.62
+	cr.outer_radius = 0.72
+	_charge_ring = _mesh(cr, _arrow_mat, self, Vector3.ZERO)
+	_charge_ring.top_level = true
+	_charge_ring.visible = false
+	var dot := SphereMesh.new()
+	dot.radius = 0.09
+	dot.height = 0.18
+	var dot_mat := _unshaded(Color(0.4, 0.9, 1.0, 0.9))
+	for i in 12:
+		var d := _mesh(dot, dot_mat, self, Vector3.ZERO)
+		d.top_level = true
+		d.visible = false
+		_preview.append(d)
+
+	# blink cooldown: a radial icon on the character that fills clockwise
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.38, 0.38)
+	_clock_mat = ShaderMaterial.new()
+	_clock_mat.shader = load("res://shaders/radial_fill.gdshader")
+	_clock = _mesh(quad, _clock_mat, self, Vector3.ZERO)
+	_clock.top_level = true
+	_clock.visible = false
+
+func _build_character() -> void:
+	if character == "knit":
+		_build_knit()
+	else:
+		_build_taw()
+
+
+## Taw: a deep cobalt glass marble with a cat's-eye, fold-out wooden limbs and felt feet.
+func _build_taw() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
 	_body = Node3D.new()
@@ -1206,70 +1424,137 @@ func _build_visuals() -> void:
 		_mesh(cspike, gold, _crown_top, Vector3(cos(ang) * 0.145, 0.08, sin(ang) * 0.145))
 	_crown_top.visible = false
 
-	# landing / tap ring
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.42
-	torus.outer_radius = 0.55
-	_ring_mat = _unshaded(Color.WHITE)
-	_ring = _mesh(torus, _ring_mat, self, Vector3.ZERO)
-	_ring.top_level = true
-	_ring.visible = false
 
-	# blob shadow
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.42
-	disc.bottom_radius = 0.42
-	disc.height = 0.02
-	_shadow = _mesh(disc, _unshaded(Color(0, 0, 0, 0.35)), self, Vector3.ZERO)
-	_shadow.top_level = true
+## Knit: a ball of mustard yarn with button eyes and chunky knitted limbs. Its yarn tail points its charges.
+func _build_knit() -> void:
+	_visual = Node3D.new()
+	add_child(_visual)
+	_body = Node3D.new()
+	_visual.add_child(_body)
+	_body.position.y = 0.25
+	_spin = Node3D.new()
+	_body.add_child(_spin)
+	var yarn := StandardMaterial3D.new()
+	yarn.albedo_color = KNIT_YARN
+	yarn.roughness = 1.0
+	yarn.emission_enabled = true
+	yarn.emission = Color(1.0, 0.6, 0.2)
+	yarn.emission_energy_multiplier = 0.0
+	_glass_mat = yarn  # glows while charging, like Taw's glass
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = KNIT_YARN.darkened(0.28)
+	dark.roughness = 1.0
+	var ball := SphereMesh.new()
+	ball.radius = MARBLE_RADIUS * 0.96
+	ball.height = MARBLE_RADIUS * 1.92
+	ball.radial_segments = 32
+	ball.rings = 16
+	_mesh(ball, yarn, _spin, Vector3.ZERO)
+	var wrap := TorusMesh.new()  # strands wound round and round
+	wrap.inner_radius = 0.455
+	wrap.outer_radius = 0.515
+	wrap.rings = 40
+	wrap.ring_segments = 8
+	for w in 8:
+		var wm := _mesh(wrap, dark if w % 2 == 0 else yarn, _spin, Vector3.ZERO)
+		wm.rotation = Vector3(float(w) * 0.42 + 0.3, float(w) * 0.93, float(w) * 0.27)
+	# button eyes (they take your latest piece's colour once you're promoted)
+	_iris_mat = StandardMaterial3D.new()
+	_iris_mat.albedo_color = Color(0.3, 0.17, 0.1)
+	_iris_mat.roughness = 0.3
+	_iris_mat.clearcoat_enabled = true
+	_iris_mat.clearcoat = 0.8
+	var eyes := Node3D.new()
+	_spin.add_child(eyes)
+	eyes.position = Vector3(0, 0.08, 0.47)
+	var btn := CylinderMesh.new()
+	btn.top_radius = 0.085
+	btn.bottom_radius = 0.085
+	btn.height = 0.05
+	var hole := SphereMesh.new()
+	hole.radius = 0.014
+	hole.height = 0.028
+	var hole_mat := StandardMaterial3D.new()
+	hole_mat.albedo_color = Color(0.1, 0.05, 0.03)
+	for side in [-1.0, 1.0]:
+		var bm := _mesh(btn, _iris_mat, eyes, Vector3(0.16 * side, 0, 0))
+		bm.rotation.x = PI * 0.5
+		for hx in [-0.025, 0.025]:
+			for hy in [-0.025, 0.025]:
+				_mesh(hole, hole_mat, eyes, Vector3(0.16 * side + hx, hy, 0.028))
+	_iris = eyes
+	_pupil = Node3D.new()
+	_spin.add_child(_pupil)
+	var smile := CapsuleMesh.new()  # a stitched smile
+	smile.radius = 0.018
+	smile.height = 0.14
+	var sm := _mesh(smile, hole_mat, _spin, Vector3(0, -0.1, 0.475))
+	sm.rotation.z = PI * 0.5
+	# chunky knitted legs and nub arms (stubby, so they squash and swing well)
+	_limbs_root = Node3D.new()
+	_body.add_child(_limbs_root)
+	var thigh := CapsuleMesh.new()
+	thigh.radius = 0.1
+	thigh.height = 0.34
+	var shin := CapsuleMesh.new()
+	shin.radius = 0.095
+	shin.height = 0.3
+	var foot := SphereMesh.new()
+	foot.radius = 0.13
+	foot.height = 0.26
+	for side in [-1.0, 1.0]:
+		var hip := Node3D.new()
+		_limbs_root.add_child(hip)
+		hip.position = Vector3(0.2 * side, -0.36, 0.0)
+		_mesh(thigh, yarn, hip, Vector3(0, -0.14, 0))
+		var knee := Node3D.new()
+		hip.add_child(knee)
+		knee.position = Vector3(0, -0.28, 0)
+		_mesh(shin, yarn, knee, Vector3(0, -0.12, 0))
+		var ft := _mesh(foot, dark, knee, Vector3(0, -0.28, 0.05))
+		ft.scale = Vector3(1.0, 0.5, 1.3)
+		_hips.append(hip)
+		_knees.append(knee)
+	var arm := CapsuleMesh.new()
+	arm.radius = 0.085
+	arm.height = 0.28
+	for side in [-1.0, 1.0]:
+		var sh := Node3D.new()
+		_limbs_root.add_child(sh)
+		sh.position = Vector3(0.46 * side, -0.02, 0.0)
+		_mesh(arm, yarn, sh, Vector3(0.0, -0.1, 0.0))
+		sh.rotation.z = 0.5 * side
+		_shoulders.append(sh)
+	_build_crown()
 
-	# charge: a big arrow, a filling ring and a dotted path
-	_arrow = Node3D.new()
-	add_child(_arrow)
-	_arrow.top_level = true
-	_arrow_mat = _unshaded(Color(1, 1, 1, 0.95))
-	var shaft := CylinderMesh.new()
-	shaft.top_radius = 0.09
-	shaft.bottom_radius = 0.09
-	shaft.height = 1.0
-	var s := _mesh(shaft, _arrow_mat, _arrow, Vector3(0, 0, -0.5))
-	s.rotation.x = PI * 0.5
-	var head_cone := CylinderMesh.new()
-	head_cone.top_radius = 0.0
-	head_cone.bottom_radius = 0.26
-	head_cone.height = 0.5
-	var h := _mesh(head_cone, _arrow_mat, _arrow, Vector3(0, 0, -1.25))
-	h.rotation.x = -PI * 0.5
-	h.name = "Head"
-	_arrow.visible = false
-	var cr := TorusMesh.new()
-	cr.inner_radius = 0.62
-	cr.outer_radius = 0.72
-	_charge_ring = _mesh(cr, _arrow_mat, self, Vector3.ZERO)
-	_charge_ring.top_level = true
-	_charge_ring.visible = false
-	var dot := SphereMesh.new()
-	dot.radius = 0.09
-	dot.height = 0.18
-	var dot_mat := _unshaded(Color(0.4, 0.9, 1.0, 0.9))
-	for i in 12:
-		var d := _mesh(dot, dot_mat, self, Vector3.ZERO)
-		d.top_level = true
-		d.visible = false
-		_preview.append(d)
 
-	# blink cooldown: a radial icon on the character that fills clockwise
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.38, 0.38)
-	_clock_mat = ShaderMaterial.new()
-	_clock_mat.shader = load("res://shaders/radial_fill.gdshader")
-	_clock = _mesh(quad, _clock_mat, self, Vector3.ZERO)
-	_clock.top_level = true
-	_clock.visible = false
+func _build_crown() -> void:
+	_crown_top = Node3D.new()
+	_body.add_child(_crown_top)
+	_crown_top.position = Vector3(0, 0.5, 0)
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = GOLD
+	gold.metallic = 1.0
+	gold.roughness = 0.2
+	var cband := TorusMesh.new()
+	cband.inner_radius = 0.12
+	cband.outer_radius = 0.17
+	_mesh(cband, gold, _crown_top, Vector3.ZERO)
+	var cspike := CylinderMesh.new()
+	cspike.top_radius = 0.0
+	cspike.bottom_radius = 0.045
+	cspike.height = 0.14
+	for c in 5:
+		var ang := TAU * float(c) / 5.0
+		_mesh(cspike, gold, _crown_top, Vector3(cos(ang) * 0.145, 0.08, sin(ang) * 0.145))
+	_crown_top.visible = false
+
 
 func _apply_piece_color() -> void:
 	var last: String = pieces_owned.back() if not pieces_owned.is_empty() else ""
 	var eye: Color = EYE_COLORS.get(last, EYE_COLORS[""])
+	if character == "knit" and last == "":
+		eye = Color(0.3, 0.17, 0.1)  # brown buttons until promoted
 	_iris_mat.albedo_color = eye
 	_iris_mat.emission = eye * 0.5
 
@@ -1452,7 +1737,7 @@ func _show_charge(dir: Vector3, t: float, speed: float) -> void:
 	if t >= 1.0:
 		col = GOLD
 	_arrow_mat.albedo_color = Color(col, 0.95)
-	_arrow.visible = true
+	_arrow.visible = character != "knit"  # Knit points with its yarn instead
 	var origin := global_position + Vector3.UP * 0.05
 	_arrow.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP), origin + dir * 0.6)
 	_arrow.scale = Vector3(1.0 + t, 1.0 + t, 1.0 + 2.5 * t)
