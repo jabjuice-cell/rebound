@@ -4,13 +4,13 @@ extends CanvasLayer
 ## top-left = current section and its move explanation, top-right = player status,
 ## centre = feedback pops (PERFECT x3, CHECK!), bottom-left = full controls card.
 
-const CONTROLS := "CONTROLS   (gamepad  /  keyboard)\n" \
-	+ "Move: Left stick / WASD    Camera: Right stick / Arrows    Jump: A / Space (again in the air = double jump)\n" \
-	+ "Ball: hold RT or LT (Shift / Ctrl), or toggle with RB / Tab.  As the ball: A = jump, tap on impact = PERFECT, hold B on the ground = charge\n" \
-	+ "TOOLS on the D-pad (keys 1-5):  up = pins,  right = snap,  down = spare buttons,  left = tape (press again: scissors)\n" \
-	+ "   B / Q uses the tool on foot:  pins = hold to aim, let go to fire;  buttons = drop (air) / toss (ground);  snap = blink;  tape = steer;  scissors = snip\n" \
-	+ "YARN: X / E near a pin: ball = spin and fling, on foot = pull it, mid-air = hang.   C = yarn colour.   Y / F = tape dispenser\n" \
-	+ "Back / Backspace: restart section     Esc: quit"
+const CONTROLS := "CONTROLS   (gamepad  /  keyboard)
+" 	+ "Move: Left stick / WASD    Camera: Right stick / Arrows    Jump: A / Space (again in the air = double jump)
+" 	+ "Ball: hold RT or LT (Shift / Ctrl), or toggle with RB / Tab.  As the ball: A = jump, tap on impact = PERFECT, hold B on the ground = charge, X = latch the yarn to a pin
+" 	+ "B / Q = BLINK (the snap), always.     X / E = use the selected tool (or hang from an overhead pin in mid-air)
+" 	+ "TOOLS (keys 1-4):  D-pad up = pins,  right = spare buttons,  down = scissors,  left = tape
+" 	+ "   X:  pins = fire your ONE pin at the glowing target, press again to pull it back;  buttons = drop (air) / toss (ground);  tape = lay it from your feet;  scissors = snip
+" 	+ "C = yarn colour.   Y / F = tape dispenser.     Back / Backspace: restart section     Esc: quit"
 
 var _title: Label
 var _hint: Label
@@ -20,7 +20,6 @@ var _flash_tw: Tween
 var _checker_panel: PanelContainer
 var _checker_count: Label
 var _checker_cap: Label
-var _crosshair: Label
 var _wheel: Control
 var _wheel_labels: Array = []
 
@@ -99,24 +98,12 @@ func _ready() -> void:
 	_checker_panel.offset_bottom = -24
 	_checker_panel.visible = false
 
-	_crosshair = _label(40, Color.WHITE)
-	_crosshair.text = "+"
-	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	root.add_child(_crosshair)
-	_crosshair.set_anchors_preset(Control.PRESET_CENTER)
-	_crosshair.offset_left = -30
-	_crosshair.offset_right = 30
-	_crosshair.offset_top = -30
-	_crosshair.offset_bottom = 30
-	_crosshair.visible = false
-
-	# the tool wheel (hold LB): six tools in a ring, the pointed-at one highlighted
+	# the tool wheel (hold LB): five tools in a ring, the pointed-at one highlighted
 	_wheel = Control.new()
 	root.add_child(_wheel)
 	_wheel.set_anchors_preset(Control.PRESET_CENTER)
-	for i in 6:
-		var ang := TAU * float(i) / 6.0
+	for i in 5:
+		var ang := TAU * float(i) / 5.0
 		var pl := PanelContainer.new()
 		pl.add_theme_stylebox_override("panel", _box(Color(0.08, 0.07, 0.12, 0.8)))
 		var l := _label(20, Color.WHITE)
@@ -133,10 +120,11 @@ func _ready() -> void:
 func set_checkers(text: String, show_it: bool, caption: String = "BUTTONS") -> void:
 	_checker_panel.visible = show_it
 	_checker_count.text = text
+	_checker_count.add_theme_font_size_override("font_size", 56 if text.length() <= 3 else 24)
 	_checker_cap.text = caption
 
 
-const WHEEL_NAMES := ["Pins", "Spare buttons", "Snap", "Sticky tape", "Scissors", "Paint (soon)"]
+const WHEEL_NAMES := ["Pins", "Spare buttons", "Sticky tape", "Scissors", "Paint (soon)"]
 
 
 func set_wheel(open: bool, pick: int, unlocked: Array, current: int) -> void:
@@ -149,11 +137,6 @@ func set_wheel(open: bool, pick: int, unlocked: Array, current: int) -> void:
 		var c := Color(1.0, 0.85, 0.3) if i == pick else (Color.WHITE if unlocked[i] else Color(0.55, 0.55, 0.6))
 		l.add_theme_color_override("font_color", c)
 		l.add_theme_font_size_override("font_size", 26 if i == pick else 20)
-
-
-func set_crosshair(on: bool, good: bool) -> void:
-	_crosshair.visible = on
-	_crosshair.add_theme_color_override("font_color", Color(0.4, 1.0, 0.5) if good else Color(1.0, 0.5, 0.5))
 
 
 func set_section(title: String, hint: String) -> void:

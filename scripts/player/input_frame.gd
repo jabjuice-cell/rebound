@@ -9,10 +9,10 @@ var jump_held: bool = false
 var jump_released: bool = false
 var curl_held: bool = false  # RT or LT
 var curl_toggle_pressed: bool = false  # RB: switch ball / normal without holding
-var b_pressed: bool = false  # B: Pawn = King's Step, Marble = charge (hold)
+var b_pressed: bool = false  # B: Pawn = blink (always), Marble = charge (hold)
 var b_held: bool = false
 var b_released: bool = false
-var checker_pressed: bool = false  # X: Pawn = drop a checker (in the air), Marble = charge (like B)
+var checker_pressed: bool = false  # X: Pawn = use the selected tool (or hang from an overhead pin), Marble = charge (like B)
 var checker_held: bool = false
 var checker_released: bool = false
 var y_pressed: bool = false  # Y: interact (tape dispensers)
@@ -21,6 +21,6 @@ var y_held: bool = false
 var y_released: bool = false
 var wheel_held: bool = false  # LB: hold for the tool wheel, point the stick, let go to pick
 var tool_cycle: int = 0  # D-pad left / right: previous / next tool
-var tool_direct: String = ""  # keyboard 1-6: pick a tool directly
+var tool_direct: String = ""  # keyboard 1-4 / D-pad: pick a tool directly
 var select_tool: String = ""  # scripted tests: pick a tool by name
 var restart: bool = false

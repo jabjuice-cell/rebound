@@ -193,7 +193,7 @@
   },
   "pins": {
     "_doc": "Knit's thrown pins: stick only in soft materials (cork, felt, paper, fabric, foam).",
-    "per_life": 6,
+    "per_life": 1,
     "speed": 45.0,
     "gravity": 6.0,
     "stitch_range": 16.0,

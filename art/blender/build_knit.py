@@ -1,16 +1,18 @@
-"""Builds Knit from the concept sheet (design/ref/knit_reference.png) in Blender: one skinned,
-rigged mesh plus animation clips, exported to art/models/knit.glb for the game.
+"""Builds Knit from the concept sheet (design/ref/knit_reference.png) in Blender: one skinned, rigged
+mesh made of modelled knitted yarn, plus animation clips, exported to art/models/knit.glb for the game.
 
 Run headless (textures first: python art/blender/gen_textures.py art/models):
   blender.exe --background --factory-startup --python art/blender/build_knit.py -- <project root> [preview_dir]
 
-Knit: a big round knitted head with dark four-hole button eyes (yellow X stitch) and a stitched smile,
-a small round knitted body, chunky arms with mitten hands, chunky legs with round feet.
-Curling up: Knit tucks into a ball while thick plied yarn wraps round it into a wound ball of yarn.
+Knit is knitted for real: every surface is covered in modelled stockinette stitches (two plied
+lobes per V), over a crochet-textured base that fills the gaps. A big round head with large dark
+four-hole button eyes (yellow X stitch) and a stitched smile, a chunky pear-shaped body, chunky
+arms with mitten hands, chunky legs with round feet. In character form Knit fills about the same
+volume as the ball. Curling up: Knit tucks in while thick plied yarn winds round it into a ball.
 
-Clips (24 fps): idle-loop, run-loop, jump, fall-loop, curl (0 = standing, end = wound ball).
-The game plays them through an AnimationPlayer it advances by hand each physics tick (deterministic),
-and scrubs "curl" by its own curl amount.
+Clips (24 fps): idle-loop, walk-loop, run-loop, jump, fall-loop, curl (0 = standing, end = ball).
+The game advances the AnimationPlayer by hand each physics tick (deterministic) and scrubs "curl"
+by its own curl amount. Bones hand_0 / hand_1 carry tools; the head bone carries the yarn curls.
 Coordinates are written in Godot space (x, y up, +z = the way Knit faces); g() converts to Blender.
 Origin = the player's capsule centre: feet at y = -0.8. The wound ball is centred at y = +0.25.
 """
@@ -54,12 +56,12 @@ def activate(o):
 
 
 # ------------------------------------------------------------------ materials
-def yarn_mat(name, tex, normal_strength=1.0):
+def yarn_mat(name, tex, normal_strength=1.0, rough=0.95):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     bsdf = nt.nodes["Principled BSDF"]
-    bsdf.inputs["Roughness"].default_value = 0.95
+    bsdf.inputs["Roughness"].default_value = rough
     img = nt.nodes.new("ShaderNodeTexImage")
     img.image = bpy.data.images.load(TEX + tex + "_albedo.png")
     nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
@@ -82,27 +84,27 @@ def flat_mat(name, rgb, rough):
     return m
 
 
-M_YARN = yarn_mat("knit_yarn", "crochet")          # tinted by the game (yarn colour)
-M_WOUND = yarn_mat("knit_wound", "wound", 0.6)     # tinted by the game
-M_BUTTON = flat_mat("knit_button", (0.025, 0.03, 0.05), 0.22)
-M_HOLE = flat_mat("knit_hole", (0.005, 0.005, 0.008), 0.7)
-M_THREAD = flat_mat("knit_thread", (0.95, 0.66, 0.08), 0.8)
-M_STITCH = flat_mat("knit_stitch", (0.12, 0.05, 0.02), 0.9)
-MATS = [M_YARN, M_WOUND, M_BUTTON, M_HOLE, M_THREAD, M_STITCH]
+# names starting "knit_yarn" / "knit_wound" are tinted by the game with the chosen yarn colour
+M_YARN = yarn_mat("knit_yarn_ply", "ply", 0.8)
+M_BASE = yarn_mat("knit_yarn_base", "gap", 0.3)
+M_WOUND = yarn_mat("knit_wound", "ply", 0.8)
+M_BUTTON = flat_mat("knit_button", (0.02, 0.025, 0.045), 0.18)
+M_HOLE = flat_mat("knit_hole", (0.004, 0.004, 0.006), 0.7)
+M_THREAD = flat_mat("knit_thread", (0.97, 0.7, 0.1), 0.8)
+M_STITCH = flat_mat("knit_stitch", (0.1, 0.04, 0.02), 0.9)
+MATS = [M_YARN, M_BASE, M_WOUND, M_BUTTON, M_HOLE, M_THREAD, M_STITCH]
 
 
 # ------------------------------------------------------------------ mesh building (raw lists, Godot space)
 class Part:
-    """Collects verts/faces/uvs/material index/bone weights; turned into one mesh at the end."""
-
     def __init__(self):
         self.v, self.f, self.uv, self.mi, self.w = [], [], [], [], []
 
     def add(self, verts, faces, uvs, mat, weight_fn):
         base = len(self.v)
         for p in verts:
-            self.v.append(p)
-            self.w.append(weight_fn(p))
+            self.v.append(Vector(p))
+            self.w.append(weight_fn(Vector(p)))
         self.uv.extend(uvs)
         for fc in faces:
             self.f.append(tuple(base + i for i in fc))
@@ -113,16 +115,13 @@ BODY = Part()
 BALL = Part()
 
 
-def lathe(profile, centre, seg, u_rep, v_rep, axis_rot=None, wobble=0.0, swap_uv=False):
-    """Surface of revolution round the local y axis; profile = [(radius, y)] top to bottom.
-    axis_rot: a 3x3 (Godot space) applied before moving to centre."""
+def lathe(profile, centre, seg, u_rep, v_rep, axis_rot=None, swap_uv=False):
     verts, uvs, faces = [], [], []
     rings = len(profile)
     for i, (r, y) in enumerate(profile):
         for j in range(seg + 1):
             a = j / seg * math.tau
-            rr = r * (1.0 + wobble * math.sin(a * 3 + i * 1.3) * math.sin(i * 0.7 + a))
-            p = Vector((rr * math.sin(a), y, rr * math.cos(a)))
+            p = Vector((r * math.sin(a), y, r * math.cos(a)))
             if axis_rot is not None:
                 p = axis_rot @ p
             verts.append(p + Vector(centre))
@@ -136,11 +135,11 @@ def lathe(profile, centre, seg, u_rep, v_rep, axis_rot=None, wobble=0.0, swap_uv
     return verts, faces, uvs
 
 
-def dome(top, r, bot, n=10, squash_top=1.0):
+def dome(top, r, bot, n=12):
     prof = []
     for k in range(n + 1):
         t = k / n * math.pi * 0.5
-        prof.append((r * math.sin(t) + 1e-4, top * math.cos(t) * squash_top))
+        prof.append((r * math.sin(t) + 1e-4, top * math.cos(t)))
     for k in range(1, n + 1):
         t = k / n * math.pi * 0.5
         prof.append((r * math.cos(t) + 1e-4, -bot * math.sin(t)))
@@ -149,14 +148,14 @@ def dome(top, r, bot, n=10, squash_top=1.0):
 
 def capsule(r0, r1, length, n=10):
     prof = []
-    for k in range(6):
-        t = k / 5 * math.pi * 0.5
-        prof.append((r0 * math.sin(t) + 1e-4, r0 * 0.8 * math.cos(t)))
+    for k in range(7):
+        t = k / 6 * math.pi * 0.5
+        prof.append((r0 * math.sin(t) + 1e-4, r0 * 0.85 * math.cos(t)))
     for k in range(1, n):
         prof.append((r0 + (r1 - r0) * k / n, -length * k / n))
-    for k in range(6):
-        t = k / 5 * math.pi * 0.5
-        prof.append((r1 * math.cos(t) + 1e-4, -length - r1 * 0.8 * math.sin(t)))
+    for k in range(7):
+        t = k / 6 * math.pi * 0.5
+        prof.append((r1 * math.cos(t) + 1e-4, -length - r1 * 0.85 * math.sin(t)))
     return prof
 
 
@@ -168,64 +167,140 @@ def rigid(bone):
     return lambda p: {bone: 1.0}
 
 
-# --- proportions from the concept sheet
-HEAD_C = Vector((0.0, 0.33, 0.0))
-HEAD_R = 0.38
-TORSO_TOP, TORSO_C, TORSO_BOT = 0.08, -0.2, -0.44
-HIP_Y, KNEE_Y, ANKLE_Y = -0.38, -0.56, -0.7
-HIP_X = 0.12
-SHOULDER = Vector((0.19, -0.06, 0.0))
+# a unit lobe (ellipsoid) reused for every stitch leg: x = along the leg, y = across, z = out of the surface
+LOBE_A, LOBE_R = 8, 5
+LOBE_V, LOBE_F, LOBE_UV = [], [], []
+for i in range(LOBE_R + 1):
+    lat = i / LOBE_R * math.pi
+    for j in range(LOBE_A + 1):
+        lon = j / LOBE_A * math.tau
+        LOBE_V.append(Vector((math.cos(lat), math.sin(lat) * math.cos(lon), math.sin(lat) * math.sin(lon))))
+        LOBE_UV.append((i / LOBE_R * 0.5, j / LOBE_A * 0.5))
+for i in range(LOBE_R):
+    for j in range(LOBE_A):
+        a = i * (LOBE_A + 1) + j
+        b = a + LOBE_A + 1
+        LOBE_F.append((a, b, b + 1, a + 1))
 
-# head (slightly wider than tall, like the sheet)
-# the head is turned on its side (axis through the ears) so the stitch rows run cleanly over the top and
-# down the face; the pinch points sit at the sides, under the eyes' line, where real amigurumi hides them too
-v, f, uv = lathe(dome(HEAD_R * 1.0, HEAD_R, HEAD_R * 1.0, 16), (0, 0, 0), 48, 1.0, 0.55,
-                 Matrix.Rotation(-math.pi * 0.5, 3, "Z") @ Matrix.Diagonal((1.0, 1.04, 1.0)), 0.018, True)
-v = [Vector((p.x, p.y * (0.96 if p.y > 0 else 0.92), p.z)) + HEAD_C for p in v]
-BODY.add(v, f, uv, M_YARN, rigid("head"))
-# torso: a small round body under the head
-v, f, uv = lathe(dome(TORSO_TOP - TORSO_C, 0.2, TORSO_C - TORSO_BOT, 10), (0, TORSO_C, 0), 30, 0.8, 0.4, None, 0.02)
-BODY.add(v, f, uv, M_YARN, rigid("torso"))
+
+class Profile:
+    """Arc-length sampler for a lathe profile [(r, y)] (top to bottom)."""
+
+    def __init__(self, prof):
+        self.p = prof
+        self.cum = [0.0]
+        for k in range(1, len(prof)):
+            (r0, y0), (r1, y1) = prof[k - 1], prof[k]
+            self.cum.append(self.cum[-1] + math.hypot(r1 - r0, y1 - y0))
+        self.L = self.cum[-1]
+
+    def at(self, s):
+        s = min(max(s, 0.0), self.L - 1e-6)
+        k = 1
+        while self.cum[k] < s:
+            k += 1
+        (r0, y0), (r1, y1) = self.p[k - 1], self.p[k]
+        seg = max(self.cum[k] - self.cum[k - 1], 1e-6)
+        t = (s - self.cum[k - 1]) / seg
+        return r0 + (r1 - r0) * t, y0 + (y1 - y0) * t, (r1 - r0) / seg, (y1 - y0) / seg
+
+
+def knit(part, prof, centre, rot, row_h, col_w, around, weight_fn, base_u=1.0, base_v=0.5, seg=36):
+    """A knitted surface: a crochet-textured base plus modelled V stitches (two plied lobes each).
+    around=False: stitch rows are rings, the Vs point along the profile (down a limb or body).
+    around=True:  the Vs point round the rings (used for the head, whose axis runs through the ears)."""
+    R = rot if rot is not None else Matrix.Identity(3)
+    c0 = Vector(centre)
+    v, f, uv = lathe(prof, centre, seg, base_u, base_v, R, around)
+    part.add(v, f, uv, M_BASE, weight_fn)
+    P = Profile(prof)
+    hl, hw, ht = 0.6 * row_h, 0.2 * col_w, 0.15 * col_w
+    if not around:
+        n_s = max(2, round(P.L / row_h))
+        rings = [((i + 0.5) / n_s * P.L, None) for i in range(n_s)]
+    else:
+        n_s = max(2, round(P.L / col_w))
+        rings = [((i + 0.5) / n_s * P.L, None) for i in range(n_s)]
+    for ri, (s, _) in enumerate(rings):
+        r, y, dr, dy = P.at(s)
+        if r < 0.25 * col_w:
+            continue
+        circ = math.tau * r
+        n_a = max(3, round(circ / (row_h if around else col_w)))
+        for j in range(n_a):
+            a = (j + 0.5 * (ri % 2 if around else 0)) / n_a * math.tau
+            radial = Vector((math.sin(a), 0.0, math.cos(a)))
+            t_around = Vector((math.cos(a), 0.0, -math.sin(a)))
+            t_along = Vector((dr * math.sin(a), dy, dr * math.cos(a))).normalized()
+            n = t_around.cross(t_along).normalized()
+            if n.dot(radial) < 0.0:
+                n = -n
+            p = Vector((r * math.sin(a), y, r * math.cos(a)))
+            d = t_around if around else t_along
+            # to final space
+            p = R @ p + c0
+            n = (R @ n).normalized()
+            d = (R @ d).normalized()
+            if d.y > 0.05 or (abs(d.y) <= 0.05 and d.z < 0.0):
+                d = -d  # Vs point down (or forward on a horizontal ring)
+            e = n.cross(d).normalized()
+            for k in (-1.0, 1.0):
+                ax = (d - e * k * 0.55).normalized()
+                side = n.cross(ax).normalized()
+                cen = p + e * k * 0.24 * col_w + n * ht * 0.45
+                jit = 1.0 + random.uniform(-0.06, 0.06)
+                verts = [cen + ax * (q.x * hl * jit) + side * (q.y * hw) + n * (q.z * ht) for q in LOBE_V]
+                wt = weight_fn(cen)
+                part.add(verts, LOBE_F, LOBE_UV, M_YARN, lambda _p, wt=wt: wt)
+
+
+# --- proportions: big round head, chunky pear body, stubby chunky limbs (volume ~ the ball's)
+HEAD_C = Vector((0.0, 0.31, 0.0))
+HEAD_R = 0.42
+TORSO_C = -0.22
+HIP_Y, KNEE_Y, ANKLE_Y = -0.42, -0.56, -0.68
+HIP_X = 0.15
+SHOULDER = Vector((0.25, -0.08, 0.0))
+ARM_DIR = (0.62, -1.0, 0.1)
+
+# head: axis through the ears so the stitch rows run cleanly over the top and down the face
+head_rot = Matrix.Rotation(-math.pi * 0.5, 3, "Z") @ Matrix.Diagonal((1.0, 1.03, 1.0))
+knit(BODY, dome(HEAD_R * 0.98, HEAD_R, HEAD_R * 0.98, 16), HEAD_C, head_rot, 0.078, 0.088, True, rigid("head"), 1.0, 0.6, 48)
+# body: pear-shaped, wider at the bottom
+body_prof = [(1e-4, 0.12), (0.12, 0.11), (0.2, 0.07), (0.25, 0.0), (0.285, -0.08), (0.3, -0.16), (0.295, -0.24), (0.27, -0.31), (0.2, -0.37), (0.1, -0.4), (1e-4, -0.41)]
+knit(BODY, body_prof, (0, TORSO_C + 0.18, 0), None, 0.075, 0.085, False, rigid("torso"), 1.0, 0.45, 40)
 
 
 def leg_weight(side):
     def w(p):
-        t = (p.y - (KNEE_Y - 0.05)) / 0.1  # blend across the knee
+        t = (p.y - (KNEE_Y - 0.05)) / 0.1
         t = min(max(t, 0.0), 1.0)
         return {"thigh_%d" % side: t, "shin_%d" % side: 1.0 - t}
     return w
 
 
 for side, sx in ((0, -1), (1, 1)):
-    # leg: one chunky tube hip -> ankle, then a round foot pointing forward
-    v, f, uv = lathe(capsule(0.095, 0.09, HIP_Y - ANKLE_Y), (sx * HIP_X, HIP_Y, 0), 20, 0.4, 0.25, None, 0.03)
-    BODY.add(v, f, uv, M_YARN, leg_weight(side))
-    v, f, uv = lathe(dome(0.07, 0.105, 0.06, 8), (0, 0, 0), 20, 0.4, 0.2, Matrix.Diagonal((1.0, 1.0, 1.4)))
-    v = [p + Vector((sx * HIP_X, -0.735, 0.05)) for p in v]
-    BODY.add(v, f, uv, M_YARN, rigid("shin_%d" % side))
-    # arm: shoulder -> mitten hand, hanging down and out
-    arm_dir = Vector((sx * 0.55, -1.0, 0.08)).normalized()
+    knit(BODY, capsule(0.13, 0.125, HIP_Y - ANKLE_Y), (sx * HIP_X, HIP_Y, 0), None, 0.065, 0.075, False, leg_weight(side), 0.6, 0.3, 24)
+    foot_rot = Matrix.Rotation(math.pi * 0.5, 3, "X") @ Matrix.Diagonal((1.0, 1.0, 0.75))
+    knit(BODY, dome(0.12, 0.13, 0.11, 8), (sx * HIP_X, -0.71, 0.06), foot_rot, 0.06, 0.07, False, rigid("shin_%d" % side), 0.6, 0.3, 24)
+    arm_dir = Vector((sx * ARM_DIR[0], ARM_DIR[1], ARM_DIR[2])).normalized()
     R = rot_between((0, -1, 0), arm_dir)
     sh = Vector((sx * SHOULDER.x, SHOULDER.y, SHOULDER.z))
-    v, f, uv = lathe(capsule(0.075, 0.07, 0.17), sh, 18, 0.35, 0.18, R, 0.03)
-    BODY.add(v, f, uv, M_YARN, rigid("arm_%d" % side))
-    hand_c = sh + arm_dir * 0.24
-    v, f, uv = lathe(dome(0.085, 0.09, 0.08, 8), hand_c, 18, 0.35, 0.15, R)
-    BODY.add(v, f, uv, M_YARN, rigid("arm_%d" % side))
-    thumb_dir = (arm_dir * 0.3 + Vector((0, 0, 1))).normalized()
-    v, f, uv = lathe(capsule(0.035, 0.03, 0.04), hand_c + arm_dir * 0.01 + Vector((0, 0, 0.06)), 10, 0.5, 0.2, rot_between((0, -1, 0), thumb_dir))
-    BODY.add(v, f, uv, M_YARN, rigid("arm_%d" % side))
+    knit(BODY, capsule(0.1, 0.095, 0.14), sh, R, 0.06, 0.07, False, rigid("arm_%d" % side), 0.6, 0.3, 22)
+    hand_c = sh + arm_dir * 0.25
+    knit(BODY, dome(0.11, 0.12, 0.1, 8), hand_c, R, 0.06, 0.07, False, rigid("arm_%d" % side), 0.6, 0.3, 22)
+    thumb_dir = (arm_dir * 0.2 + Vector((0, 0.15, 1))).normalized()
+    knit(BODY, capsule(0.05, 0.045, 0.05), hand_c + Vector((0, 0.02, 0.07)), rot_between((0, -1, 0), thumb_dir), 0.05, 0.06, False, rigid("arm_%d" % side), 0.4, 0.2, 14)
 
 
-# --- face: button eyes and a stitched smile, all on the head
+# --- face: big button eyes and a stitched smile, standing proud of the stitches
 def on_head(yaw_deg, pitch_deg, lift=0.0):
     yw, pt = math.radians(yaw_deg), math.radians(pitch_deg)
     n = Vector((math.sin(yw) * math.cos(pt), math.sin(pt), math.cos(yw) * math.cos(pt)))
-    return HEAD_C + Vector((n.x * HEAD_R * 1.04, n.y * HEAD_R, n.z * HEAD_R)) + n * lift, n
+    return HEAD_C + n * HEAD_R + n * lift, n
 
 
 def disc(r, depth, seg):
-    """Closed cylinder along +y, centred on the origin."""
     verts, faces, uvs = [], [], []
     for yy in (depth * 0.5, -depth * 0.5):
         for j in range(seg):
@@ -241,7 +316,6 @@ def disc(r, depth, seg):
 
 
 def torus(R_, r_, segs, rings, ply=0.0, twist=0.0):
-    """Torus round the local y axis. ply > 0 adds a twisted three-ply rope look."""
     verts, faces, uvs = [], [], []
     for i in range(segs + 1):
         th = i / segs * math.tau
@@ -249,9 +323,8 @@ def torus(R_, r_, segs, rings, ply=0.0, twist=0.0):
         for j in range(rings + 1):
             ph = j / rings * math.tau
             rr = r_ * (1.0 + ply * math.cos(3.0 * ph - twist * th))
-            p = c * (R_ + rr * math.cos(ph)) + Vector((0, rr * math.sin(ph), 0))
-            verts.append(p)
-            uvs.append((i / segs * R_ * 9.0, j / rings))
+            verts.append(c * (R_ + rr * math.cos(ph)) + Vector((0, rr * math.sin(ph), 0)))
+            uvs.append((i / segs * R_ * 7.0, j / rings * 0.5))
     for i in range(segs):
         for j in range(rings):
             a = i * (rings + 1) + j
@@ -267,37 +340,34 @@ def place(verts, normal, centre, spin=0.0):
 
 head_w = rigid("head")
 for sx in (-1, 1):
-    c, n = on_head(sx * 29.0, 5.0, 0.005)
-    v, f, uv = disc(0.095, 0.03, 32)
-    BODY.add(place(v, n, c + n * 0.008), f, uv, M_BUTTON, head_w)
-    v, f, uv = torus(0.083, 0.013, 32, 8)  # raised rim
-    BODY.add(place(v, n, c + n * 0.024), f, uv, M_BUTTON, head_w)
+    c, n = on_head(sx * 30.0, 2.0, 0.035)
+    v, f, uv = disc(0.105, 0.035, 36)
+    BODY.add(place(v, n, c), f, uv, M_BUTTON, head_w)
+    v, f, uv = torus(0.092, 0.015, 36, 8)
+    BODY.add(place(v, n, c + n * 0.018), f, uv, M_BUTTON, head_w)
     for hx, hz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-        v, f, uv = disc(0.014, 0.012, 10)
-        v = [p + Vector((hx * 0.027, 0.0, hz * 0.027)) for p in v]
-        BODY.add(place(v, n, c + n * 0.022), f, uv, M_HOLE, head_w)
-    for a in (math.pi * 0.25, -math.pi * 0.25):  # yellow X stitch through the holes
-        v, f, uv = disc(0.011, 0.095, 8)
-        v = [Matrix.Rotation(math.pi * 0.5, 3, "X") @ p for p in v]  # lie flat across the button face
-        BODY.add(place(v, n, c + n * 0.03, a), f, uv, M_THREAD, head_w)
-# smile: a row of short dark stitches on a curve between and below the eyes
+        v, f, uv = disc(0.015, 0.012, 10)
+        v = [p + Vector((hx * 0.029, 0.0, hz * 0.029)) for p in v]
+        BODY.add(place(v, n, c + n * 0.015), f, uv, M_HOLE, head_w)
+    for a in (math.pi * 0.25, -math.pi * 0.25):
+        v, f, uv = disc(0.012, 0.1, 8)
+        v = [Matrix.Rotation(math.pi * 0.5, 3, "X") @ p for p in v]
+        BODY.add(place(v, n, c + n * 0.024, a), f, uv, M_THREAD, head_w)
 for k in range(9):
     t = (k - 4) / 4.0
-    c, n = on_head(t * 16.0, -14.0 - 6.0 * (1.0 - t * t), 0.012)
-    v, f, uv = disc(0.011, 0.04, 8)
-    tangent_yaw = math.atan2(-0.4 * t, 1.0)
-    v = [Matrix.Rotation(math.pi * 0.5, 3, "Z") @ p for p in v]  # along x
-    v = [Matrix.Rotation(tangent_yaw * 0.0, 3, "X") @ p for p in v]
+    c, n = on_head(t * 15.0, -15.0 - 6.0 * (1.0 - t * t), 0.03)
+    v, f, uv = disc(0.014, 0.042, 8)
+    v = [Matrix.Rotation(math.pi * 0.5, 3, "Z") @ p for p in v]
     BODY.add(place(v, n, c, math.pi * 0.5 + 0.35 * t), f, uv, M_STITCH, head_w)
 
 # ------------------------------------------------------------------ the wound ball of yarn (its own bone)
 BALL_C = Vector((0.0, 0.25, 0.0))
 ball_w = rigid("ball")
-v, f, uv = lathe(dome(0.44, 0.44, 0.44, 14), BALL_C, 36, 2.0, 1.0)
+v, f, uv = lathe(dome(0.43, 0.43, 0.43, 14), BALL_C, 36, 3.0, 1.5)
 BALL.add(v, f, uv, M_WOUND, ball_w)
-for k in range(10):  # thick three-ply strands wound round it at crossing angles
+for k in range(16):
     axis = Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-1, 1))).normalized()
-    v, f, uv = torus(0.45 + 0.015 * (k % 3), 0.075, 72, 12, 0.12, 14.0)
+    v, f, uv = torus(0.445 + 0.014 * (k % 3), 0.07, 80, 12, 0.12, 14.0)
     BALL.add(place(v, axis, BALL_C, random.uniform(0, math.tau)), f, uv, M_WOUND, ball_w)
 
 
@@ -328,6 +398,7 @@ def build_mesh(part, name):
 
 body_ob = build_mesh(BODY, "knit_mesh")
 ball_ob = build_mesh(BALL, "knit_ball")
+print("verts", len(BODY.v), len(BALL.v))
 
 # ------------------------------------------------------------------ armature
 arm_data = bpy.data.armatures.new("knit_rig")
@@ -348,14 +419,16 @@ def bone(name, head, tail, parent=None):
 
 
 bone("root", (0, HIP_Y + 0.02, 0), (0, HIP_Y + 0.22, 0))
-bone("torso", (0, HIP_Y + 0.02, 0), (0, 0.05, 0), "root")
-bone("head", (0, 0.05, 0), (0, 0.7, 0), "torso")
+bone("torso", (0, HIP_Y + 0.02, 0), (0, 0.02, 0), "root")
+bone("head", (0, 0.02, 0), (0, 0.75, 0), "torso")
 for side, sx in ((0, -1), (1, 1)):
-    sh = (sx * SHOULDER.x, SHOULDER.y, 0.0)
-    hand = Vector(sh) + Vector((sx * 0.55, -1.0, 0.08)).normalized() * 0.26
-    bone("arm_%d" % side, sh, tuple(hand), "torso")
+    sh = Vector((sx * SHOULDER.x, SHOULDER.y, 0.0))
+    ad = Vector((sx * ARM_DIR[0], ARM_DIR[1], ARM_DIR[2])).normalized()
+    hand = sh + ad * 0.25
+    bone("arm_%d" % side, tuple(sh), tuple(hand), "torso")
+    bone("hand_%d" % side, tuple(hand), tuple(hand + ad * 0.12), "arm_%d" % side)
     bone("thigh_%d" % side, (sx * HIP_X, HIP_Y, 0), (sx * HIP_X, KNEE_Y, 0), "root")
-    bone("shin_%d" % side, (sx * HIP_X, KNEE_Y, 0), (sx * HIP_X, ANKLE_Y - 0.05, 0), "thigh_%d" % side)
+    bone("shin_%d" % side, (sx * HIP_X, KNEE_Y, 0), (sx * HIP_X, ANKLE_Y - 0.06, 0), "thigh_%d" % side)
 bone("ball", tuple(BALL_C), tuple(BALL_C + Vector((0, 0.3, 0))))
 bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -375,7 +448,7 @@ def rest_basis(name):
 
 
 def pose(name, rx=0.0, ry=0.0, rz=0.0, loc=(0.0, 0.0, 0.0), scale=1.0):
-    """Rotation in Godot axes about the bone's head, relative to its rest pose: yaw(y) * pitch(x) * roll(z)."""
+    """Rotation in Godot axes about the bone's head, relative to rest: yaw(y) * pitch(x) * roll(z)."""
     R = (Matrix.Rotation(ry, 3, g(0, 1, 0)) @ Matrix.Rotation(rx, 3, g(1, 0, 0)) @ Matrix.Rotation(rz, 3, g(0, 0, 1)))
     M = rest_basis(name)
     pb = pbones[name]
@@ -403,7 +476,6 @@ clips = []
 
 
 def clip(name, frames, step, pose_fn):
-    """Make an action by sampling pose_fn(t in 0..1) every `step` frames (inclusive of the end)."""
     rig.animation_data_create()
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
@@ -420,30 +492,37 @@ def clip(name, frames, step, pose_fn):
     rig.animation_data.action = None
 
 
-# idle: breathe, a slow head tilt, mitts swaying
 def idle(t):
     s = math.sin(t * math.tau)
     pose("root", loc=(0, 0.012 * s, 0))
     pose("torso", rx=0.02 * s)
     pose("head", rz=0.06 * math.sin(t * math.tau + 0.6), rx=-0.03 * s)
     for i, sx in ((0, -1), (1, 1)):
-        pose("arm_%d" % i, rz=sx * (0.06 + 0.04 * s), rx=0.05 * math.sin(t * math.tau + i))
+        pose("arm_%d" % i, rz=sx * (0.05 + 0.04 * s), rx=0.05 * math.sin(t * math.tau + i))
 
 
-# run: big cartoon strides like the sheet: lean in, back leg kicked up, arms pumping
-def run(t):
+def stride(t, amt):
+    """Shared walk/run cycle; amt 0 = a gentle walk, 1 = the big cartoon run from the sheet."""
     ph = t * math.tau
-    pose("root", rx=0.2, loc=(0, 0.045 * abs(math.cos(ph)) - 0.02, 0))
-    pose("torso", ry=0.16 * math.sin(ph), rx=0.06)
-    pose("head", ry=-0.12 * math.sin(ph), rx=-0.18, rz=0.04 * math.sin(ph))
+    pose("root", rx=0.05 + 0.15 * amt, loc=(0, (0.02 + 0.03 * amt) * abs(math.cos(ph)) - 0.01 - 0.01 * amt, 0))
+    pose("torso", ry=(0.08 + 0.08 * amt) * math.sin(ph), rx=0.02 + 0.04 * amt)
+    pose("head", ry=-(0.06 + 0.06 * amt) * math.sin(ph), rx=-0.05 - 0.13 * amt, rz=(0.05 - 0.01 * amt) * math.sin(ph))
     for i, sx in ((0, -1), (1, 1)):
         s = math.sin(ph + math.pi * i)
-        pose("thigh_%d" % i, rx=-0.95 * s)
-        pose("shin_%d" % i, rx=0.2 + 1.35 * max(0.0, -s) + 0.4 * max(0.0, math.cos(ph + math.pi * i)))
-        pose("arm_%d" % i, rx=0.95 * s, rz=sx * 0.25)
+        c = math.cos(ph + math.pi * i)
+        pose("thigh_%d" % i, rx=-(0.45 + 0.5 * amt) * s)
+        pose("shin_%d" % i, rx=0.1 + 0.1 * amt + (0.55 + 0.8 * amt) * max(0.0, -s) + (0.2 + 0.2 * amt) * max(0.0, c))
+        pose("arm_%d" % i, rx=(0.45 + 0.5 * amt) * s, rz=sx * (0.12 + 0.13 * amt))
 
 
-# jump: knees tucked, arms flung up and out
+def walk(t):
+    stride(t, 0.0)
+
+
+def run(t):
+    stride(t, 1.0)
+
+
 def jump(t):
     k = 1.0 - (1.0 - t) ** 3
     pose("root", rx=-0.1 * k)
@@ -451,10 +530,9 @@ def jump(t):
     for i, sx in ((0, -1), (1, 1)):
         pose("thigh_%d" % i, rx=-0.85 * k)
         pose("shin_%d" % i, rx=1.3 * k)
-        pose("arm_%d" % i, rz=sx * 1.5 * k, rx=-0.3 * k)
+        pose("arm_%d" % i, rz=sx * 1.4 * k, rx=-0.3 * k)
 
 
-# fall: legs reaching down, arms out, a little flutter
 def fall(t):
     s = math.sin(t * math.tau * 2.0)
     pose("root", rx=0.05)
@@ -462,32 +540,31 @@ def fall(t):
     for i, sx in ((0, -1), (1, 1)):
         pose("thigh_%d" % i, rx=-0.15 + (0.12 if i else -0.12) * s)
         pose("shin_%d" % i, rx=0.3)
-        pose("arm_%d" % i, rz=sx * (1.1 + 0.15 * s), rx=-0.2)
+        pose("arm_%d" % i, rz=sx * (1.0 + 0.15 * s), rx=-0.2)
 
 
-# curl: tuck into a ball (0 - 0.5), thick yarn winds round it into the wound ball (0.35 - 1)
 def curl(t):
     k = min(t / 0.5, 1.0)
     k = k * k * (3 - 2 * k)
     w = min(max((t - 0.35) / 0.65, 0.0), 1.0)
     w = w * w * (3 - 2 * w)
-    pose("root", rx=0.5 * k, loc=(0, 0.3 * k + 0.08 * w, 0.04 * k), scale=1.0 - 0.15 * k - 0.32 * w)
+    pose("root", rx=0.5 * k, loc=(0, 0.32 * k + 0.08 * w, 0.04 * k), scale=1.0 - 0.18 * k - 0.44 * w)
     pose("torso", rx=0.35 * k)
     pose("head", rx=0.25 * k)
     for i, sx in ((0, -1), (1, 1)):
         pose("thigh_%d" % i, rx=-1.9 * k, rz=sx * 0.15 * k)
-        pose("shin_%d" % i, rx=2.3 * k)
-        pose("arm_%d" % i, rx=-1.25 * k, rz=-sx * 0.35 * k)
+        pose("shin_%d" % i, rx=2.2 * k)
+        pose("arm_%d" % i, rx=-1.25 * k, rz=-sx * 0.4 * k)
     pose("ball", rx=-2.4 * (1.0 - w), scale=max(0.001, 0.55 + 0.45 * w) if w > 0.0 else 0.001)
 
 
 clip("idle-loop", 48, 2, idle)
+clip("walk-loop", 24, 1, walk)
 clip("run-loop", 16, 1, run)
 clip("jump", 6, 1, jump)
 clip("fall-loop", 24, 2, fall)
 clip("curl", 12, 1, curl)
 
-# one NLA track per clip so the exporter writes each as its own animation
 for name, act, frames in clips:
     tr = rig.animation_data.nla_tracks.new()
     tr.name = name
@@ -495,7 +572,6 @@ for name, act, frames in clips:
     tr.mute = True
 reset()
 
-# ------------------------------------------------------------------ export
 activate(rig)
 bpy.ops.export_scene.gltf(
     filepath=ROOT + "/art/models/knit.glb",
@@ -508,9 +584,8 @@ bpy.ops.export_scene.gltf(
 )
 print("KNIT EXPORT OK", [c[0] for c in clips])
 
-# ------------------------------------------------------------------ preview renders: one frame per pose
 if PREVIEW:
-    for m in (M_YARN, M_WOUND):
+    for m in (M_YARN, M_BASE, M_WOUND):
         nt = m.node_tree
         img = [n for n in nt.nodes if n.type == "TEX_IMAGE"][0]
         mix = nt.nodes.new("ShaderNodeMix")
@@ -521,8 +596,6 @@ if PREVIEW:
         nt.links.new(img.outputs["Color"], mix.inputs[6])
         nt.links.new(mix.outputs[2], nt.nodes["Principled BSDF"].inputs["Base Color"])
     cam = link(bpy.data.objects.new("cam", bpy.data.cameras.new("cam")))
-    cam.location = g(1.3, 0.3, 3.0)
-    cam.rotation_euler = (g(0, -0.05, 0) - cam.location).to_track_quat("-Z", "Y").to_euler()
     sun = link(bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")))
     sun.data.energy = 3.2
     sun.rotation_euler = (math.radians(45), math.radians(15), math.radians(35))
@@ -539,12 +612,16 @@ if PREVIEW:
             continue
     scene.render.resolution_x = 480
     scene.render.resolution_y = 520
-    shots = [("idle", idle, 0.0), ("run_a", run, 0.0), ("run_b", run, 0.25), ("jump", jump, 1.0),
-             ("curl_40", curl, 0.4), ("curl_70", curl, 0.7), ("curl_100", curl, 1.0)]
-    for nm, fn, t in shots:
+    shots = [("idle", idle, 0.0, (1.3, 0.3, 3.0)), ("walk", walk, 0.25, (2.6, 0.2, 1.2)), ("run", run, 0.25, (2.6, 0.2, 1.2)),
+             ("jump", jump, 1.0, (1.3, 0.3, 3.0)), ("curl_70", curl, 0.7, (1.3, 0.3, 3.0)), ("curl_100", curl, 1.0, (1.3, 0.3, 3.0)),
+             ("face", idle, 0.0, (0.25, 0.4, 1.5))]
+    for nm, fn, t, cp in shots:
         reset()
         fn(t)
         bpy.context.view_layer.update()
+        cam.location = g(*cp)
+        look = g(0, 0.3, 0) if nm == "face" else g(0, -0.05, 0)
+        cam.rotation_euler = (look - cam.location).to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = PREVIEW + "/" + nm + ".png"
         bpy.ops.render.render(write_still=True)
     print("PREVIEW OK")

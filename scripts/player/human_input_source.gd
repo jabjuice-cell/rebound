@@ -24,13 +24,14 @@ func sample() -> InputFrame:
 	if Input.is_action_just_pressed("tool_up"):
 		f.tool_direct = "pins"
 	elif Input.is_action_just_pressed("tool_right"):
-		f.tool_direct = "snap"
-	elif Input.is_action_just_pressed("tool_down"):
 		f.tool_direct = "buttons"
+	elif Input.is_action_just_pressed("tool_down"):
+		f.tool_direct = "scissors"
 	elif Input.is_action_just_pressed("tool_left"):
-		f.tool_direct = "tape_or_scissors"
-	for i in 6:
+		f.tool_direct = "tape"
+	var keys := ["pins", "buttons", "scissors", "tape"]
+	for i in 4:
 		if Input.is_action_just_pressed("tool_%d" % (i + 1)):
-			f.tool_direct = Player.TOOLS[i]
+			f.tool_direct = keys[i]
 	f.restart = Input.is_action_just_pressed("restart")
 	return f

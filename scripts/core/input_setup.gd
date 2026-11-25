@@ -15,17 +15,17 @@ func _ready() -> void:
 	_axis("curl", JOY_AXIS_TRIGGER_RIGHT, 1.0, [KEY_SHIFT], 0.4)
 	_axis("curl", JOY_AXIS_TRIGGER_LEFT, 1.0, [KEY_CTRL], 0.4)  # LT curls too
 	_button("jump", JOY_BUTTON_A, [KEY_SPACE])
-	_button("checker", JOY_BUTTON_X, [KEY_E])
-	_button("b_action", JOY_BUTTON_B, [KEY_Q])  # Pawn: King's Step. Marble: charge
+	_button("checker", JOY_BUTTON_X, [KEY_E])  # Pawn: use the selected tool / hang from a pin. Marble: latch the yarn
+	_button("b_action", JOY_BUTTON_B, [KEY_Q])  # Pawn: blink (the snap), always. Marble: charge
 	_button("curl_toggle", JOY_BUTTON_RIGHT_SHOULDER, [KEY_TAB])  # RB: toggle the ball instead of holding RT
 	_button("interact", JOY_BUTTON_Y, [KEY_F])  # tape dispensers
 	_button("yarn_color", JOY_BUTTON_INVALID, [KEY_C])  # Knit: change yarn colour (keyboard)
 	_button("tool_up", JOY_BUTTON_DPAD_UP, [])  # pins
-	_button("tool_right", JOY_BUTTON_DPAD_RIGHT, [])  # snap
-	_button("tool_down", JOY_BUTTON_DPAD_DOWN, [])  # spare buttons
-	_button("tool_left", JOY_BUTTON_DPAD_LEFT, [])  # tape / scissors
-	var digits := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
-	for i in 6:
+	_button("tool_right", JOY_BUTTON_DPAD_RIGHT, [])  # spare buttons
+	_button("tool_down", JOY_BUTTON_DPAD_DOWN, [])  # scissors
+	_button("tool_left", JOY_BUTTON_DPAD_LEFT, [])  # tape
+	var digits := [KEY_1, KEY_2, KEY_3, KEY_4]  # pins, buttons, scissors, tape
+	for i in 4:
 		_button("tool_%d" % (i + 1), JOY_BUTTON_INVALID, [digits[i]])
 	_button("restart", JOY_BUTTON_BACK, [KEY_BACKSPACE])
 

@@ -73,6 +73,20 @@ def save(h, name):
     Image.fromarray((nrm * 255).astype(np.uint8), "RGB").save(f"{OUT}/{name}_normal.png")
 
 
+def ply_height():
+    """Twisted plies running along a strand (u = along the strand): used on every modelled stitch."""
+    y, x = np.mgrid[0:N, 0:N] / N
+    t = (x * 6.0 + y * 3.0) % 1.0
+    strand = np.clip(1.0 - ((t - 0.5) / 0.48) ** 2, 0, 1) ** 0.5
+    fibre = ply_twist(x, y, 90.0, 0.4)
+    return strand * (0.88 + 0.12 * fibre)
+
+
 save(crochet_height(), "crochet")
+save(ply_height(), "ply")
+# the shadowed gaps between modelled stitches
+g_ = crochet_height() * 0.25
+Image.fromarray((np.clip(0.3 + g_, 0, 1) * 255).astype(np.uint8), "L").convert("RGB").save(f"{OUT}/gap_albedo.png")
+Image.open(f"{OUT}/crochet_normal.png").save(f"{OUT}/gap_normal.png")
 save(wound_height(), "wound")
 print("textures ok")

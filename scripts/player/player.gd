@@ -40,9 +40,9 @@ const CHARACTER_MOVES := {
 	"taw": ["blink", "checker", "charge"],
 }
 const CHARACTER_COLORS := {"knit": Color(1.0, 0.55, 0.82), "button": Color(0.2, 0.75, 0.75), "taw": Color(0.4, 0.6, 1.0)}
-## Knit's craft tools (B uses the selected one). Paint is shown but not built yet.
-const TOOLS := ["pins", "buttons", "snap", "tape", "scissors", "paint"]
-const TOOL_NAMES := {"pins": "Pins", "buttons": "Spare buttons", "snap": "Snap", "tape": "Sticky tape", "scissors": "Scissors", "paint": "Paint (soon)"}
+## Knit's craft tools (X uses the selected one; B always blinks). Paint is shown but not built yet.
+const TOOLS := ["pins", "buttons", "tape", "scissors", "paint"]
+const TOOL_NAMES := {"pins": "Pins", "buttons": "Spare buttons", "tape": "Sticky tape", "scissors": "Scissors", "paint": "Paint (soon)"}
 const YARN_PALETTE := [Color(0.93, 0.68, 0.12), Color(1.0, 0.45, 0.72), Color(0.3, 0.85, 0.92), Color(1.0, 0.78, 0.25), Color(0.65, 0.52, 1.0),
 	Color(0.45, 0.88, 0.5), Color(1.0, 0.45, 0.35), Color(0.95, 0.95, 1.0)]
 const GLASS_CANDY := [Color(1.0, 0.45, 0.72), Color(0.3, 0.88, 0.92), Color(1.0, 0.82, 0.3), Color(0.62, 0.5, 1.0)]
@@ -59,11 +59,11 @@ var wheel_open: bool = false
 var wheel_pick: int = 0
 var yarn_col: Color = Color(0.93, 0.68, 0.12)  # Knit's yarn colour (player's choice; mustard like the reference art)
 var _yarn_i: int = 0
-var aiming: bool = false  # Knit: hold B on foot to aim a pin, first person
-var aim_soft: bool = false  # is the crosshair on a soft material? (set by the camera)
-var pins_left: int = 6
-var max_pins: int = 6
-var infinite_pins: bool = false
+var pin_out: bool = false  # Knit carries ONE pin: false = in hand, true = flying or stuck somewhere
+var pin_target: Vector3 = Vector3.ZERO  # pins tool auto-aim: nearest soft surface in view (valid when pin_target_ok)
+var pin_target_normal: Vector3 = Vector3.UP
+var pin_target_ok: bool = false
+var _pin_far_t: float = 0.0
 var taping: bool = false  # steering sticky tape from a dispenser
 var tape_head: Vector3 = Vector3.ZERO
 var tape_heading: Vector3 = Vector3.FORWARD
@@ -357,6 +357,8 @@ func _physics_process(delta: float) -> void:
 		die()
 		return
 	_tick_timers(delta)
+	_pin_upkeep(delta)
+	_update_pin_aim()
 	if zip_ticks > 0:
 		_zip_step()
 		return
@@ -370,9 +372,7 @@ func _physics_process(delta: float) -> void:
 		cycle_yarn_color()
 	if f.select_tool != "":
 		select_tool(f.select_tool)
-	if f.tool_direct == "tape_or_scissors":  # D-pad left: tape, press again for scissors
-		select_tool("scissors" if tool == "tape" else "tape")
-	elif f.tool_direct != "":
+	if f.tool_direct != "":
 		select_tool(f.tool_direct)
 	if f.tool_cycle != 0:
 		_cycle_tool(f.tool_cycle)
@@ -388,12 +388,6 @@ func _physics_process(delta: float) -> void:
 	elif wheel_open:
 		wheel_open = false
 		select_tool(TOOLS[wheel_pick])
-	if aiming:
-		if not f.b_held or form != Form.FOOT:
-			_fire_pin()
-		else:
-			_aim_step(delta)
-			return
 	if latched:
 		var hold := f.checker_held and (latch_mode == "yank" or form == Form.MARBLE or latch_mode == "pendulum")
 		if not hold or (form == Form.FOOT and latch_mode == "orbit"):
@@ -407,23 +401,10 @@ func _physics_process(delta: float) -> void:
 			_latched_step(f, delta)
 			return
 	if form == Form.FOOT:
-		if f.b_pressed:  # B uses the selected tool
-			match tool:
-				"pins":
-					aiming = true  # hold B to aim a pin (first person), let go to fire
-					return
-				"snap":
-					blink_buffer = 0.15
-				"buttons":
-					_checker_drop()
-				"tape":
-					if is_on_floor():
-						_start_tape()
-						return
-				"scissors":
-					_cut()
-				"paint":
-					_say("Paint is coming soon", Color(0.85, 0.85, 0.85))
+		if f.checker_pressed and _use_tool():  # X uses the selected tool (an overhead pin to hang from came first)
+			return
+		if f.b_pressed:  # B always blinks
+			blink_buffer = 0.15
 		if blink_buffer > 0.0 and king_cooldown <= 0.0:
 			blink_buffer = 0.0
 			_king_blink(f)
@@ -591,8 +572,7 @@ func _try_latch() -> void:
 			best_score = score
 	if best == null:
 		if form == Form.FOOT:
-			_pull_pin()
-			return
+			return  # nothing to hang from: the caller uses the selected tool instead
 		_say("No pin in reach", Color(0.8, 0.8, 0.8))
 		return
 	latched = true
@@ -730,8 +710,6 @@ func set_character(id: String) -> void:
 
 func tool_unlocked(t: String) -> bool:
 	match t:
-		"snap":
-			return has_piece("king")
 		"buttons":
 			return has_piece("checker")
 		"paint":
@@ -803,65 +781,152 @@ func _rebuild_visuals() -> void:
 	_animate_form(true)
 
 
-func _aim_step(delta: float) -> void:
-	var hv := Vector3(velocity.x, 0.0, velocity.z).move_toward(Vector3.ZERO, ground_accel * delta)
-	velocity.x = hv.x
-	velocity.z = hv.z
-	velocity.y = maxf(velocity.y - Rules.gravity_down * delta, -max_fall)
-	var fwd := -camera_basis.z
-	fwd.y = 0.0
-	if fwd.length() > 0.01:
-		facing = fwd.normalized()
-		if _visual != null:
-			_visual.rotation.y = atan2(facing.x, facing.z)
-	move_and_slide()
+## X on foot: use the selected tool. True if the tick is used up (the tape starts).
+func _use_tool() -> bool:
+	match tool:
+		"pins":
+			if pin_out:
+				_recall_pin()
+			else:
+				_fire_pin()
+		"buttons":
+			_checker_drop()
+		"tape":
+			if is_on_floor():
+				_start_tape()
+				return true
+		"scissors":
+			_cut()
+		"paint":
+			_say("Paint is coming soon", Color(0.85, 0.85, 0.85))
+	return false
 
 
-func _fire_pin() -> void:
-	aiming = false
-	if pins_left <= 0 and not infinite_pins:
-		_say("Out of pins! Pull some back with X", Color(0.8, 0.8, 0.8))
+func _live_node(group: String) -> Node3D:
+	for n in get_tree().get_nodes_in_group(group):
+		if not n.is_queued_for_deletion():
+			return n as Node3D
+	return null
+
+
+## Each tick: if the pin vanished (void, timeout) it is back in hand; a stuck pin out of reach for 3 s comes back too.
+func _pin_upkeep(delta: float) -> void:
+	if not pin_out:
+		_pin_far_t = 0.0
 		return
+	var stuck := _live_node("player_pin")
+	if stuck == null and _live_node("thrown_pin") == null:
+		give_pin()
+		return
+	if stuck != null and stuck.global_position.distance_to(global_position) > float(Rules.physics.get("pins", {}).get("pull_range", 12.0)):
+		_pin_far_t += delta
+		if _pin_far_t >= 3.0:
+			var level := get_tree().get_first_node_in_group("level")
+			if level != null:
+				level.call("lose_pin", stuck)
+			give_pin()
+	else:
+		_pin_far_t = 0.0
+
+
+## Pins auto-aim: cast rays through a grid of screen points (or a fan round `facing` with no camera) and keep the
+## nearest soft surface in view, within stitch_range, with a clear line from Knit's chest.
+func _update_pin_aim() -> void:
+	pin_target_ok = false
+	if tool != "pins" or form != Form.FOOT or pin_out or taping:
+		return
+	var space := get_world_3d().direct_space_state
+	var ex: Array[RID] = [get_rid()]
+	var chest := global_position + Vector3.UP * 0.3
+	var best_d := float(Rules.physics.get("pins", {}).get("stitch_range", 16.0))
+	var rays: Array = []
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var size := get_viewport().get_visible_rect().size
+		for iy in 11:
+			for ix in 21:
+				var sp := Vector2(size.x * (float(ix) + 0.5) / 21.0, size.y * (float(iy) + 0.5) / 11.0)
+				rays.append([cam.project_ray_origin(sp), cam.project_ray_normal(sp)])
+	else:
+		var fwd := Vector3(facing.x, 0.0, facing.z).normalized()
+		for iy in 11:
+			for ix in 21:
+				var d := fwd.rotated(Vector3.UP, deg_to_rad(-40.0 + 80.0 * float(ix) / 20.0))
+				d = d.rotated(d.cross(Vector3.UP).normalized(), deg_to_rad(-10.0 + 50.0 * float(iy) / 10.0))
+				rays.append([chest, d])
+	for r in rays:
+		var o: Vector3 = r[0]
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + (r[1] as Vector3) * 60.0, MASK_WORLD, ex))
+		if hit.is_empty():
+			continue
+		var c := hit["collider"] as Node
+		if c == null or not (c.is_in_group("soft") or c.is_in_group("felt")):
+			continue
+		var pos: Vector3 = hit["position"]
+		var dist := chest.distance_to(pos)
+		if dist >= best_d:
+			continue
+		var los := space.intersect_ray(PhysicsRayQueryParameters3D.create(chest, pos + (pos - chest).normalized() * 0.1, MASK_WORLD, ex))
+		if not los.is_empty() and los["collider"] != c:
+			continue
+		best_d = dist
+		pin_target = pos
+		pin_target_normal = hit["normal"]
+		pin_target_ok = true
+
+
+## X (pins tool, pin in hand): fire at the auto-aim target (lobbed to land on it), else along `facing` tilted up 8 degrees.
+func _fire_pin() -> void:
 	var level := get_tree().get_first_node_in_group("level")
 	if level == null:
 		return
 	var p: Dictionary = Rules.physics.get("pins", {})
-	var dir := -camera_basis.z
-	var origin := global_position + Vector3.UP * 0.45 + dir * 0.6
-	level.call("fire_pin", origin, dir * float(p.get("speed", 45.0)))
-	if not infinite_pins:
-		pins_left -= 1
+	var speed := float(p.get("speed", 45.0))
+	var origin := global_position + Vector3.UP * 0.45
+	var dir: Vector3
+	if pin_target_ok:
+		var t := origin.distance_to(pin_target) / speed
+		dir = (pin_target + Vector3.UP * 0.5 * float(p.get("gravity", 6.0)) * t * t - origin).normalized()
+	else:
+		dir = (Vector3(facing.x, 0.0, facing.z).normalized() + Vector3.UP * tan(deg_to_rad(8.0))).normalized()
+	level.call("fire_pin", origin + dir * 0.6, dir * speed)
+	pin_out = true
 	_play(_snd_crack, 2.6, -8.0)
 	status_changed.emit()
 
 
-## On foot, X: the yarn whips out to the pin you're facing and pulls it. Your own pins come back to you;
-## a pin in a felt crate drags the crate towards you.
+## X (pins tool, pin out): a flying pin just returns; a stuck one is pulled back with the yarn.
+func _recall_pin() -> void:
+	var flying := _live_node("thrown_pin")
+	if flying != null:
+		_fx_streak(global_position + Vector3.UP * 0.2, flying.global_position, Color(yarn_col, 0.95), 0.25, 0.05)
+		flying.queue_free()
+		give_pin()
+		return
+	_pull_pin()
+
+
+## The yarn whips out to your pin and pulls it back to your hand. A pin stuck in a felt crate drags the crate,
+## one stuck in a droppable panel makes it fall (the level handles that).
 func _pull_pin() -> void:
-	var best: Node3D = null
-	var best_d := float(Rules.physics.get("pins", {}).get("pull_range", 12.0))
-	for n in get_tree().get_nodes_in_group("pullable_pin"):
-		var node := n as Node3D
-		if node == null or node.is_queued_for_deletion():
-			continue
-		var to := node.global_position - global_position
-		var dist := to.length()
-		var flat := Vector3(to.x, 0.0, to.z)
-		if dist < best_d and (flat.length() < 0.5 or flat.normalized().dot(facing) > 0.2):
-			best = node
-			best_d = dist
-	if best == null:
-		_say("No pin to pull", Color(0.8, 0.8, 0.8))
+	var node := _live_node("player_pin")
+	if node == null:
+		give_pin()
+		return
+	if node.global_position.distance_to(global_position) > float(Rules.physics.get("pins", {}).get("pull_range", 12.0)):
+		_say("Pin too far to pull", Color(0.8, 0.8, 0.8))
 		return
 	var level := get_tree().get_first_node_in_group("level")
-	_fx_streak(global_position + Vector3.UP * 0.2, best.global_position, Color(yarn_col, 0.95), 0.25, 0.05)
+	_fx_streak(global_position + Vector3.UP * 0.2, node.global_position, Color(yarn_col, 0.95), 0.25, 0.05)
 	_play(_snd_crack, 2.0, -10.0)
 	if level != null:
-		level.call("pull_pin", best, global_position)
+		level.call("pull_pin", node, global_position)
 
 
+## The pin is back in Knit's hand.
 func give_pin() -> void:
-	pins_left = mini(pins_left + 1, max_pins)
+	pin_out = false
+	_pin_far_t = 0.0
 	status_changed.emit()
 
 
@@ -1277,8 +1342,7 @@ func _king_blink(f: InputFrame) -> void:
 	_ghost(from, 0.0, 0.7, 1.25)  # an echo left at the start that swells and fades
 	_fx_streak(from, target, Color(1.0, 0.95, 0.75, 0.9), 0.3, 0.22)
 	_fx_ring(from - Vector3.UP * (_half_height() - 0.05), Color(1.0, 0.9, 0.5, 0.8), 1.8, 0.35)
-	if tool == "snap":
-		_fx_snap(from - Vector3.UP * (_half_height() - 0.02))
+	_fx_snap(from - Vector3.UP * (_half_height() - 0.02))
 	_blink_through_thin(from, target)
 
 
@@ -1433,10 +1497,10 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	latched = false
 	curl_toggled = false
 	wheel_open = false
-	aiming = false
+	pin_out = false
+	pin_target_ok = false
 	if taping:
 		_end_tape(false)
-	pins_left = max_pins
 	if _yarn != null:
 		_yarn.reset()
 	_limb_out = 1.0
@@ -2621,7 +2685,6 @@ func _update_visuals(delta: float) -> void:
 	_last_yaw = _visual.rotation.y
 	_turn_tilt = lerpf(_turn_tilt, clampf(-yaw_rate * 0.045, -0.35, 0.35), 1.0 - exp(-10.0 * delta))
 	_update_fx(delta, speed, on_floor)
-	_visual.visible = not aiming  # first person: the camera is inside Knit
 
 	_update_shadow()
 	_update_ring()
@@ -2814,9 +2877,8 @@ func _blink_arrive_fx(to: Vector3, snapped: bool) -> void:
 	var parent := get_parent()
 	if parent == null:
 		return
-	if tool == "snap":
-		_fx_snap(to - Vector3.UP * (_half_height() - 0.02))
-		_play(_snd_crack, 3.4, -8.0)  # snap!
+	_fx_snap(to - Vector3.UP * (_half_height() - 0.02))
+	_play(_snd_crack, 3.4, -8.0)  # snap!
 	var crown := Node3D.new()
 	parent.add_child(crown)
 	crown.global_position = to + Vector3.UP * (_half_height() + 0.5)

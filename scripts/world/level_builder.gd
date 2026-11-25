@@ -430,6 +430,7 @@ func thrown_pin(origin: Vector3, vel: Vector3, level: Node) -> void:
 	t.level = level
 	t.gravity = float(Rules.physics.get("pins", {}).get("gravity", 6.0))
 	t.add_to_group("resettable")
+	t.add_to_group("thrown_pin")
 	root.add_child(t)
 	t.global_position = origin
 	var cm := CylinderMesh.new()
@@ -495,7 +496,7 @@ func paper_flap(hinge: Vector3, length: float, width: float) -> void:
 	body.place()
 
 
-## A felt crate with a pin handle. Pull the pin (X on foot) to drag it towards you.
+## A felt crate. Fire your pin into it and pull the pin back (X) to drag it towards you.
 func felt_crate(center: Vector3, size: float, handle_dir: Vector3) -> void:
 	var body := FeltCrate.new()
 	body.collision_layer = LAYER_WORLD
@@ -506,12 +507,23 @@ func felt_crate(center: Vector3, size: float, handle_dir: Vector3) -> void:
 	root.add_child(body)
 	body.global_position = center
 	body.home = center
-	var handle := Node3D.new()
-	handle.add_to_group("pullable_pin")
-	handle.set_meta("crate", body)
-	body.add_child(handle)
-	handle.position = handle_dir * (size * 0.5 + 0.5)
-	_pin_mesh(center + handle_dir * (size * 0.5 + 0.25), handle_dir, 0.5, body)
+	_pin_mesh(center + handle_dir * (size * 0.5 + 0.25), handle_dir, 0.5, body)  # just a handle to look at: fire your pin into the crate
+
+
+## A cork panel hung high on a wall. Pull a pin stuck in it and it falls to the floor (a step or a bridge).
+## size = the panel's full size; centre = where it hangs.
+func droppable_panel(center: Vector3, size: Vector3, color: Color) -> void:
+	var body := DroppablePanel.new()
+	body.collision_layer = LAYER_WORLD
+	body.collision_mask = 0
+	_fill_box(body, size, color, "plastic")
+	body.add_to_group("droppable")
+	body.add_to_group("soft")
+	body.add_to_group("resettable")
+	body.half = size * 0.5
+	root.add_child(body)
+	body.global_position = center
+	body.home = center
 
 
 ## A paper wall with a dotted door outline: the scissors tool cuts it open.
@@ -814,6 +826,45 @@ class ThrownPin extends Node3D:
 
 	func reset() -> void:
 		queue_free()
+
+
+class DroppablePanel extends AnimatableBody3D:
+	var home := Vector3.ZERO
+	var half := Vector3(0.5, 0.5, 0.5)
+	var falling := false
+	var dropped := false
+	var vy := 0.0
+
+	func drop() -> void:
+		if not dropped:
+			falling = true
+			dropped = true
+			vy = 0.0
+
+	func _physics_process(delta: float) -> void:
+		if not falling:
+			return
+		vy -= 20.0 * delta
+		var step := vy * delta
+		var ex: Array[RID] = [get_rid()]
+		var space := get_world_3d().direct_space_state
+		var best := INF  # the nearest floor under the bottom face: centre and the four corners
+		for off in [Vector2(0, 0), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+			var from := global_position + Vector3(off.x * half.x * 0.9, -half.y, off.y * half.z * 0.9)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (-step + 0.02), 1, ex))
+			if not hit.is_empty():
+				best = minf(best, from.y - (hit["position"] as Vector3).y)
+		if best < INF:
+			global_position.y -= maxf(best, 0.0)
+			falling = false
+		else:
+			global_position.y += step
+
+	func reset() -> void:
+		global_position = home
+		falling = false
+		dropped = false
+		vy = 0.0
 
 
 class PaperFlap extends StaticBody3D:
