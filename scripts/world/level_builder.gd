@@ -278,7 +278,7 @@ func checker_pickup(pos: Vector3) -> void:
 	a.visual = mi
 
 
-func token(pos: Vector3, level: Node) -> void:
+func token(pos: Vector3, level: Node) -> Token:
 	var t := _area(Token.new(), pos, Vector3(1.4, 1.4, 1.4)) as Token
 	t.level = level
 	t.add_to_group("resettable")
@@ -291,6 +291,63 @@ func token(pos: Vector3, level: Node) -> void:
 	mi.rotation_degrees.x = 90.0
 	t.add_child(mi)
 	t.visual = mi
+	return t
+
+
+## A small gold dice pip along the intended line. Banked by the level at the next section start; resets on death.
+func pip(pos: Vector3, level: Node) -> void:
+	var p := _area(Pip.new(), pos, Vector3(1.1, 1.1, 1.1)) as Pip
+	p.level = level
+	p.add_to_group("resettable")
+	p.add_to_group("pip")
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.2
+	sm.height = 0.4
+	mi.mesh = sm
+	mi.material_override = mat(GOLD, "glow")
+	p.add_child(mi)
+
+
+## A doorway to another board: a pinned card names it, walk in to load it.
+func board_door(pos: Vector3, board: int, title: String, level: Node) -> void:
+	var wood := Color(0.55, 0.36, 0.2)
+	block(pos.x - 1.4, pos.x - 1.0, pos.y, pos.y + 3.4, pos.z - 0.3, pos.z + 0.3, wood)
+	block(pos.x + 1.0, pos.x + 1.4, pos.y, pos.y + 3.4, pos.z - 0.3, pos.z + 0.3, wood)
+	block(pos.x - 1.4, pos.x + 1.4, pos.y + 3.0, pos.y + 3.4, pos.z - 0.3, pos.z + 0.3, wood)
+	var glow := MeshInstance3D.new()
+	var qm := BoxMesh.new()
+	qm.size = Vector3(2.0, 3.0, 0.05)
+	glow.mesh = qm
+	glow.material_override = mat(Color(0.25, 0.75, 0.45), "glow")
+	root.add_child(glow)
+	glow.position = pos + Vector3(0, 1.5, 0)
+	var card := MeshInstance3D.new()
+	var cm := BoxMesh.new()
+	cm.size = Vector3(2.8, 0.9, 0.04)
+	card.mesh = cm
+	card.material_override = mat(Color(0.98, 0.96, 0.88))
+	root.add_child(card)
+	card.position = pos + Vector3(0, 4.1, 0.34)
+	var pin := MeshInstance3D.new()  # the pin that holds the card up
+	var sm := SphereMesh.new()
+	sm.radius = 0.12
+	sm.height = 0.24
+	pin.mesh = sm
+	pin.material_override = mat(Color(1.0, 0.3, 0.5), "glow")
+	root.add_child(pin)
+	pin.position = pos + Vector3(0, 4.5, 0.4)
+	var l := Label3D.new()
+	l.text = title
+	l.font_size = 40
+	l.pixel_size = 0.0065
+	l.outline_size = 0
+	l.modulate = Color(0.14, 0.11, 0.22)
+	root.add_child(l)
+	l.position = pos + Vector3(0, 4.05, 0.38)
+	var d := _area(BoardDoor.new(), pos + Vector3(0, 1.5, 0), Vector3(2.0, 3.0, 1.2)) as BoardDoor
+	d.level = level
+	d.board = board
 
 
 func pedestal(pos: Vector3, piece_id: String, color: Color) -> void:
@@ -527,7 +584,7 @@ func droppable_panel(center: Vector3, size: Vector3, color: Color) -> void:
 
 
 ## A paper wall with a dotted door outline: the scissors tool cuts it open.
-func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> void:
+func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> PaperWall:
 	var lo := Vector3(minf(x0, x1), minf(y0, y1), minf(z0, z1))
 	var hi := Vector3(maxf(x0, x1), maxf(y0, y1), maxf(z0, z1))
 	var body := PaperWall.new()
@@ -588,6 +645,7 @@ func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float
 				m2.rotation.z = PI * 0.5
 				body.add_dash(m2, (y - ay0) if xx < 0.0 else (ay1 - ay0) + 2.0 * ax + (ay1 - y))
 			y += 0.3
+	return body
 
 
 ## A sticky-tape dispenser. Stand at it and press Y to start steering the tape.
@@ -770,6 +828,42 @@ class Token extends Area3D:
 		held = false
 		visible = true
 		set_deferred("monitoring", true)
+
+
+class Pip extends Area3D:
+	var level: Node
+	var held := false
+	var banked := false
+
+	func _ready() -> void:
+		body_entered.connect(_on_body)
+
+	func _on_body(body: Node3D) -> void:
+		if held or banked or not (body is Player):
+			return
+		held = true
+		visible = false
+		set_deferred("monitoring", false)
+		level.call("pip_collected", self)
+
+	func reset() -> void:
+		if banked:
+			return
+		held = false
+		visible = true
+		set_deferred("monitoring", true)
+
+
+class BoardDoor extends Area3D:
+	var level: Node
+	var board := 1
+
+	func _ready() -> void:
+		body_entered.connect(_on_body)
+
+	func _on_body(body: Node3D) -> void:
+		if body is Player:
+			level.call_deferred("load_board", board)
 
 
 class GlassPane extends StaticBody3D:

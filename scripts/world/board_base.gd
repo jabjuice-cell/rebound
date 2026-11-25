@@ -1,0 +1,235 @@
+class_name BoardBase
+extends Node3D
+## Shared machinery for hand-built levels (the Move Lab and the boards): world setup, sections and the section
+## spawn/respawn, tokens, Knit's pin / tape / button callbacks, and the board scene list.
+## Subclasses build their geometry, override _refresh_hud / _autotest_tick, and may override _respawn.
+
+const BOARDS := {1: "res://scenes/levels/board_01_sewing_box.tscn"}
+const MOVE_LAB := "res://scenes/levels/tl00_move_lab.tscn"
+
+var kill_y: float = -22.0
+var b: LevelBuilder
+var player: Player
+var rig: CameraRig
+var hud: Hud
+var sections: Array = []  # [{title, hint, spawn, char}]
+var current: int = 0
+var section_stack: int = 0
+var tokens_banked: int = 0
+var tokens_pending: Array = []
+var start_ms: int = 0
+var finished: bool = false
+
+var _autotest: bool = false
+var _tick: int = 0
+var _player_pins: Array = []  # [{node, time}]
+
+
+## Which board `--board N` (or `--autotest-board`) asks for; 0 = none.
+static func board_arg(args: PackedStringArray) -> int:
+	if "--autotest-board" in args:
+		return 1
+	var i := args.find("--board")
+	if i >= 0 and i + 1 < args.size() and BOARDS.has(int(args[i + 1])):
+		return int(args[i + 1])
+	return 0
+
+
+func load_board(n: int) -> void:
+	get_tree().change_scene_to_file.call_deferred(BOARDS[n])
+
+
+func load_move_lab() -> void:
+	get_tree().change_scene_to_file.call_deferred(MOVE_LAB)
+
+
+func setup_world() -> void:
+	add_to_group("level")
+	b = LevelBuilder.new(self)
+	b.environment()
+	player = Player.new()
+	player.name = "Player"
+	add_child(player)
+	rig = CameraRig.new()
+	add_child(rig)
+	rig.target = player
+	hud = Hud.new()
+	add_child(hud)
+	player.died.connect(_on_player_died)
+	player.feedback.connect(hud.flash)
+
+
+func _physics_process(_delta: float) -> void:
+	if player.global_position.y < kill_y:
+		player.die()
+	_refresh_hud()
+	if _autotest:
+		_autotest_tick()
+
+
+func _refresh_hud() -> void:
+	pass
+
+
+func _autotest_tick() -> void:
+	pass
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		get_tree().quit()
+
+
+# ---------------------------------------------------------------- sections & death
+
+func _section(title: String, hint: String, pad_center_top: Vector3, pad_size: Vector2, spawn: Vector3, char_id: String = "pins") -> void:
+	var i := sections.size()
+	sections.append({"title": title, "hint": hint, "spawn": Transform3D(Basis.IDENTITY, spawn), "char": char_id})
+	b.section_trigger(i, pad_center_top + Vector3(0, 2.0, 0), Vector3(pad_size.x, 4.0, pad_size.y), self)
+	b.signpost(pad_center_top + Vector3(-6.2, 3.4, 0), title + "\n" + hint)
+
+
+func enter_section(i: int, force: bool = false) -> void:
+	if i <= current and not force:
+		return
+	_begin_section(i)
+
+
+func _begin_section(i: int) -> void:
+	current = i
+	player.select_tool(sections[i]["char"])  # each section hands you the right tool (if it's unlocked)
+	section_stack = player.checker_stack
+	for t in tokens_pending:
+		t.banked = true
+		tokens_banked += 1
+	if not tokens_pending.is_empty():
+		hud.flash("Token banked!", LevelBuilder.GOLD)
+	tokens_pending.clear()
+	hud.set_section(sections[i]["title"], sections[i]["hint"])
+
+
+func _on_player_died() -> void:
+	tokens_pending.clear()
+	_player_pins.clear()
+	for n in get_tree().get_nodes_in_group("resettable"):
+		n.call("reset")
+	_respawn()
+	rig.snap_to_target()
+
+
+func _respawn() -> void:
+	player.respawn(sections[current]["spawn"], section_stack)
+	rig.yaw = 0.0
+
+
+func token_collected(t: Node) -> void:
+	tokens_pending.append(t)
+	hud.flash("Token! (banked at the next section)", LevelBuilder.GOLD)
+
+
+func place_checker(center: Vector3) -> void:
+	if _autotest:
+		print("[t=%d] place checker at %s" % [_tick, center])
+	var best: Node3D = null
+	for c in get_tree().get_nodes_in_group("placed_checker"):
+		var cn := c as Node3D
+		if cn.is_queued_for_deletion():
+			continue
+		var d := Vector2(cn.global_position.x - center.x, cn.global_position.z - center.z).length()
+		var above := center.y - cn.global_position.y
+		if d < 1.1 and above > -0.5 and above < 3.0:  # dropping above a checker stacks onto it
+			if best == null or cn.global_position.y > best.global_position.y:
+				best = cn
+	if best != null:
+		b.placed_checker(best.global_position + Vector3(0, 0.3, 0), true)
+	else:
+		b.placed_checker(center, false)
+
+
+func toss_checker(pos: Vector3, vel: Vector3) -> void:
+	if _autotest:
+		print("[t=%d] toss from %s vel %s" % [_tick, pos, vel])
+	b.tossed_checker(pos, vel, self)
+
+
+# ---------------------------------------------------------------- Knit's pins and tape
+
+func fire_pin(origin: Vector3, vel: Vector3) -> void:
+	b.thrown_pin(origin, vel, self)
+
+
+func pin_stuck(pos: Vector3, normal: Vector3, collider: Node) -> void:
+	var pin := b.player_pin(pos, normal)
+	pin.set_meta("stuck_in", collider)
+	if collider.has_method("pin_down"):
+		collider.call("pin_down")
+		hud.flash("Pinned down!", player.yarn_col)
+	var now := Time.get_ticks_msec() / 1000.0
+	var pins_cfg: Dictionary = Rules.physics.get("pins", {})
+	# stitch: two pins fired close together are joined by a taut strand of yarn
+	if not _player_pins.is_empty():
+		var prev: Dictionary = _player_pins.back()
+		var pn: Node3D = prev["node"]
+		if is_instance_valid(pn) and not pn.is_queued_for_deletion() and now - float(prev["time"]) < float(pins_cfg.get("stitch_window", 10.0)) \
+				and pn.global_position.distance_to(pin.global_position) < float(pins_cfg.get("stitch_range", 16.0)):
+			var rope := b.tightrope(pn.global_position, pin.global_position, player.yarn_col)
+			pin.set_meta("rope", rope)
+			hud.flash("Stitched! A tightrope", player.yarn_col)
+	_player_pins.append({"node": pin, "time": now})
+	if _player_pins.size() > 6:
+		var old: Dictionary = _player_pins.pop_front()
+		_remove_pin(old["node"])
+	if _autotest:
+		print("[t=%d] pin stuck in %s" % [_tick, collider.name])
+
+
+func pin_bounced(_pos: Vector3) -> void:
+	hud.flash("Tink! Pins only stick in cork, felt and paper", Color(0.85, 0.85, 0.85))
+
+
+func pull_pin(node: Node3D, from: Vector3) -> void:
+	var held: Object = node.get_meta("stuck_in", null)
+	if is_instance_valid(held):
+		if held.has_method("pull_toward"):
+			held.call("pull_toward", from)
+			hud.flash("Heave!", player.yarn_col)
+		if held.has_method("drop"):
+			held.call("drop")
+			hud.flash("It falls!", player.yarn_col)
+			if _autotest:
+				print("[t=%d] pulled the pin out of the droppable panel" % _tick)
+	for i in _player_pins.size():
+		if _player_pins[i]["node"] == node:
+			_player_pins.remove_at(i)
+			break
+	_remove_pin(node)
+	player.give_pin()
+	hud.flash("Pin pulled back", player.yarn_col)
+
+
+## The pin was left out of reach too long: it goes back to Knit's hand.
+func lose_pin(node: Node3D) -> void:
+	for i in _player_pins.size():
+		if _player_pins[i]["node"] == node:
+			_player_pins.remove_at(i)
+			break
+	_remove_pin(node)
+	hud.flash("Pin back in hand", player.yarn_col)
+
+
+func _remove_pin(node: Node) -> void:
+	if not is_instance_valid(node):
+		return
+	if node.has_meta("rope") and is_instance_valid(node.get_meta("rope")):
+		(node.get_meta("rope") as Node).queue_free()
+	for p in _player_pins:  # the next pin's rope may hang from this one
+		var other: Node = p["node"]
+		if is_instance_valid(other) and other.has_meta("rope"):
+			var r: Node3D = other.get_meta("rope")
+			if is_instance_valid(r) and r.global_position.distance_to((node as Node3D).global_position) < 20.0 and _player_pins.find(p) == 0:
+				r.queue_free()
+	node.queue_free()
+
+
+func build_tape(points: Array) -> void:
+	b.tape_strip(points)
