@@ -195,7 +195,12 @@ func _visual_box(center: Vector3, size: Vector3, color: Color, kind: String = "p
 	var bm := BoxMesh.new()
 	bm.size = size
 	mi.mesh = bm
-	mi.material_override = b.mat(color, kind)
+	if kind == "felt":
+		mi.material_override = CraftMat.felt(color)
+	elif color == TAPE_YELLOW:
+		mi.material_override = CraftMat.paper(color)
+	else:
+		mi.material_override = b.mat(color, kind)
 	add_child(mi)
 	mi.position = center
 	return mi
@@ -268,7 +273,7 @@ func _cylinder(x: float, z: float, top: float, r: float, depth: float, color: Co
 		m.roughness = 0.28
 		mi.material_override = m
 	else:
-		mi.material_override = b.mat(color)
+		mi.material_override = CraftMat.wood() if color == WOOD else b.mat(color)
 	body.add_child(mi)
 	add_child(body)
 	body.position = Vector3(x, top - depth * 0.5, z)

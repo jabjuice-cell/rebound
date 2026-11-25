@@ -97,9 +97,30 @@ func _kind_for(groups: Array) -> String:
 		return "jelly"
 	if "felt" in groups:
 		return "felt"
+	if "soft" in groups:
+		return "cork"
 	if "glass" in groups:
 		return "glass"
 	return "plastic"
+
+
+## Craft material for a solid: kind picks cork/felt; "plastic" is picked by colour (tan card, brown wood/cork, near-white paper, else felt).
+func _surface(color: Color, kind: String) -> Material:
+	match kind:
+		"cork":
+			return CraftMat.cork()
+		"felt":
+			return CraftMat.felt(color)
+		"plastic":
+			var h := color.h
+			if color.s < 0.15 and color.v > 0.85:
+				return CraftMat.paper(color)
+			if h > 0.06 and h < 0.12 and color.s > 0.25:
+				if color.v > 0.85:
+					return CraftMat.cardboard()
+				return CraftMat.cork() if color.v > 0.6 else CraftMat.wood()
+			return CraftMat.felt(color)
+	return mat(color, kind)
 
 
 # ---------------------------------------------------------------- solids
@@ -114,7 +135,7 @@ func _fill_box(body: CollisionObject3D, size: Vector3, color: Color, kind: Strin
 	var bm := BoxMesh.new()
 	bm.size = size
 	mi.mesh = bm
-	mi.material_override = mat(color, kind)
+	mi.material_override = _surface(color, kind)
 	body.add_child(mi)
 
 
@@ -532,7 +553,7 @@ func tape_strip(points: Array) -> void:
 		var body := TempBody.new()
 		body.collision_layer = LAYER_WORLD
 		body.collision_mask = 0
-		_fill_box(body, Vector3(0.95, 0.06, a.distance_to(b) + 0.06), Color(1.0, 0.82, 0.4), "plastic")
+		_fill_box(body, Vector3(0.95, 0.06, a.distance_to(b) + 0.06), Color(1.0, 0.82, 0.4), "tape")
 		body.add_to_group("resettable")
 		body.add_to_group("tape")
 		root.add_child(body)
@@ -605,7 +626,7 @@ func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float
 	var ay0 := -h * 0.5
 	var ay1 := h * 0.35
 	var path: Array[Vector3] = [Vector3(-ax, ay0, 0), Vector3(-ax, ay1, 0), Vector3(ax, ay1, 0), Vector3(ax, ay0, 0)]
-	var pm := mat(Color(0.98, 0.96, 0.9), "plastic")
+	var pm: Material = CraftMat.creased_paper(Color(0.98, 0.96, 0.9))
 	var th := hi.z - lo.z
 	for r in [[-w * 0.5, -ax, -h * 0.5, h * 0.5], [ax, w * 0.5, -h * 0.5, h * 0.5], [-ax, ax, ay1, h * 0.5]]:  # left, right, above the door
 		var sz := Vector3(r[1] - r[0], r[3] - r[2], th)

@@ -1,0 +1,14 @@
+# Texture credits
+
+All textures in this folder come from **ambientCG** (https://ambientcg.com) and are licensed **CC0 1.0 Universal** (public domain): free to copy, modify and use commercially, no attribution required. Downloaded 2026-11-25, 1K JPG versions; only the Color, NormalGL, Roughness and AmbientOcclusion maps were kept.
+
+| Folder | ambientCG asset | Used as |
+|---|---|---|
+| Fabric034 | Fabric034 | Felt (tinted into craft colours) |
+| Fabric085 | Fabric085 | Wool / knitted cloth |
+| Cork001 | Cork001 | Cork boards and beams |
+| Paper001 | Paper001 | White / coloured construction paper |
+| Paper003 | Paper003 | Creased paper (pattern paper) |
+| Paper006 | Paper006 | Kraft paper |
+| Cardboard002 | Cardboard002 | Cardboard boxes and walls |
+| Wood096 | Wood096 | Light wood (painted with a tint) |
