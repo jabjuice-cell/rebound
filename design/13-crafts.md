@@ -18,7 +18,14 @@ Save the image as `design/ref/knit_reference.png` so it lives with the project. 
 - Rebuild: `blender.exe --background --factory-startup --python art/blender/build_knit.py -- <project root> [preview.png]`, then `--import` in Godot. If the glb is missing, the old primitive Knit is used.
 
 ## Decided: one character, Knit, with craft tools (built 2026-11-24)
-**Tools are on the D-pad** (keys 1–5): up = pins, right = snap, down = spare buttons, left = tape (press again for scissors). **B / Q** uses the tool on foot (as the ball, B is still the charge). **X / E** stays Knit's yarn button: spin round, pull and hang from pins. Each course section hands you the right tool as you arrive. Built: **pins, spare buttons, snap, sticky tape (tool and dispenser), scissors**. Paint is a locked slot. Button and Taw are no longer playable; their code is kept for reference.
+**Tools are on the D-pad** (keys 1–4): up = pins, right = spare buttons, down = scissors, left = tape. **X uses the tool; B always blinks** (on foot).
+
+### Tool rules (2026-11-25)
+- **Pin:** Knit has one. X fires it, auto-aimed at the nearest cork / felt / paper in view (a green ring shows the target). X again pulls it back on its yarn. A pinned felt crate is dragged; a pinned **droppable plank** falls. There is no first-person mode.
+- **Tape:** X on the ground. If a platform at the same height is in range across a gap, the tape bridges straight to it; otherwise you steer it. It starts a little slower.
+- **Scissors:** X snips: the blades open and close three times, Knit lunges, paper confetti pops, and the dotted section falls away. A later step could be a short cut along the dotted line: Knit walks the blades down the line while the paper splits behind them.
+- **Spare buttons:** X drops one in the air, tosses one on the ground.
+- Knit visibly holds the selected tool in his right mitt. Three yarn curls on his head wobble with physics. Walk or run depends on how far the stick is pushed. **B / Q** uses the tool on foot (as the ball, B is still the charge). **X / E** stays Knit's yarn button: spin round, pull and hang from pins. Each course section hands you the right tool as you arrive. Built: **pins, spare buttons, snap, sticky tape (tool and dispenser), scissors**. Paint is a locked slot. Button and Taw are no longer playable; their code is kept for reference.
 
 ### The original proposal
 Instead of switching characters, Knit could carry a **tool wheel** (hold LB to pick a tool, then use it with B). Every tool is a craft item:

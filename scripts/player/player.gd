@@ -72,6 +72,9 @@ var tape_len: float = 0.0
 var dispenser: Node3D  # set by a tape dispenser while you stand at it
 var _tape_start: Object
 var _tape_vis: Array = []
+var _tape_target: Vector3 = Vector3.ZERO
+var _tape_has_target: bool = false
+var _tape_t: float = 0.0
 var pin_pos: Vector3 = Vector3.ZERO
 var swing_radius: float = 2.0
 var swing_dir: float = 1.0
@@ -248,7 +251,7 @@ func _ready() -> void:
 	_yarn = YarnFx.new()
 	add_child(_yarn)
 	_yarn.set_color(yarn_col)  # the tail is the same yarn as Knit
-	_yarn.setup(KNIT_YARN)
+	_yarn.setup(yarn_col)  # the tail is the same yarn as Knit
 	_yarn.trail_life = Rules.physics.get("yarn", {}).get("trail_life", 6.0)
 	_yarn.trail_spacing = Rules.physics.get("yarn", {}).get("trail_spacing", 0.22)
 	_snd_crack = _make_audio("res://audio/sfx/crack.wav")
@@ -357,6 +360,7 @@ func _physics_process(delta: float) -> void:
 		die()
 		return
 	_tick_timers(delta)
+	_knit_extras(delta)
 	_pin_upkeep(delta)
 	_update_pin_aim()
 	if zip_ticks > 0:
@@ -445,7 +449,10 @@ func _physics_foot(f: InputFrame, delta: float) -> void:
 
 	var wish := _wish_dir(f.move)
 	var hv := Vector3(velocity.x, 0.0, velocity.z)
-	var target := wish * run_speed
+	var m := f.move.length()  # stick push: walk gently, run when pushed fully (keyboard = full)
+	var target := Vector3.ZERO
+	if m >= 0.15 and wish.length() > 0.001:
+		target = wish.normalized() * run_speed * lerpf(0.3, 1.0, clampf((m - 0.15) / 0.85, 0.0, 1.0))
 	if on_floor:
 		hv = hv.move_toward(target, ground_accel * delta)
 	elif hv.length() > run_speed:
@@ -751,10 +758,12 @@ func _cut() -> void:
 		c = hit["collider"] as Node
 	if c != null and c.has_method("cut"):
 		c.call("cut")
+		_snip_start(hit["position"], true)
 		_say("Snip!", yarn_col)
 		_play(_snd_crack, 3.2, -6.0)
 		_fx_ring(hit["position"], Color(1, 1, 1, 0.8), 1.6, 0.25)
 	else:
+		_snip_start(Vector3.ZERO, false)
 		_say("Nothing to cut: scissors cut paper along dotted lines", Color(0.85, 0.85, 0.85))
 
 
@@ -940,11 +949,55 @@ func _start_tape() -> void:
 		tape_heading = facing
 	tape_points = [tape_head]
 	tape_len = 0.0
+	_tape_t = 0.0
 	velocity = Vector3.ZERO
 	var q := PhysicsRayQueryParameters3D.create(tape_head, tape_head + Vector3.DOWN * 1.5, MASK_WORLD)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	_tape_start = hit["collider"] if not hit.is_empty() else null
+	var start_y := tape_head.y - 0.35
+	if dispenser == null:
+		start_y = global_position.y - _half_height()
+	elif not hit.is_empty():
+		start_y = hit["position"].y
+	_find_bridge(start_y)
+	if _tape_has_target:  # a bridge lies low so it is an easy step on and off
+		tape_head.y = start_y + 0.1
+		_tape_target.y = tape_head.y
+		tape_points = [tape_head]
 	_say("Steer the tape with the stick. It sticks to the next ledge (Y to cancel)", Color(1.0, 0.85, 0.5))
+
+
+## Look for a platform top at the start height across a gap, in a fan round the heading (nearest wins).
+func _find_bridge(start_y: float) -> void:
+	_tape_has_target = false
+	var t: Dictionary = Rules.physics.get("tape", {})
+	var rng := float(t.get("bridge_range", 12.0))
+	var space := get_world_3d().direct_space_state
+	var ex: Array[RID] = [get_rid()]
+	var best := INF
+	var o := tape_head
+	for i in 21:  # 0, +5, -5, +10, -10 ... +-50 degrees
+		var deg := ((i + 1) / 2) * 5.0 * (1.0 if i % 2 == 1 else -1.0)
+		var dir := tape_heading.rotated(Vector3.UP, deg_to_rad(deg))
+		var gap := 0
+		var d := 0.75
+		while d <= rng:
+			var p := o + dir * d
+			var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, start_y + 0.4, p.z), Vector3(p.x, start_y - 0.4, p.z), MASK_WORLD, ex)
+			var hit := space.intersect_ray(q)
+			if hit.is_empty():
+				gap += 1
+			else:
+				if gap >= 3 and hit["normal"].y > 0.8 and absf(hit["position"].y - start_y) <= 0.12:
+					if d < best:
+						var goal := Vector3(hit["position"].x, tape_head.y, hit["position"].z)
+						var line := PhysicsRayQueryParameters3D.create(tape_head, goal, MASK_WORLD, ex)
+						if space.intersect_ray(line).is_empty():
+							best = d
+							_tape_target = goal
+							_tape_has_target = true
+				break
+			d += 0.25
 
 
 func _tape_step(f: InputFrame, delta: float) -> void:
@@ -952,8 +1005,20 @@ func _tape_step(f: InputFrame, delta: float) -> void:
 	if f.y_pressed:
 		_end_tape(false)
 		return
-	tape_heading = tape_heading.rotated(Vector3.UP, -f.move.x * float(t.get("turn_rate", 2.4)) * delta).normalized()
-	var step := tape_heading * float(t.get("speed", 7.0)) * delta
+	var turn := float(t.get("turn_rate", 2.4)) * delta
+	if _tape_has_target:
+		var want := _tape_target - tape_head
+		want.y = 0.0
+		if want.length() < 0.15:
+			tape_points.append(tape_head)
+			_end_tape(true)
+			return
+		tape_heading = tape_heading.rotated(Vector3.UP, clampf(tape_heading.signed_angle_to(want, Vector3.UP), -turn, turn)).normalized()
+	else:
+		tape_heading = tape_heading.rotated(Vector3.UP, -f.move.x * turn).normalized()
+	_tape_t += delta
+	var ramp := lerpf(float(t.get("launch_frac", 0.55)), 1.0, clampf(_tape_t / float(t.get("launch_ramp", 0.6)), 0.0, 1.0))
+	var step := tape_heading * float(t.get("speed", 7.0)) * ramp * delta
 	var space := get_world_3d().direct_space_state
 	var wall := PhysicsRayQueryParameters3D.create(tape_head, tape_head + tape_heading * 0.4, MASK_WORLD)
 	if not space.intersect_ray(wall).is_empty():
@@ -1459,6 +1524,7 @@ func _checker_drop() -> void:
 			lead = lead.normalized() * 0.6
 		level.call("place_checker", Vector3(global_position.x, feet - 0.16, global_position.z) + lead)
 		_play(_snd_crack, 0.55, -4.0)
+	_btn_hide = 0.25
 	if not infinite_checkers:
 		checker_stack -= 1
 	status_changed.emit()
@@ -2092,13 +2158,24 @@ func _build_knit() -> void:
 ## The Blender Knit (art/blender/build_knit.py): one skinned mesh with clips idle, run, jump, fall and curl.
 ## Its AnimationPlayer is advanced by hand every physics tick (deterministic); "curl" is scrubbed by the curl amount.
 const KNIT_MODEL := "res://art/models/knit.glb"
-const KNIT_CLIPS := ["idle", "run", "jump", "fall", "curl"]
+const KNIT_CLIPS := ["idle", "walk", "run", "jump", "fall", "curl"]
 static var _knit_scene: PackedScene
 static var _knit_scene_loaded := false
 var _knit_model: Node3D
 var _knit_anim: AnimationPlayer
 var _knit_names: Dictionary = {}  # clip -> animation name in the imported player
 var _knit_clip := ""
+var _tool_holder: Node3D
+var _tool_models: Dictionary = {}  # tool -> Node3D
+var _hand: BoneAttachment3D
+var _blades: Array = []
+var _confetti: Array = []
+var _curls: YarnCurls
+var _snip_t: float = -1.0  # seconds into the snip animation, -1 = idle
+var _confetti_t: float = -1.0
+var _confetti_at: Vector3 = Vector3.ZERO
+var _btn_hide: float = 0.0
+const SNIP_TIME := 0.36
 
 
 func _knit_packed() -> PackedScene:
@@ -2157,16 +2234,199 @@ func _apply_knit_model() -> void:
 		_glass_mat = yarn
 	_spin.add_child(inst)
 	inst.position = Vector3(0.0, -_body.position.y, 0.0)  # the model's origin is the capsule centre
-	for c in ["idle", "run", "fall"]:
+	for c in ["idle", "walk", "run", "fall"]:
 		anim.get_animation(names[c]).loop_mode = Animation.LOOP_LINEAR
 	for c in ["jump", "curl"]:
 		anim.get_animation(names[c]).loop_mode = Animation.LOOP_NONE
 	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_knit_model = inst
 	_knit_anim = anim
+	_tool_holder = null
+	_curls = null
+	var skel := inst.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skel != null:
+		_build_tool_holder(skel)
+		var curls := YarnCurls.new()
+		if curls.setup(skel, inst, yarn):
+			inst.add_child(curls)
+			_curls = curls
+		else:
+			curls.free()
 	_knit_names = names
 	_knit_clip = ""
 	_knit_play("idle", 0.0)
+
+
+func _tool_mat(c: Color, metal := 0.0, rough := 0.5, alpha := 1.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(c.r, c.g, c.b, alpha)
+	m.metallic = metal
+	m.roughness = rough
+	if alpha < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return m
+
+
+func _tool_part(mesh: Mesh, mat: Material, parent: Node3D, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := _mesh(mesh, mat, parent, pos)
+	mi.rotation = rot
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## A BoneAttachment3D on the right hand holds one small procedural model per tool; only the selected one shows.
+func _build_tool_holder(skel: Skeleton3D) -> void:
+	_hand = BoneAttachment3D.new()
+	_hand.bone_name = "hand_1"
+	skel.add_child(_hand)
+	_tool_holder = Node3D.new()
+	_hand.add_child(_tool_holder)
+	_tool_models.clear()
+	_blades.clear()
+	_confetti.clear()
+	var steel := _tool_mat(Color(0.78, 0.8, 0.84), 0.9, 0.25)
+	# pin: shaft pointing forward, pink head at the back
+	var pin := Node3D.new()
+	var shaft := CylinderMesh.new()
+	shaft.top_radius = 0.012
+	shaft.bottom_radius = 0.012
+	shaft.height = 0.38
+	shaft.radial_segments = 8
+	_tool_part(shaft, steel, pin, Vector3(0, 0, 0.19), Vector3(PI * 0.5, 0, 0))
+	var head := SphereMesh.new()
+	head.radius = 0.045
+	head.height = 0.09
+	head.radial_segments = 12
+	head.rings = 6
+	_tool_part(head, _tool_mat(Color(1.0, 0.45, 0.7), 0.0, 0.3), pin, Vector3.ZERO)
+	_tool_models["pins"] = pin
+	# spare button: teal disc with four dark holes
+	var btn := Node3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.09
+	disc.bottom_radius = 0.09
+	disc.height = 0.025
+	disc.radial_segments = 20
+	var tilt := Node3D.new()
+	tilt.rotation.x = 0.6
+	btn.add_child(tilt)
+	_tool_part(disc, _tool_mat(Color(0.2, 0.75, 0.72), 0.0, 0.25), tilt, Vector3.ZERO)
+	var hole := CylinderMesh.new()
+	hole.top_radius = 0.011
+	hole.bottom_radius = 0.011
+	hole.height = 0.028
+	hole.radial_segments = 8
+	for hp in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		_tool_part(hole, _tool_mat(Color(0.05, 0.1, 0.1)), tilt, Vector3(hp.x * 0.025, 0.0, hp.y * 0.025))
+	_tool_models["buttons"] = btn
+	# tape roll: clear glossy ring round a beige card core
+	var roll := Node3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.06
+	ring.outer_radius = 0.12
+	ring.rings = 20
+	ring.ring_segments = 8
+	_tool_part(ring, _tool_mat(Color(0.85, 0.95, 1.0), 0.0, 0.05, 0.55), roll, Vector3.ZERO, Vector3(0, 0, PI * 0.5))
+	var core := CylinderMesh.new()
+	core.top_radius = 0.065
+	core.bottom_radius = 0.065
+	core.height = 0.05
+	core.radial_segments = 16
+	_tool_part(core, _tool_mat(Color(0.85, 0.75, 0.55)), roll, Vector3.ZERO, Vector3(0, 0, PI * 0.5))
+	_tool_models["tape"] = roll
+	# scissors: two blades pivoting about a screw, red finger loops
+	var sc := Node3D.new()
+	var blade := BoxMesh.new()
+	blade.size = Vector3(0.012, 0.008, 0.2)
+	var loop := TorusMesh.new()
+	loop.inner_radius = 0.022
+	loop.outer_radius = 0.036
+	loop.rings = 12
+	loop.ring_segments = 6
+	for side in [1.0, -1.0]:
+		var pivot := Node3D.new()
+		sc.add_child(pivot)
+		_tool_part(blade, steel, pivot, Vector3(0, 0, 0.1))
+		_tool_part(loop, _tool_mat(Color(0.9, 0.15, 0.15), 0.0, 0.35), pivot, Vector3(side * 0.02, 0, -0.045))
+		_blades.append(pivot)
+	var screw := SphereMesh.new()
+	screw.radius = 0.014
+	screw.height = 0.028
+	screw.radial_segments = 8
+	screw.rings = 4
+	_tool_part(screw, steel, sc, Vector3(0, 0.008, 0))
+	_tool_models["scissors"] = sc
+	for k in _tool_models:
+		_tool_holder.add_child(_tool_models[k])
+	# paper confetti: fixed pattern, top level so it stays where it popped
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.035, 0.035)
+	var cm := _tool_mat(Color.WHITE)
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	for i in 8:
+		var q := _tool_part(quad, cm, _knit_model, Vector3.ZERO)
+		q.top_level = true
+		q.visible = false
+		_confetti.append(q)
+	_snip_t = -1.0
+	_confetti_t = -1.0
+	_btn_hide = 0.0
+
+
+## Every tick: the held tool (follows the hand, stays upright), the scissors snip and the head curls.
+func _knit_extras(delta: float) -> void:
+	if not is_instance_valid(_knit_anim) or _visual == null:
+		return
+	var out := _limb_out >= 0.6
+	_btn_hide = maxf(_btn_hide - delta, 0.0)
+	if is_instance_valid(_tool_holder):
+		var lunge := 0.0
+		var open := 0.05
+		if _snip_t >= 0.0:
+			_snip_t += delta
+			if _snip_t >= SNIP_TIME:
+				_snip_t = -1.0
+			else:
+				var k := _snip_t / SNIP_TIME
+				open = 0.05 + 0.5 * pow(sin(3.0 * PI * k), 2.0)
+				lunge = 0.15 * sin(PI * k)
+		if _blades.size() == 2:
+			(_blades[0] as Node3D).rotation.y = open
+			(_blades[1] as Node3D).rotation.y = -open
+		var fwd := _visual.global_basis.z.normalized()
+		_tool_holder.global_basis = _visual.global_basis
+		_tool_holder.global_position = _hand.global_position + fwd * (0.06 + lunge)
+		_tool_holder.visible = out
+		for k in _tool_models:
+			var vis: bool = k == tool
+			if k == "pins" and pin_out:
+				vis = false
+			elif k == "buttons" and _btn_hide > 0.0:
+				vis = false
+			elif k == "tape" and taping:
+				vis = false
+			(_tool_models[k] as Node3D).visible = vis
+		if _confetti_t >= 0.0:
+			_confetti_t += delta
+			for i in _confetti.size():
+				var q := _confetti[i] as Node3D
+				q.visible = _confetti_t < 0.6
+				var a := i * 2.4
+				var v := Vector3(cos(a) * 1.2, 1.4 + 0.15 * (i % 3), sin(a) * 1.2)
+				q.global_position = _confetti_at + v * _confetti_t + Vector3.DOWN * 3.0 * _confetti_t * _confetti_t
+			if _confetti_t >= 0.6:
+				_confetti_t = -1.0
+	if is_instance_valid(_curls):
+		_curls.global_transform = Transform3D.IDENTITY
+		_curls.tick(delta, out)
+
+
+func _snip_start(at: Vector3, confetti: bool) -> void:
+	_snip_t = 0.0
+	if confetti:
+		_confetti_t = 0.0
+		_confetti_at = at
 
 
 func _knit_tint(src: StandardMaterial3D) -> StandardMaterial3D:
@@ -2196,9 +2456,12 @@ func _knit_animate(delta: float) -> void:
 	var rate := 1.0
 	if not is_on_floor():
 		_knit_play("jump" if velocity.y > 0.0 else "fall", 0.1)
+	elif flat > 0.4 and flat < 0.55 * run_speed:
+		_knit_play("walk", 0.18)
+		rate = clampf(flat / (0.4 * run_speed), 0.6, 1.4)
 	elif flat > 0.4:
-		_knit_play("run", 0.12)
-		rate = clampf(flat / run_speed, 0.5, 1.6)
+		_knit_play("run", 0.18)
+		rate = clampf(flat / run_speed, 0.7, 1.5)
 	else:
 		_knit_play("idle", 0.2)
 	_knit_anim.advance(delta * rate)
@@ -2577,7 +2840,7 @@ func _update_visuals(delta: float) -> void:
 	var out_e := _ease_out_back(_limb_out) if form == Form.FOOT else _limb_out
 	_limbs_root.visible = _limb_out > 0.02
 	_limbs_root.scale = Vector3.ONE * maxf(out_e, 0.01)
-	_crown_top.visible = has_piece("king") and _limb_out > 0.6
+	_crown_top.visible = has_piece("king") and _limb_out > 0.6 and not is_instance_valid(_knit_anim)
 	if is_instance_valid(_knit_anim):
 		_knit_animate(delta)
 

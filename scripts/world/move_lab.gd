@@ -155,6 +155,21 @@ func _ready() -> void:
 			{"from": 20, "to": 52, "input": "move", "value": Vector2(-1, 0)},   # turn towards +Z (round the wall end)
 			{"from": 160, "to": 230, "input": "move", "value": Vector2(-1, 0)}, # turn back down to the far ledge
 		])
+	elif "--autotest-bridge" in args:  # tape tool bridges the 6 m gap to the same-height platform, then walk across
+		_autotest = true
+		_enter_arena()
+		player.global_position = Vector3(8.4, 1.9, 10.0)
+		player.set("facing", Vector3.RIGHT)
+		rig.yaw = -PI * 0.5
+		player.feedback.connect(func(text: String, _c: Color) -> void:
+			print("[t=%d] feedback: %s" % [_tick, text])
+			if text.begins_with("Stuck"):
+				print("tape bridged"))
+		player.input_source = ScriptedInputSource.new([
+			{"from": 5, "to": 6, "input": "select", "value": "tape"},
+			{"from": 20, "to": 21, "input": "x"},
+			{"from": 300, "to": 420, "input": "move", "value": Vector2(0, -1)},
+		])
 	elif "--autotest-tools" in args:  # tool wheel picks a tool; scissors snip the paper wall
 		_autotest = true
 		_enter_arena()
@@ -636,6 +651,11 @@ func _build_arena() -> void:
 	b.section_trigger(-1, Vector3(0, 6.0, 44.0), Vector3(40.0, 12.0, 72.0), self)
 	b.signpost(Vector3(-6.0, 5.0, 16.0), ARENA_TITLE + "\n" + ARENA_HINT)
 
+	# sticky tape practice: two platforms, a 6 m gap
+	b.block(5.0, 9.0, 0.0, 1.0, 8.5, 11.5, C_CARD)
+	b.block(15.0, 19.0, 0.0, 1.0, 8.5, 11.5, C_CARD)
+	b.label(Vector3(12.0, 5.0, 10.0), "STICKY TAPE: stand at the edge and press X (tape tool, D-pad left). It bridges to a platform at the same height.")
+
 	# glass platform with a slam hole (left)
 	b.block(-19.0, -17.0, 0.0, 3.0, 14.0, 20.0, C_BLUE)
 	b.block(-15.0, -13.0, 0.0, 3.0, 14.0, 20.0, C_BLUE)
@@ -803,6 +823,8 @@ func _autotest_tick() -> void:
 		print("[t=%d] FACING facing=(%.2f,%.2f) face_axis=(%.2f,%.2f) vel=(%.1f,%.1f) face_dot_cam=%.2f" % [
 			_tick, player.facing.x, player.facing.z, face.x, face.z, player.velocity.x, player.velocity.z,
 			Vector2(face.x, face.z).normalized().dot(Vector2(cam.x, cam.z).normalized())])
+	if _tick == 480 and "--autotest-bridge" in OS.get_cmdline_user_args():
+		print("bridge walk final pos=%s" % [player.global_position])
 	if _tick == 100 and "--autotest-crafts" in OS.get_cmdline_user_args():  # on to the droppable panel
 		player.global_position = Vector3(15.5, 0.85, 50.9)
 		player.set("facing", Vector3.LEFT)

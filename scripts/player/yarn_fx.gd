@@ -30,13 +30,13 @@ var _knot: MeshInstance3D
 
 func setup(color: Color) -> void:
 	top_level = true
-	var mat := StandardMaterial3D.new()  # glowing glass thread
-	mat.albedo_color = color.lightened(0.25)
-	mat.roughness = 0.05
-	mat.metallic_specular = 1.0
+	var mat := StandardMaterial3D.new()  # soft yarn, a gentle glow so the line reads
+	mat.albedo_color = color.lightened(0.05)
+	mat.roughness = 0.9
+	mat.metallic_specular = 0.3
 	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 0.9
+	mat.emission = color * 0.35
+	mat.emission_energy_multiplier = 0.6
 	_mat = mat
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 1.0
