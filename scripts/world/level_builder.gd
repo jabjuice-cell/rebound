@@ -533,9 +533,9 @@ func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float
 	var body := PaperWall.new()
 	body.collision_layer = LAYER_WORLD
 	body.collision_mask = 0
-	_fill_box(body, hi - lo, Color(0.98, 0.96, 0.9), "plastic")
 	body.add_to_group("soft")
 	body.add_to_group("resettable")
+	body.add_to_group("paper_wall")
 	root.add_child(body)
 	body.position = (lo + hi) * 0.5
 	var dash := BoxMesh.new()  # the dotted "cut here" outline, on both faces
@@ -544,6 +544,28 @@ func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float
 	var w := hi.x - lo.x
 	var h := hi.y - lo.y
 	var d := (hi.z - lo.z) * 0.5 + 0.012
+	var ax := w * 0.35
+	var ay0 := -h * 0.5
+	var ay1 := h * 0.35
+	var path: Array[Vector3] = [Vector3(-ax, ay0, 0), Vector3(-ax, ay1, 0), Vector3(ax, ay1, 0), Vector3(ax, ay0, 0)]
+	var pm := mat(Color(0.98, 0.96, 0.9), "plastic")
+	var th := hi.z - lo.z
+	for r in [[-w * 0.5, -ax, -h * 0.5, h * 0.5], [ax, w * 0.5, -h * 0.5, h * 0.5], [-ax, ax, ay1, h * 0.5]]:  # left, right, above the door
+		var sz := Vector3(r[1] - r[0], r[3] - r[2], th)
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = sz
+		cs.shape = sh
+		cs.position = Vector3((r[0] + r[1]) * 0.5, (r[2] + r[3]) * 0.5, 0.0)
+		body.add_child(cs)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = sz
+		mi.mesh = bm
+		mi.material_override = pm
+		mi.position = cs.position
+		body.add_child(mi)
+	body.setup(path, th, mat(Color(0.04, 0.04, 0.06)), pm)
 	for face in [-1.0, 1.0]:
 		var x := -w * 0.35
 		while x <= w * 0.35:
@@ -553,6 +575,7 @@ func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float
 				m.material_override = dark
 				body.add_child(m)
 				m.position = Vector3(x, yy, d * face)
+				body.add_dash(m, (ay1 - ay0) + x + ax)
 			x += 0.3
 		var y := -h * 0.5 + 0.1
 		while y <= h * 0.35:
@@ -563,6 +586,7 @@ func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float
 				body.add_child(m2)
 				m2.position = Vector3(xx, y, d * face)
 				m2.rotation.z = PI * 0.5
+				body.add_dash(m2, (y - ay0) if xx < 0.0 else (ay1 - ay0) + 2.0 * ax + (ay1 - y))
 			y += 0.3
 
 
@@ -916,13 +940,130 @@ class FeltCrate extends StaticBody3D:
 
 
 class PaperWall extends StaticBody3D:
-	func cut() -> void:
-		collision_layer = 0
-		visible = false
+	const FALL_TICKS := 48  # 0.4 s at 120 Hz
+	const FADE_TICKS := 36
+	var pts: Array[Vector3] = []  # dotted path, wall-local (z = 0): up the left side, across the top, down the right
+	var seg_start: Array[float] = []
+	var total := 0.0
+	var thick := 0.2
+	var dashes: Array = []  # [MeshInstance3D, distance along the path]
+	var slit: Array = []  # one dark box per path segment
+	var paper_mat: Material
+	var state := 0  # 0 intact, 1 cutting, 2 cut
+	var side := 1.0
+	var anim := -1
+	var pivot: Node3D  # hinge on the door's bottom edge
+	var door: StaticBody3D  # the cut-out panel, its own piece with its own collision
+	var door_mesh: MeshInstance3D
+
+	func setup(path: Array[Vector3], thickness: float, slit_mat: Material, paper: Material) -> void:
+		pts = path
+		thick = thickness
+		paper_mat = paper
+		total = 0.0
+		for i in pts.size() - 1:
+			seg_start.append(total)
+			total += pts[i].distance_to(pts[i + 1])
+			var m := MeshInstance3D.new()
+			m.mesh = BoxMesh.new()
+			m.material_override = slit_mat
+			m.visible = false
+			add_child(m)
+			slit.append(m)
+		var w := pts[2].x - pts[1].x
+		var h := pts[1].y - pts[0].y
+		pivot = Node3D.new()
+		pivot.position = Vector3((pts[1].x + pts[2].x) * 0.5, pts[0].y, 0.0)
+		add_child(pivot)
+		door = StaticBody3D.new()
+		door.collision_layer = collision_layer
+		door.collision_mask = 0
+		door.position = Vector3(0.0, h * 0.5, 0.0)
+		door.add_to_group("soft")
+		pivot.add_child(door)
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = Vector3(w, h, thick)
+		cs.shape = sh
+		door.add_child(cs)
+		door_mesh = MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, h, thick)
+		door_mesh.mesh = bm
+		door_mesh.material_override = paper
+		door.add_child(door_mesh)
+
+	func add_dash(m: MeshInstance3D, s: float) -> void:
+		dashes.append([m, s])
+
+	## The dotted cut path as world points, in cutting order.
+	func cut_path() -> Array[Vector3]:
+		var out: Array[Vector3] = []
+		for p in pts:
+			out.append(to_global(p))
+		return out
+
+	func path_length() -> float:
+		return total
+
+	func point_at(t: float) -> Vector3:
+		var d := clampf(t, 0.0, 1.0) * total
+		for i in pts.size() - 1:
+			var l := pts[i].distance_to(pts[i + 1])
+			if d <= seg_start[i] + l or i == pts.size() - 2:
+				return to_global(pts[i].lerp(pts[i + 1], clampf((d - seg_start[i]) / l, 0.0, 1.0)))
+		return to_global(pts[0])
+
+	func cuttable() -> bool:
+		return state == 0
+
+	func begin_cut(from_side: float = 1.0) -> void:
+		state = 1
+		side = from_side
+
+	func cut_progress(t: float) -> void:
+		var d := clampf(t, 0.0, 1.0) * total
+		for i in slit.size():
+			var a := pts[i]
+			var dv := pts[i + 1] - a
+			var frac := clampf((d - seg_start[i]) / dv.length(), 0.0, 1.0)
+			var m := slit[i] as MeshInstance3D
+			m.visible = frac > 0.0
+			m.position = a + dv * frac * 0.5
+			m.scale = Vector3(absf(dv.x) * frac + 0.06, absf(dv.y) * frac + 0.06, thick + 0.03)
+		for dd in dashes:
+			(dd[0] as Node3D).visible = (dd[1] as float) > d
+
+	func finish_cut() -> void:
+		cut_progress(1.0)
+		state = 2
+		door.collision_layer = 0  # the opening is clear at once; the rest of the wall stands
+		anim = 0
+
+	func _physics_process(_delta: float) -> void:
+		if anim < 0:
+			return
+		anim += 1
+		var k := minf(float(anim) / FALL_TICKS, 1.0)
+		pivot.rotation.x = -side * PI * 0.5 * k * k  # topples away from the cutter
+		if anim > FALL_TICKS:
+			var f := minf(float(anim - FALL_TICKS) / FADE_TICKS, 1.0)
+			door_mesh.transparency = f
+			if f >= 1.0:
+				pivot.visible = false
+				anim = -1
 
 	func reset() -> void:
-		collision_layer = 1
-		visible = true
+		state = 0
+		anim = -1
+		door.collision_layer = collision_layer
+		pivot.rotation.x = 0.0
+		pivot.visible = true
+		door_mesh.transparency = 0.0
+		for m in slit:
+			(m as Node3D).visible = false
+		for dd in dashes:
+			(dd[0] as Node3D).visible = true
 
 
 class TapeDispenser extends Area3D:

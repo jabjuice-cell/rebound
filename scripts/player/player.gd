@@ -366,6 +366,13 @@ func _physics_process(delta: float) -> void:
 	if zip_ticks > 0:
 		_zip_step()
 		return
+	if cut_wall != null:
+		if f.b_pressed:
+			_cut_cancel()  # blinking drops the scissors; the wall stays uncut
+			blink_buffer = 0.15
+		else:
+			_cut_step(delta)
+			return
 	if taping:
 		_tape_step(f, delta)
 		return
@@ -747,24 +754,68 @@ func _cycle_tool(dir: int) -> void:
 			return
 
 
-## Scissors: snip through a paper wall along its dotted line.
+## Scissors: cut a paper wall along its dotted line (a timed sequence, see _cut_step).
 func _cut() -> void:
-	var from := global_position + Vector3.UP * 0.2
-	var ex: Array[RID] = [get_rid()]
-	var q := PhysicsRayQueryParameters3D.create(from, from + facing * 2.5, MASK_WORLD, ex)
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	var c: Node = null
-	if not hit.is_empty():
-		c = hit["collider"] as Node
-	if c != null and c.has_method("cut"):
-		c.call("cut")
-		_snip_start(hit["position"], true)
+	var wall: Node = null
+	var best := 1.6
+	if form == Form.FOOT and is_on_floor():
+		for n in get_tree().get_nodes_in_group("paper_wall"):
+			if not n.has_method("cuttable") or not n.call("cuttable"):
+				continue
+			var pth: Array[Vector3] = n.call("cut_path")
+			for i in pth.size() - 1:
+				var a := Vector2(pth[i].x, pth[i].z)
+				var ab := Vector2(pth[i + 1].x, pth[i + 1].z) - a
+				var p := Vector2(global_position.x, global_position.z)
+				var t := 0.0 if ab.length_squared() < 0.0001 else clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+				var to := a + ab * t - p
+				if to.length() < best and (to.length() < 0.2 or to.normalized().dot(Vector2(facing.x, facing.z).normalized()) > 0.3):
+					best = to.length()
+					wall = n
+	if wall == null:
+		_snip_start()
+		_say("Nothing to cut: stand at a dotted line and face it", Color(0.85, 0.85, 0.85))
+		return
+	cut_wall = wall
+	cut_ticks = 0
+	cut_total = int(ceil(clampf(float(wall.call("path_length")) / 1.4, 0.8, 2.0) * Engine.physics_ticks_per_second))
+	var nrm: Vector3 = (wall as Node3D).global_basis.z
+	cut_side = 1.0 if (global_position - (wall as Node3D).global_position).dot(nrm) >= 0.0 else -1.0
+	wall.call("begin_cut", cut_side)
+	_say("Cutting along the dotted line", yarn_col)
+
+
+## One tick of the cut: the scissors tip follows the dotted path, Knit slides along the wall base.
+func _cut_step(delta: float) -> void:
+	cut_ticks += 1
+	var t := float(cut_ticks) / float(cut_total)
+	var wall := cut_wall as Node3D
+	var tip: Vector3 = wall.call("point_at", t)
+	var nrm := wall.global_basis.z * cut_side
+	facing = -nrm
+	var want := Vector3(tip.x, global_position.y, tip.z) + nrm * 0.45
+	var hv := (want - global_position) / delta
+	hv.y = 0.0
+	if hv.length() > 8.0:
+		hv = hv.normalized() * 8.0
+	velocity = Vector3(hv.x, maxf(velocity.y - Rules.gravity_down * delta, -max_fall), hv.z)
+	move_and_slide()
+	wall.call("cut_progress", t)
+	if cut_ticks % 6 == 0:
+		_pop_speck(tip + nrm * 0.1)
+	if cut_ticks >= cut_total:
+		wall.call("finish_cut")
+		cut_wall = null
+		_snip_start()
 		_say("Snip!", yarn_col)
 		_play(_snd_crack, 3.2, -6.0)
-		_fx_ring(hit["position"], Color(1, 1, 1, 0.8), 1.6, 0.25)
-	else:
-		_snip_start(Vector3.ZERO, false)
-		_say("Nothing to cut: scissors cut paper along dotted lines", Color(0.85, 0.85, 0.85))
+		_fx_ring(tip + nrm * 0.1, Color(1, 1, 1, 0.8), 1.6, 0.25)
+
+
+func _cut_cancel() -> void:
+	if cut_wall != null:
+		cut_wall.call("reset")
+		cut_wall = null
 
 
 func cycle_yarn_color() -> void:
@@ -806,6 +857,7 @@ func _use_tool() -> bool:
 				return true
 		"scissors":
 			_cut()
+			return cut_wall != null
 		"paint":
 			_say("Paint is coming soon", Color(0.85, 0.85, 0.85))
 	return false
@@ -1567,6 +1619,7 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	pin_target_ok = false
 	if taping:
 		_end_tape(false)
+	_cut_cancel()
 	if _yarn != null:
 		_yarn.reset()
 	_limb_out = 1.0
@@ -2172,8 +2225,13 @@ var _blades: Array = []
 var _confetti: Array = []
 var _curls: YarnCurls
 var _snip_t: float = -1.0  # seconds into the snip animation, -1 = idle
-var _confetti_t: float = -1.0
-var _confetti_at: Vector3 = Vector3.ZERO
+var _speck_age: Array[float] = []  # per confetti quad: seconds since it popped, -1 = idle
+var _speck_org: Array[Vector3] = []
+var _speck_n := 0
+var cut_wall: Node = null  # the paper wall being cut along its dotted line
+var cut_ticks := 0
+var cut_total := 1
+var cut_side := 1.0
 var _btn_hide: float = 0.0
 const SNIP_TIME := 0.36
 
@@ -2370,7 +2428,11 @@ func _build_tool_holder(skel: Skeleton3D) -> void:
 		q.visible = false
 		_confetti.append(q)
 	_snip_t = -1.0
-	_confetti_t = -1.0
+	_speck_age.clear()
+	_speck_org.clear()
+	for i in _confetti.size():
+		_speck_age.append(-1.0)
+		_speck_org.append(Vector3.ZERO)
 	_btn_hide = 0.0
 
 
@@ -2391,13 +2453,22 @@ func _knit_extras(delta: float) -> void:
 				var k := _snip_t / SNIP_TIME
 				open = 0.05 + 0.5 * pow(sin(3.0 * PI * k), 2.0)
 				lunge = 0.15 * sin(PI * k)
+		var cutting := cut_wall != null
+		if cutting:
+			open = 0.05 + 0.4 * (0.5 + 0.5 * sin(TAU * 7.0 * float(cut_ticks) / float(Engine.physics_ticks_per_second)))
 		if _blades.size() == 2:
 			(_blades[0] as Node3D).rotation.y = open
 			(_blades[1] as Node3D).rotation.y = -open
 		var fwd := _visual.global_basis.z.normalized()
 		_tool_holder.global_basis = _visual.global_basis
 		_tool_holder.global_position = _hand.global_position + fwd * (0.06 + lunge)
-		_tool_holder.visible = out
+		if cutting:  # blade tip (0.2 m along the holder) rides the dotted line, pointing into the wall
+			var wall := cut_wall as Node3D
+			var into := -wall.global_basis.z * cut_side
+			var tp: Vector3 = wall.call("point_at", float(cut_ticks) / float(cut_total))
+			_tool_holder.global_basis = Basis.looking_at(-into, Vector3.UP)
+			_tool_holder.global_position = tp - into * 0.2 - into * 0.12
+		_tool_holder.visible = out or cutting
 		for k in _tool_models:
 			var vis: bool = k == tool
 			if k == "pins" and pin_out:
@@ -2407,26 +2478,35 @@ func _knit_extras(delta: float) -> void:
 			elif k == "tape" and taping:
 				vis = false
 			(_tool_models[k] as Node3D).visible = vis
-		if _confetti_t >= 0.0:
-			_confetti_t += delta
-			for i in _confetti.size():
-				var q := _confetti[i] as Node3D
-				q.visible = _confetti_t < 0.6
-				var a := i * 2.4
-				var v := Vector3(cos(a) * 1.2, 1.4 + 0.15 * (i % 3), sin(a) * 1.2)
-				q.global_position = _confetti_at + v * _confetti_t + Vector3.DOWN * 3.0 * _confetti_t * _confetti_t
-			if _confetti_t >= 0.6:
-				_confetti_t = -1.0
+		for i in _speck_age.size():
+			if _speck_age[i] < 0.0:
+				continue
+			_speck_age[i] += delta
+			var q := _confetti[i] as Node3D
+			var age := _speck_age[i]
+			q.visible = age < 0.6
+			var a := (i + _speck_n) * 2.4
+			var v := Vector3(cos(a) * 0.9, 0.9 + 0.15 * (i % 3), sin(a) * 0.9)
+			q.global_position = _speck_org[i] + v * age + Vector3.DOWN * 3.0 * age * age
+			if age >= 0.6:
+				_speck_age[i] = -1.0
 	if is_instance_valid(_curls):
 		_curls.global_transform = Transform3D.IDENTITY
 		_curls.tick(delta, out)
 
 
-func _snip_start(at: Vector3, confetti: bool) -> void:
+func _snip_start() -> void:
 	_snip_t = 0.0
-	if confetti:
-		_confetti_t = 0.0
-		_confetti_at = at
+
+
+## One paper speck pops from the tip (round-robin over the confetti quads; drift pattern is fixed).
+func _pop_speck(at: Vector3) -> void:
+	if _speck_age.is_empty():
+		return
+	var i := _speck_n % _speck_age.size()
+	_speck_n += 1
+	_speck_age[i] = 0.0
+	_speck_org[i] = at
 
 
 func _knit_tint(src: StandardMaterial3D) -> StandardMaterial3D:

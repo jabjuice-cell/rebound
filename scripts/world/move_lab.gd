@@ -176,13 +176,17 @@ func _ready() -> void:
 		player.global_position = Vector3(-8.0, 0.85, 68.6)
 		player.set("facing", Vector3.BACK)
 		rig.yaw = PI
-		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
+		player.feedback.connect(func(text: String, _c: Color) -> void:
+			print("[t=%d] feedback: %s" % [_tick, text])
+			if text == "Snip!":
+				print("cut finished t=%d" % _tick))
 		player.input_source = ScriptedInputSource.new([
 			{"from": 10, "to": 40, "input": "wheel"},
 			{"from": 15, "to": 40, "input": "move", "value": Vector2(1, 0)},  # point right on the wheel: spare buttons
 			{"from": 60, "to": 61, "input": "select", "value": "scissors"},
-			{"from": 70, "to": 71, "input": "x"},                             # snip!
-			{"from": 90, "to": 130, "input": "move", "value": Vector2(0, -1)}, # walk through the opening
+			{"from": 70, "to": 71, "input": "x"},                             # cut along the dotted line
+			{"from": 335, "to": 365, "input": "move", "value": Vector2(1, 0)},  # step to the middle of the opening
+			{"from": 370, "to": 460, "input": "move", "value": Vector2(0, -1)}, # walk through the opening
 		])
 	elif "--autotest-arena" in args:
 		_autotest = true
@@ -544,7 +548,7 @@ func _build_craft_yard() -> void:
 	b.block(-6.0, -5.4, 0.0, 4.0, 70.0, 76.0, C_WALL)
 	b.block(-10.6, -5.4, 4.0, 4.4, 70.0, 76.0, C_WALL)
 	b.token(Vector3(-8.0, 1.2, 74.0), self)
-	b.label(Vector3(-8.0, 5.5, 69.0), "SCISSORS\nD-pad down for scissors, face the dotted line, press X to snip")
+	b.label(Vector3(-8.0, 5.5, 69.0), "SCISSORS\nD-pad down for scissors, stand at the dotted line, press X: cut along the dotted line")
 	b.label(Vector3(9.0, 8.0, 77.0), "STICKY TAPE (anyone)\nStand at the dispenser, press Y / F, steer the tape\nround the wall until it sticks to the far ledge\n(Or D-pad left for the tape tool: X lays tape from your feet)")
 	# a cork plank hung high on a wall: pull your pin out of it and it falls into a step up to the ledge with the token
 	b.block(8.0, 10.0, 0.0, 8.0, 49.0, 56.0, C_WALL)
@@ -823,6 +827,8 @@ func _autotest_tick() -> void:
 		print("[t=%d] FACING facing=(%.2f,%.2f) face_axis=(%.2f,%.2f) vel=(%.1f,%.1f) face_dot_cam=%.2f" % [
 			_tick, player.facing.x, player.facing.z, face.x, face.z, player.velocity.x, player.velocity.z,
 			Vector2(face.x, face.z).normalized().dot(Vector2(cam.x, cam.z).normalized())])
+	if _tick == 480 and "--autotest-tools" in OS.get_cmdline_user_args():
+		print("tools walk final pos=%s (wall at z=70.1)" % [player.global_position])
 	if _tick == 480 and "--autotest-bridge" in OS.get_cmdline_user_args():
 		print("bridge walk final pos=%s" % [player.global_position])
 	if _tick == 100 and "--autotest-crafts" in OS.get_cmdline_user_args():  # on to the droppable panel
