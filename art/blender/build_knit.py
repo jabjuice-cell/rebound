@@ -254,21 +254,32 @@ def knit(part, prof, centre, rot, row_h, col_w, around, weight_fn, base_u=1.0, b
                 part.add(verts, LOBE_F, LOBE_UV, M_YARN, lambda _p, wt=wt: wt)
 
 
-# --- proportions: big round head, chunky pear body, stubby chunky limbs (volume ~ the ball's)
-HEAD_C = Vector((0.0, 0.31, 0.0))
+# --- proportions: a teddy bear. Low to the ground, a fat round tummy, a wide squished head with round ears,
+# short stubby legs and chunky arms (volume ~ the ball's)
+HEAD_C = Vector((0.0, 0.2, 0.0))
 HEAD_R = 0.42
-TORSO_C = -0.22
-HIP_Y, KNEE_Y, ANKLE_Y = -0.42, -0.56, -0.68
-HIP_X = 0.15
-SHOULDER = Vector((0.25, -0.08, 0.0))
-ARM_DIR = (0.62, -1.0, 0.1)
+HEAD_W, HEAD_V, HEAD_D = HEAD_R * 1.1, HEAD_R * 0.8, HEAD_R * 0.98  # half-width (ear to ear), half-height, half-depth
+TORSO_C = -0.31
+NECK_Y = -0.08
+HIP_Y, KNEE_Y, ANKLE_Y = -0.5, -0.6, -0.68
+HIP_X = 0.18
+SHOULDER = Vector((0.33, -0.2, 0.0))
+ARM_DIR = (0.78, -1.0, 0.12)
 
-# head: axis through the ears so the stitch rows run cleanly over the top and down the face
-head_rot = Matrix.Rotation(-math.pi * 0.5, 3, "Z") @ Matrix.Diagonal((1.0, 1.03, 1.0))
-knit(BODY, dome(HEAD_R * 0.98, HEAD_R, HEAD_R * 0.98, 16), HEAD_C, head_rot, 0.078, 0.088, True, rigid("head"), 1.0, 0.6, 48)
-# body: pear-shaped, wider at the bottom
+# head: axis through the ears so the stitch rows run cleanly over the top and down the face; squished top to bottom
+head_rot = Matrix.Rotation(-math.pi * 0.5, 3, "Z") @ Matrix.Diagonal((HEAD_V / HEAD_R, 1.0, HEAD_D / HEAD_R))
+knit(BODY, dome(HEAD_W, HEAD_R, HEAD_W, 16), HEAD_C, head_rot, 0.078, 0.088, True, rigid("head"), 1.0, 0.6, 48)
+# body: a fat round pear, wider at the bottom
+BODY_FAT = 1.28
 body_prof = [(1e-4, 0.12), (0.12, 0.11), (0.2, 0.07), (0.25, 0.0), (0.285, -0.08), (0.3, -0.16), (0.295, -0.24), (0.27, -0.31), (0.2, -0.37), (0.1, -0.4), (1e-4, -0.41)]
+body_prof = [(x * BODY_FAT if x > 1e-3 else x, y) for x, y in body_prof]
 knit(BODY, body_prof, (0, TORSO_C + 0.18, 0), None, 0.075, 0.085, False, rigid("torso"), 1.0, 0.45, 40)
+# round teddy ears on the top corners of the head, facing forward
+for sx in (-1, 1):
+    ear_dir = Vector((sx * 0.72, 0.68, -0.08)).normalized()
+    ear_c = HEAD_C + Vector((ear_dir.x * HEAD_W, ear_dir.y * HEAD_V, ear_dir.z * HEAD_D)) * 0.93
+    ear_rot = rot_between((0, 1, 0), Vector((sx * 0.3, 0.15, 1.0)).normalized())
+    knit(BODY, dome(0.07, 0.15, 0.07, 8), ear_c, ear_rot, 0.055, 0.065, False, rigid("head"), 0.6, 0.3, 24)
 
 
 def leg_weight(side):
@@ -280,13 +291,13 @@ def leg_weight(side):
 
 
 for side, sx in ((0, -1), (1, 1)):
-    knit(BODY, capsule(0.13, 0.125, HIP_Y - ANKLE_Y), (sx * HIP_X, HIP_Y, 0), None, 0.065, 0.075, False, leg_weight(side), 0.6, 0.3, 24)
+    knit(BODY, capsule(0.15, 0.145, HIP_Y - ANKLE_Y), (sx * HIP_X, HIP_Y, 0), None, 0.065, 0.075, False, leg_weight(side), 0.6, 0.3, 24)
     foot_rot = Matrix.Rotation(math.pi * 0.5, 3, "X") @ Matrix.Diagonal((1.0, 1.0, 0.75))
-    knit(BODY, dome(0.12, 0.13, 0.11, 8), (sx * HIP_X, -0.71, 0.06), foot_rot, 0.06, 0.07, False, rigid("shin_%d" % side), 0.6, 0.3, 24)
+    knit(BODY, dome(0.13, 0.15, 0.12, 8), (sx * HIP_X, -0.71, 0.07), foot_rot, 0.06, 0.07, False, rigid("shin_%d" % side), 0.6, 0.3, 24)
     arm_dir = Vector((sx * ARM_DIR[0], ARM_DIR[1], ARM_DIR[2])).normalized()
     R = rot_between((0, -1, 0), arm_dir)
     sh = Vector((sx * SHOULDER.x, SHOULDER.y, SHOULDER.z))
-    knit(BODY, capsule(0.1, 0.095, 0.14), sh, R, 0.06, 0.07, False, rigid("arm_%d" % side), 0.6, 0.3, 22)
+    knit(BODY, capsule(0.115, 0.105, 0.14), sh, R, 0.06, 0.07, False, rigid("arm_%d" % side), 0.6, 0.3, 22)
     hand_c = sh + arm_dir * 0.25
     knit(BODY, dome(0.11, 0.12, 0.1, 8), hand_c, R, 0.06, 0.07, False, rigid("arm_%d" % side), 0.6, 0.3, 22)
     thumb_dir = (arm_dir * 0.2 + Vector((0, 0.15, 1))).normalized()
@@ -296,8 +307,9 @@ for side, sx in ((0, -1), (1, 1)):
 # --- face: big button eyes and a stitched smile, standing proud of the stitches
 def on_head(yaw_deg, pitch_deg, lift=0.0):
     yw, pt = math.radians(yaw_deg), math.radians(pitch_deg)
-    n = Vector((math.sin(yw) * math.cos(pt), math.sin(pt), math.cos(yw) * math.cos(pt)))
-    return HEAD_C + n * HEAD_R + n * lift, n
+    d = Vector((math.sin(yw) * math.cos(pt), math.sin(pt), math.cos(yw) * math.cos(pt)))
+    n = Vector((d.x / HEAD_W, d.y / HEAD_V, d.z / HEAD_D)).normalized()  # the squished head is an ellipsoid
+    return HEAD_C + Vector((d.x * HEAD_W, d.y * HEAD_V, d.z * HEAD_D)) + n * lift, n
 
 
 def disc(r, depth, seg):
@@ -419,8 +431,8 @@ def bone(name, head, tail, parent=None):
 
 
 bone("root", (0, HIP_Y + 0.02, 0), (0, HIP_Y + 0.22, 0))
-bone("torso", (0, HIP_Y + 0.02, 0), (0, 0.02, 0), "root")
-bone("head", (0, 0.02, 0), (0, 0.75, 0), "torso")
+bone("torso", (0, HIP_Y + 0.02, 0), (0, NECK_Y, 0), "root")
+bone("head", (0, NECK_Y, 0), (0, HEAD_C.y + HEAD_V + 0.05, 0), "torso")
 for side, sx in ((0, -1), (1, 1)):
     sh = Vector((sx * SHOULDER.x, SHOULDER.y, 0.0))
     ad = Vector((sx * ARM_DIR[0], ARM_DIR[1], ARM_DIR[2])).normalized()

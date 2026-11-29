@@ -25,6 +25,11 @@
     "launch_speed_max": 22.0,
     "launch_up_angle_deg": 0.0,
     "pop_height": 1.2,
+    "charge_glide": {
+      "_doc": "After a charge launch the ball falls with lighter gravity for a moment, so it arcs down slowly. Ends on landing.",
+      "time": 0.9,
+      "gravity_scale": 0.4
+    },
     "air_charge": {
       "hang_momentum_keep": 0.2,
       "hang_gravity_scale": 0.2,

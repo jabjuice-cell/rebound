@@ -91,7 +91,14 @@ func update(delta: float, anchor: Vector3, rolling: bool, ball_bottom: Vector3, 
 		return
 	_time += delta
 	_charge_k = charge_k if charging else move_toward(_charge_k, 0.0, delta * 6.0)
-	_update_tail(delta, anchor, charging, aim, charge_k, ball_bottom.y, path)
+	if rolling and not charging:  # the loose tail is a character-mode detail: no dangling end on the ball
+		_tail.clear()
+		_tail_prev.clear()
+		_mm_tail.visible_instance_count = 0
+		_knot.visible = false
+	else:
+		_knot.visible = true
+		_update_tail(delta, anchor, charging, aim, charge_k, ball_bottom.y, path)
 	_update_trail(delta, rolling, ball_bottom)
 	_thread.visible = latched
 	if latched:

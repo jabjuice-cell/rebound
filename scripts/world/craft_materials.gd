@@ -22,12 +22,21 @@ static func _make(key: String, folder: String, scale: float, tint: Color, ao: bo
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE * scale
+	m.set_meta("craft", key.get_slice("_", 0))
 	_cache[key] = m
 	return m
 
 
 static func felt(color: Color) -> StandardMaterial3D:
-	return _make("felt_" + color.to_html(), "Fabric034", 0.5, color)
+	var fresh := not _cache.has("felt_" + color.to_html())
+	var m := _make("felt_" + color.to_html(), "Fabric034", 1.1, color)
+	if fresh:  # a soft fuzzy sheen at grazing angles, like the fibres on real felt
+		m.rim_enabled = true
+		m.rim = 0.55
+		m.rim_tint = 0.75
+		m.normal_scale = 1.4
+		m.roughness = 1.0
+	return m
 
 
 static func paper(color: Color) -> StandardMaterial3D:
@@ -56,3 +65,110 @@ static func wood(tint: Color = Color.WHITE) -> StandardMaterial3D:
 
 static func wool(color: Color) -> StandardMaterial3D:
 	return _make("wool_" + color.to_html(), "Fabric085", 0.5, color, true)
+
+
+# ---------------------------------------------------------------- soft craft shapes
+
+static var _box_cache := {}
+static var _stitch_mm_mesh: Mesh
+static var _thread_mat: StandardMaterial3D
+
+
+## A box with rounded edges and corners (radius r), so blocks read as soft craft pieces, not hard plastic.
+## Only the edges are subdivided: a huge floor is still a handful of quads. UVs are planar, for tangents.
+static func rounded_box(size: Vector3, r: float) -> ArrayMesh:
+	var h := size * 0.5
+	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.9)
+	var key := "%s_%.3f" % [size, r]
+	if _box_cache.has(key):
+		return _box_cache[key]
+	var steps := 4
+	var inner := h - Vector3.ONE * r
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 3:
+		for sg in [-1.0, 1.0]:
+			var u := (k + 1) % 3
+			var v := (k + 2) % 3
+			var su := _samples(h[u], r, steps)
+			var sv := _samples(h[v], r, steps)
+			var grid: Array = []
+			for i in su.size():
+				var row: Array = []
+				for j in sv.size():
+					var p := Vector3.ZERO
+					p[k] = sg * h[k]
+					p[u] = su[i]
+					p[v] = sv[j]
+					var c := p.clamp(-inner, inner)
+					var n := (p - c).normalized()
+					row.append([c + n * r, n, Vector2(p[u], p[v])])
+				grid.append(row)
+			for i in su.size() - 1:
+				for j in sv.size() - 1:
+					var q := [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]]
+					var out := Vector3.ZERO
+					out[k] = sg
+					var cr: Vector3 = (q[1][0] - q[0][0]).cross(q[2][0] - q[0][0])
+					var order := [0, 1, 2, 0, 2, 3] if cr.dot(out) < 0.0 else [0, 2, 1, 0, 3, 2]
+					for o in order:
+						st.set_normal(q[o][1])
+						st.set_uv(q[o][2])
+						st.add_vertex(q[o][0])
+	st.generate_tangents()
+	var mesh := st.commit()
+	_box_cache[key] = mesh
+	return mesh
+
+
+static func _samples(hx: float, r: float, steps: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for i in steps + 1:
+		out.append(-(hx - r) - r * cos(PI * 0.5 * float(i) / float(steps)))
+	for i in steps + 1:
+		out.append((hx - r) + r * sin(PI * 0.5 * float(i) / float(steps)))
+	return out
+
+
+## A sewn running stitch round the top of a felt block: cream thread dashes inset from the edge.
+static func stitches(size: Vector3, inset: float = 0.16) -> MultiMeshInstance3D:
+	if _stitch_mm_mesh == null:
+		var cap := CapsuleMesh.new()
+		cap.radius = 0.022
+		cap.height = 0.17
+		cap.radial_segments = 6
+		cap.rings = 2
+		_stitch_mm_mesh = cap
+		_thread_mat = StandardMaterial3D.new()
+		_thread_mat.albedo_color = Color(1.0, 0.95, 0.82)
+		_thread_mat.roughness = 0.85
+		_thread_mat.rim_enabled = true
+		_thread_mat.rim = 0.3
+	var h := size * 0.5
+	var ax := h.x - inset
+	var az := h.z - inset
+	var xfs: Array[Transform3D] = []
+	var pitch := 0.27
+	var y := h.y + 0.004
+	for edge in 4:
+		var along_x := edge < 2
+		var length := ax * 2.0 if along_x else az * 2.0
+		var n := int(floor(length / pitch))
+		for i in n:
+			var t := -length * 0.5 + (float(i) + 0.5) * pitch
+			var pos := Vector3(t, y, az if edge == 0 else -az) if along_x else Vector3(ax if edge == 2 else -ax, y, t)
+			var dir := Vector3.RIGHT if along_x else Vector3.BACK
+			var b := Basis(dir.cross(Vector3.UP), dir, Vector3.UP)  # capsule's long axis (local Y) along the edge
+			b = b.scaled_local(Vector3(1.0, 1.0, 0.5))  # flattened: thread lying on the felt
+			xfs.append(Transform3D(b, pos))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _stitch_mm_mesh
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _thread_mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mmi

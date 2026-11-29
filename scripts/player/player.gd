@@ -168,6 +168,9 @@ var charge_entry: Vector3 = Vector3.ZERO
 var charge_cling: Vector3 = Vector3.ZERO
 var charge_dir: Vector3 = Vector3.FORWARD
 var dash_t: float = 0.0
+var glide_t: float = 0.0  # after a charge launch: gravity is lighter so the ball arcs down slowly
+var glide_time: float = 0.9
+var glide_gravity: float = 0.4
 var tapped: bool = false  # A tapped in the air, waiting for an impact
 var tap_age: float = 0.0
 var late_t: float = -1.0  # time since an untapped impact (a tap now still = perfect)
@@ -204,6 +207,11 @@ var _clock_mat: ShaderMaterial
 var _prev_on_floor: bool = true
 var _snd_crack: AudioStreamPlayer
 var _snd_chime: AudioStreamPlayer
+var _snd_snip: AudioStreamPlayer
+var _snd_whizz: AudioStreamPlayer
+var _snip_n: int = 0
+const SCISSORS_SCALE := 3.2  # the scissors are big: easy to read from the camera
+const SCISSORS_CUT_SCALE := 5.0  # and bigger still while they cut along the line
 var _form_tw: Tween
 
 # --- Taw: a glass marble body with fold-out wooden limbs (procedural animation) ---
@@ -256,6 +264,8 @@ func _ready() -> void:
 	_yarn.trail_spacing = Rules.physics.get("yarn", {}).get("trail_spacing", 0.22)
 	_snd_crack = _make_audio("res://audio/sfx/crack.wav")
 	_snd_chime = _make_audio("res://audio/sfx/chime.wav")
+	_snd_snip = _make_audio("res://audio/sfx/snip.wav")
+	_snd_whizz = _make_audio("res://audio/sfx/whizz.wav")
 
 
 func _load_tuning() -> void:
@@ -306,6 +316,9 @@ func _load_tuning() -> void:
 	ac_max = ac["launch_speed_max"]
 	dash_time = ac.get("dash_time", 0.2)
 	dash_exit_mult = ac.get("dash_exit_mult", 0.5)
+	var gl: Dictionary = Rules.physics["marble"].get("charge_glide", {})
+	glide_time = gl.get("time", 0.9)
+	glide_gravity = gl.get("gravity_scale", 0.4)
 	ac_preview = ac["preview_time"]
 	var yarn: Dictionary = p.get("yarn", {})
 	latch_range = yarn.get("latch_range", 4.5)
@@ -530,6 +543,7 @@ func _physics_marble(f: InputFrame, delta: float) -> void:
 		tapped = false
 		perfect_chain = 0
 		dash_t = 0.0
+		glide_t = 0.0
 		if f.jump_pressed:
 			velocity.y = Rules.jump_velocity  # the Marble can jump too
 			_play(_snd_crack, 1.2, -14.0)
@@ -594,6 +608,7 @@ func _try_latch() -> void:
 	pin_pos = best.global_position
 	_end_charge()
 	dash_t = 0.0
+	glide_t = 0.0
 	tapped = false
 	if best.get_meta("overhead", false):
 		latch_mode = "pendulum"  # hang from it and swing across
@@ -792,17 +807,17 @@ func _cut_step(delta: float) -> void:
 	var wall := cut_wall as Node3D
 	var tip: Vector3 = wall.call("point_at", t)
 	var nrm := wall.global_basis.z * cut_side
-	facing = -nrm
-	var want := Vector3(tip.x, global_position.y, tip.z) + nrm * 0.45
-	var hv := (want - global_position) / delta
-	hv.y = 0.0
-	if hv.length() > 8.0:
-		hv = hv.normalized() * 8.0
-	velocity = Vector3(hv.x, maxf(velocity.y - Rules.gravity_down * delta, -max_fall), hv.z)
+	var look := tip - global_position  # Knit stays put and watches the scissors work along the line
+	look.y = 0.0
+	if look.length() > 0.05:
+		facing = look.normalized()
+	velocity = Vector3(0.0, maxf(velocity.y - Rules.gravity_down * delta, -max_fall), 0.0)
 	move_and_slide()
 	wall.call("cut_progress", t)
 	if cut_ticks % 6 == 0:
 		_pop_speck(tip + nrm * 0.1)
+	if cut_ticks % CUT_SNIP_TICKS == CUT_SNIP_TICKS / 2:  # each time the blades close
+		_snip_sound()
 	if cut_ticks >= cut_total:
 		wall.call("finish_cut")
 		cut_wall = null
@@ -810,6 +825,14 @@ func _cut_step(delta: float) -> void:
 		_say("Snip!", yarn_col)
 		_play(_snd_crack, 3.2, -6.0)
 		_fx_ring(tip + nrm * 0.1, Color(1, 1, 1, 0.8), 1.6, 0.25)
+
+
+const CUT_SNIP_TICKS := 30  # one chomp of the blades every 30 ticks (4 a second at 120 Hz)
+
+
+func _snip_sound() -> void:
+	_snip_n += 1
+	_play(_snd_snip, [1.0, 0.92, 1.06, 0.97][_snip_n % 4], -3.0)
 
 
 func _cut_cancel() -> void:
@@ -1012,11 +1035,31 @@ func _start_tape() -> void:
 	elif not hit.is_empty():
 		start_y = hit["position"].y
 	_find_bridge(start_y)
-	if _tape_has_target:  # a bridge lies low so it is an easy step on and off
-		tape_head.y = start_y + 0.1
+	if _tape_has_target:  # a bridge lies flush on both platforms: no gap, no step
+		var dir := _tape_target - tape_head
+		dir.y = 0.0
+		dir = dir.normalized()
+		tape_heading = dir
+		var feet := Vector3(global_position.x, start_y, global_position.z)
+		var space := get_world_3d().direct_space_state
+		var ex: Array[RID] = [get_rid()]
+		var edge := 0.0  # how far ahead the start platform ends
+		while edge < 4.0:
+			var p := feet + dir * edge
+			var q2 := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.3, p + Vector3.DOWN * 0.3, MASK_WORLD, ex)
+			if space.intersect_ray(q2).is_empty():
+				break
+			edge += 0.05
+		tape_head = feet + dir * maxf(edge - TAPE_OVERLAP, 0.0)
+		tape_head.y = start_y + TAPE_LIFT
+		_tape_target += dir * TAPE_OVERLAP  # and runs on past the far edge
 		_tape_target.y = tape_head.y
 		tape_points = [tape_head]
 	_say("Steer the tape with the stick. It sticks to the next ledge (Y to cancel)", Color(1.0, 0.85, 0.5))
+
+
+const TAPE_OVERLAP := 0.6  # a bridge runs this far onto each platform
+const TAPE_LIFT := 0.04  # and lies this far above the surface (its top is about 2 cm proud)
 
 
 ## Look for a platform top at the start height across a gap, in a fan round the heading (nearest wins).
@@ -1082,7 +1125,7 @@ func _tape_step(f: InputFrame, delta: float) -> void:
 	if tape_head.distance_to(last) >= 0.3:
 		tape_points.append(tape_head)
 		_tape_vis.append(_tape_piece(last, tape_head))
-	if tape_len > 2.0:
+	if tape_len > 2.0 and not _tape_has_target:  # a bridge runs on to its overlap point instead
 		var down := PhysicsRayQueryParameters3D.create(tape_head, tape_head + Vector3.DOWN * float(t.get("stick_drop", 0.8)), MASK_WORLD)
 		var hit := space.intersect_ray(down)
 		if not hit.is_empty() and hit["collider"] != _tape_start and not (hit["collider"] as Node).is_in_group("tape"):
@@ -1115,7 +1158,7 @@ func _tape_piece(a: Vector3, b: Vector3) -> MeshInstance3D:
 	bm.size = Vector3(0.9, 0.05, a.distance_to(b) + 0.05)
 	var mi := MeshInstance3D.new()
 	mi.mesh = bm
-	mi.material_override = _unshaded(Color(1.0, 0.85, 0.45, 0.6))
+	mi.material_override = LevelBuilder.tape_material()
 	get_parent().add_child(mi)
 	mi.look_at_from_position((a + b) * 0.5, b, Vector3.UP)
 	return mi
@@ -1186,6 +1229,9 @@ func _air_marble(f: InputFrame, delta: float) -> void:
 			velocity.z *= dash_exit_mult
 	else:
 		var g: float = Rules.gravity_up if velocity.y > 0.0 else Rules.gravity_down
+		if glide_t > 0.0:
+			glide_t -= delta
+			g *= glide_gravity
 		velocity.y = maxf(velocity.y - g * delta, -max_fall)
 		_steer(_wish_dir(f.move), delta, air_control * 0.6)
 	if f.jump_pressed:
@@ -1207,6 +1253,7 @@ func _charge_begin(on_ground: bool) -> void:
 	charge_cling = Vector3.ZERO
 	charge_dir = facing
 	dash_t = 0.0
+	glide_t = 0.0
 	tapped = false
 	if not on_ground:
 		charge_ready = false
@@ -1237,8 +1284,10 @@ func _charge_update(f: InputFrame, delta: float, on_floor: bool) -> void:
 		velocity = charge_dir * speed
 		if not charge_on_ground:
 			dash_t = dash_time
+		glide_t = glide_time
 		_end_charge()
 		_play(_snd_crack, 0.5, lerpf(-10.0, -2.0, t))
+		_play(_snd_whizz, lerpf(0.9, 1.25, t), lerpf(-8.0, 0.0, t))
 		_burst(global_position - charge_dir * 0.6, Color(0.5, 0.9, 1.0), 1.0 + t)
 		_say("Charge! %d%%" % int(t * 100.0), Color(0.5, 0.9, 1.0))
 
@@ -1273,6 +1322,7 @@ func _marble_contacts(v_before: Vector3, was_on_floor: bool) -> void:
 	if best_vn > -2.0:
 		return  # grazing touch
 	dash_t = 0.0
+	glide_t = 0.0
 	# Tap at impact: tapped in the window = PERFECT. Untapped walls rebound (GOOD), untapped floors land.
 	var grade := Grade.PASSIVE
 	if tapped:
@@ -1602,6 +1652,7 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	facing = -xf.basis.z
 	_end_charge()
 	dash_t = 0.0
+	glide_t = 0.0
 	tapped = false
 	late_t = -1.0
 	perfect_chain = 0
@@ -1674,6 +1725,7 @@ func _set_form(new_form: Form, instant: bool = false) -> void:
 		_end_charge()
 		tapped = false
 		dash_t = 0.0
+		glide_t = 0.0
 	_animate_form(instant)
 	status_changed.emit()
 
@@ -2394,8 +2446,12 @@ func _build_tool_holder(skel: Skeleton3D) -> void:
 	_tool_models["tape"] = roll
 	# scissors: two blades pivoting about a screw, red finger loops
 	var sc := Node3D.new()
-	var blade := BoxMesh.new()
-	blade.size = Vector3(0.012, 0.008, 0.2)
+	var blades := []  # tapered blades: a straight cutting edge on the inside, pointed tips
+	for ltr in [0.0, 1.0]:
+		var pm := PrismMesh.new()
+		pm.size = Vector3(0.055, 0.2, 0.007)
+		pm.left_to_right = ltr
+		blades.append(pm)
 	var loop := TorusMesh.new()
 	loop.inner_radius = 0.022
 	loop.outer_radius = 0.036
@@ -2404,7 +2460,7 @@ func _build_tool_holder(skel: Skeleton3D) -> void:
 	for side in [1.0, -1.0]:
 		var pivot := Node3D.new()
 		sc.add_child(pivot)
-		_tool_part(blade, steel, pivot, Vector3(0, 0, 0.1))
+		_tool_part(blades[0 if side > 0.0 else 1], steel, pivot, Vector3(side * 0.02, 0, 0.1), Vector3(PI * 0.5, 0, 0))
 		_tool_part(loop, _tool_mat(Color(0.9, 0.15, 0.15), 0.0, 0.35), pivot, Vector3(side * 0.02, 0, -0.045))
 		_blades.append(pivot)
 	var screw := SphereMesh.new()
@@ -2413,6 +2469,7 @@ func _build_tool_holder(skel: Skeleton3D) -> void:
 	screw.radial_segments = 8
 	screw.rings = 4
 	_tool_part(screw, steel, sc, Vector3(0, 0.008, 0))
+	sc.scale = Vector3.ONE * SCISSORS_SCALE
 	_tool_models["scissors"] = sc
 	for k in _tool_models:
 		_tool_holder.add_child(_tool_models[k])
@@ -2455,19 +2512,28 @@ func _knit_extras(delta: float) -> void:
 				lunge = 0.15 * sin(PI * k)
 		var cutting := cut_wall != null
 		if cutting:
-			open = 0.05 + 0.4 * (0.5 + 0.5 * sin(TAU * 7.0 * float(cut_ticks) / float(Engine.physics_ticks_per_second)))
+			open = 0.05 + 0.45 * (0.5 + 0.5 * cos(TAU * float(cut_ticks) / float(CUT_SNIP_TICKS)))
 		if _blades.size() == 2:
 			(_blades[0] as Node3D).rotation.y = open
 			(_blades[1] as Node3D).rotation.y = -open
 		var fwd := _visual.global_basis.z.normalized()
 		_tool_holder.global_basis = _visual.global_basis
 		_tool_holder.global_position = _hand.global_position + fwd * (0.06 + lunge)
-		if cutting:  # blade tip (0.2 m along the holder) rides the dotted line, pointing into the wall
+		var sc_model := _tool_models.get("scissors") as Node3D
+		if sc_model != null:
+			sc_model.scale = Vector3.ONE * (SCISSORS_CUT_SCALE if cutting else SCISSORS_SCALE)
+		if cutting:  # side-on to the camera, pointing along the dotted line: the tip rides the line
 			var wall := cut_wall as Node3D
 			var into := -wall.global_basis.z * cut_side
-			var tp: Vector3 = wall.call("point_at", float(cut_ticks) / float(cut_total))
-			_tool_holder.global_basis = Basis.looking_at(-into, Vector3.UP)
-			_tool_holder.global_position = tp - into * 0.2 - into * 0.12
+			var k := float(cut_ticks) / float(cut_total)
+			var tp: Vector3 = wall.call("point_at", k)
+			var ahead: Vector3 = wall.call("point_at", minf(k + 0.02, 1.0)) - tp
+			if ahead.length() < 0.001:
+				ahead = tp - (wall.call("point_at", maxf(k - 0.02, 0.0)) as Vector3)
+			var along := (ahead - into * ahead.dot(into)).normalized()
+			var up := -into  # the blades open in the plane of the paper, facing Knit and the camera
+			_tool_holder.global_basis = Basis(up.cross(along).normalized(), up, along)
+			_tool_holder.global_position = tp - along * 0.2 * SCISSORS_CUT_SCALE - into * 0.1
 		_tool_holder.visible = out or cutting
 		for k in _tool_models:
 			var vis: bool = k == tool
@@ -2497,6 +2563,7 @@ func _knit_extras(delta: float) -> void:
 
 func _snip_start() -> void:
 	_snip_t = 0.0
+	_snip_sound()
 
 
 ## One paper speck pops from the tip (round-robin over the confetti quads; drift pattern is fixed).
@@ -3097,6 +3164,7 @@ func _show_charge(dir: Vector3, t: float, speed: float) -> void:
 	var steps := 32
 	var dt := 0.7 / float(steps)
 	var dash_left := dash_time if not charge_on_ground else 99.0
+	var glide_left := glide_time
 	_charge_path.append(p)
 	for i in steps:
 		if dash_left > 0.0:
@@ -3105,7 +3173,8 @@ func _show_charge(dir: Vector3, t: float, speed: float) -> void:
 				v.x *= dash_exit_mult
 				v.z *= dash_exit_mult
 		else:
-			v.y -= Rules.gravity_down * dt
+			v.y -= Rules.gravity_down * dt * (glide_gravity if glide_left > 0.0 else 1.0)
+			glide_left -= dt
 		p += v * dt
 		_charge_path.append(p)
 	var show_dots := character != "knit"  # Knit's yarn follows this arc instead

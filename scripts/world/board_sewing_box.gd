@@ -546,9 +546,8 @@ func _solve_steps(i: int) -> Array:
 		3:
 			return [
 				{"from": 5, "to": 250, "input": "move", "value": Vector2(0, -1)},    # to the wall
-				{"from": 498, "to": 528, "input": "move", "value": Vector2(-1, 0)},  # the cut ends at the right: step to the middle
 				{"from": 532, "to": 1000, "input": "move", "value": Vector2(0, -1)}, # through the door
-				{"from": 250, "to": 251, "input": "x"},                              # cut along the dotted line
+				{"from": 250, "to": 251, "input": "x"},                              # cut along the dotted line (Knit stays put and watches)
 			]
 		4:
 			return [
@@ -583,7 +582,6 @@ func _solve_steps(i: int) -> Array:
 		7:  # nook: cut the small dotted outline on the side wall, walk in
 			return [
 				{"from": 10, "to": 11, "input": "x"},
-				{"from": 262, "to": 282, "input": "move", "value": Vector2(0, 1)},    # the cut ends at the wall's far end: back to the middle
 				{"from": 285, "to": 345, "input": "move", "value": Vector2(-1, 0)},
 			]
 		8:  # skyline: roll off the finish platform's right edge onto the jelly pad

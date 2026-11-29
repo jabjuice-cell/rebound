@@ -73,6 +73,8 @@ scripts/world/level_builder.gd   builds geometry/triggers in code + inner node c
 scripts/world/bullet_emitter.gd  rook turrets: fixed-tick bullets, MultiMesh, direct hit-tests
 scripts/world/move_lab.gd        TL-00 layout, sections, arena, banking, autotests
 audio/sfx/crack.wav, chime.wav   copied from C:\GameDesign\sound-library
+audio/sfx/whizz.wav             charge launch (from sound-library, Airborne Sound whoosh); snip.wav = scissors, synthesised by art/audio/gen_snip.py
+art/blender/build_button.py      the spare-button platform model (art/models/button.glb); build_knit.py = Knit (teddy-bear proportions)
 ```
 **Collision layers:** 1 = world, 2 = player, 4 = thin (the King blinks through), 8 = hazards.
 **Groups:** `level`, `player`, `resettable` (has `reset()`, called on death), `emitter`, `placed_checker`, `kinged`, `felt`, `jelly`, `glass`.

@@ -132,11 +132,17 @@ func _fill_box(body: CollisionObject3D, size: Vector3, color: Color, kind: Strin
 	cs.shape = sh
 	body.add_child(cs)
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = _surface(color, kind)
+	var surf := _surface(color, kind)
+	if kind == "jelly" or kind == "glass":
+		var bm := BoxMesh.new()
+		bm.size = size
+		mi.mesh = bm
+	else:  # craft pieces have soft rounded edges
+		mi.mesh = CraftMat.rounded_box(size, 0.1)
+	mi.material_override = surf
 	body.add_child(mi)
+	if surf.get_meta("craft", "") == "felt" and size.x >= 1.0 and size.z >= 1.0 and size.y >= 0.25:
+		body.add_child(CraftMat.stitches(size))
 
 
 ## A solid box from its centre and size.
@@ -204,25 +210,10 @@ func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
 	sh.height = 0.3
 	cs.shape = sh
 	body.add_child(cs)
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = CHECKER_RADIUS
-	cm.bottom_radius = CHECKER_RADIUS
-	cm.height = 0.3
-	mi.mesh = cm
-	mi.material_override = mat(Color(0.15, 0.68, 0.7))
+	var mi := MeshInstance3D.new()  # a real four-hole sewing button (art/blender/build_button.py)
+	mi.mesh = button_mesh()
+	mi.material_override = button_material(button_color(true))
 	body.add_child(mi)
-	var hole := CylinderMesh.new()  # four thread holes: it's a spare button
-	hole.top_radius = 0.09
-	hole.bottom_radius = 0.09
-	hole.height = 0.32
-	for hx in [-0.18, 0.18]:
-		for hz in [-0.18, 0.18]:
-			var hm := MeshInstance3D.new()
-			hm.mesh = hole
-			hm.material_override = mat(Color(0.04, 0.1, 0.12))
-			body.add_child(hm)
-			hm.position = Vector3(hx, 0.01, hz)
 	if kinged:
 		var rim := MeshInstance3D.new()
 		var tm := TorusMesh.new()
@@ -238,6 +229,55 @@ func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
 	root.add_child(body)
 	body.global_position = center
 	return body
+
+
+# ---------------------------------------------------------------- spare buttons: the model and its colours
+
+## Ten shiny button colours; each new button takes the next in a mixed-up order.
+const BUTTON_COLORS := [
+	Color(0.9, 0.16, 0.2), Color(0.12, 0.62, 0.68), Color(1.0, 0.72, 0.12), Color(0.36, 0.22, 0.7),
+	Color(0.2, 0.68, 0.3), Color(1.0, 0.45, 0.68), Color(0.12, 0.36, 0.85), Color(0.98, 0.48, 0.12),
+	Color(0.55, 0.85, 0.85), Color(0.42, 0.24, 0.14),
+]
+static var _button_mesh: Mesh
+static var _button_mats := {}
+static var _button_n := 0
+static var _pickup_n := 0
+
+
+static func button_mesh() -> Mesh:
+	if _button_mesh == null:
+		var scene := (load("res://art/models/button.glb") as PackedScene).instantiate()
+		var found := scene.find_children("*", "MeshInstance3D", true, false)
+		_button_mesh = (found[0] as MeshInstance3D).mesh
+		scene.free()
+	return _button_mesh
+
+
+## The colour for a new button. advance = false peeks at the next one (a tossed button shows the colour it lands as).
+static func button_color(advance: bool) -> Color:
+	var c: Color = BUTTON_COLORS[(_button_n * 7) % BUTTON_COLORS.size()]
+	if advance:
+		_button_n += 1
+	return c
+
+
+## Glossy plastic, like a real sewing button: a bright clear coat with tight highlights.
+static func button_material(c: Color) -> StandardMaterial3D:
+	var key := c.to_html()
+	if not _button_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = 0.14
+		m.metallic_specular = 0.85
+		m.clearcoat_enabled = true
+		m.clearcoat = 1.0
+		m.clearcoat_roughness = 0.03
+		m.rim_enabled = true
+		m.rim = 0.25
+		m.rim_tint = 0.6
+		_button_mats[key] = m
+	return _button_mats[key]
 
 
 # ---------------------------------------------------------------- areas
@@ -288,12 +328,13 @@ func checker_pickup(pos: Vector3) -> void:
 	var a := _area(CheckerPickup.new(), pos, Vector3(1.2, 1.2, 1.2)) as CheckerPickup
 	a.add_to_group("resettable")
 	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.42
-	cm.bottom_radius = 0.42
-	cm.height = 0.16
-	mi.mesh = cm
-	mi.material_override = mat(Color(0.15, 0.68, 0.7), "glow")
+	mi.mesh = button_mesh()
+	mi.scale = Vector3.ONE * 0.5
+	var pm := button_material(BUTTON_COLORS[_pickup_n % BUTTON_COLORS.size()]).duplicate() as StandardMaterial3D
+	_pickup_n += 3
+	pm.emission_enabled = true  # loose buttons glow a little so they read as pickups
+	pm.emission = pm.albedo_color * 0.45
+	mi.material_override = pm
 	mi.rotation_degrees.x = 70.0
 	a.add_child(mi)
 	a.visual = mi
@@ -455,12 +496,8 @@ func tossed_checker(pos: Vector3, vel: Vector3, level: Node) -> void:
 	t.g_down = Rules.gravity_down
 	t.add_to_group("resettable")
 	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = CHECKER_RADIUS
-	cm.bottom_radius = CHECKER_RADIUS
-	cm.height = 0.3
-	mi.mesh = cm
-	mi.material_override = mat(Color(0.92, 0.16, 0.2))
+	mi.mesh = button_mesh()
+	mi.material_override = button_material(button_color(false))  # the colour it will have once it lands
 	t.add_child(mi)
 	t.visual = mi
 	root.add_child(t)
@@ -554,10 +591,34 @@ func tape_strip(points: Array) -> void:
 		body.collision_layer = LAYER_WORLD
 		body.collision_mask = 0
 		_fill_box(body, Vector3(0.95, 0.06, a.distance_to(b) + 0.06), Color(1.0, 0.82, 0.4), "tape")
+		(body.get_child(1) as MeshInstance3D).material_override = tape_material()
+		(body.get_child(1) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.add_to_group("resettable")
 		body.add_to_group("tape")
 		root.add_child(body)
 		body.global_transform = Transform3D(Basis(right, up, -fwd), (a + b) * 0.5)
+
+
+static var _tape_mat: StandardMaterial3D
+
+
+## Clear sticky tape: see-through with a glossy sheen and a faint warm tint, so it still reads.
+static func tape_material() -> StandardMaterial3D:
+	if _tape_mat == null:
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(1.0, 0.97, 0.86, 0.22)
+		m.roughness = 0.08
+		m.metallic_specular = 0.9
+		m.clearcoat_enabled = true
+		m.clearcoat = 1.0
+		m.clearcoat_roughness = 0.05
+		m.rim_enabled = true
+		m.rim = 0.6
+		m.rim_tint = 0.2
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_tape_mat = m
+	return _tape_mat
 
 
 ## A paper flap hinged on one edge, flapping up and down. Pin it to hold it still.

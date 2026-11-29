@@ -1,19 +1,23 @@
 class_name YarnCurls
 extends Node3D
-## Three springy curls of yarn on Knit's head. Verlet chains pinned to the head bone, each pulled toward a curl-shaped
+## A tuft of springy yarn strands on Knit's head (thin, lots of them). Verlet chains pinned to the head bone, each pulled toward a curl-shaped
 ## rest pose, drawn as smoothed tubes. Deterministic: only the physics delta drives it.
 
-const N := 10
-const SEG := 0.06
-const RADIUS := 0.065
-const SIDES := 8
-const SUB := 4  # tube rings per particle segment
+const N := 9
+const SEG := 0.048
+const RADIUS := 0.022  # thin single-ply strands
+const SIDES := 6
+const SUB := 3  # tube rings per particle segment
+const STRANDS := 18
+# the head (matches art/blender/build_knit.py): centre, half-width, half-height, half-depth, in the model's space
+const HEAD_C := Vector3(0.0, 0.2, 0.0)
+const HEAD_W := 0.462
+const HEAD_V := 0.336
+const HEAD_D := 0.412
 const GRAVITY := 6.0
 const DAMPING := 0.92
 const ITERATIONS := 3
 const STIFFNESS := 0.18
-const ROOTS := [Vector3(-0.17, 0.64, 0.05), Vector3(0.0, 0.74, -0.02), Vector3(0.17, 0.64, 0.0)]  # left, top, right of the head
-const TURNS := [PI, PI * 0.5, 0.0]  # left curl leans left, top one back, right one right
 
 var attach: BoneAttachment3D
 var _mi: MeshInstance3D
@@ -44,16 +48,25 @@ func setup(skeleton: Skeleton3D, model: Node3D, material: Material) -> bool:
 		skel_in_model = (n as Node3D).transform * skel_in_model
 		n = n.get_parent()
 	var to_bone := skeleton.get_bone_global_rest(head).affine_inverse() * skel_in_model.affine_inverse()
-	for c in ROOTS.size():
-		var rot := Basis(Vector3.UP, TURNS[c])
+	for c in STRANDS:
+		# roots on a golden-angle spiral over the crown; each strand curls outward, a little differently
+		var rr := 0.2 * sqrt((float(c) + 0.5) / float(STRANDS))
+		var a := float(c) * 2.39996
+		var x := cos(a) * rr
+		var z := sin(a) * rr * 0.85 - 0.03
+		var y := HEAD_C.y + HEAD_V * sqrt(maxf(1.0 - pow(x / HEAD_W, 2.0) - pow(z / HEAD_D, 2.0), 0.0)) - 0.02
+		var root := Vector3(x, y, z)
+		var turn := atan2(-z, x) if rr > 0.03 else a
+		var rot := Basis(Vector3.UP, turn)
+		var rate := 0.75 + 0.5 * fposmod(float(c) * 0.618, 1.0)
 		var offs: Array = []
 		var p := Vector3.ZERO
-		var phi := 0.0
+		var phi := 0.15 * rr / 0.2
 		for i in N:
 			if i > 0:
-				phi += 0.3 + 0.06 * i
+				phi += (0.28 + 0.07 * i) * rate
 				p += Vector3(sin(phi), cos(phi), 0.0) * SEG
-			offs.append(to_bone * (ROOTS[c] + rot * p))
+			offs.append(to_bone * (root + rot * p))
 		_off.append(offs)
 		_pos.append([])
 		_prev.append([])
