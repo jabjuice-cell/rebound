@@ -21,6 +21,8 @@ static func _make(key: String, folder: String, scale: float, tint: Color, ao: bo
 		m.ao_texture = load(p + "AmbientOcclusion.jpg")
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC  # no shimmering grain at a distance
+	m.normal_scale = 0.6  # soft surface detail, not grit
 	m.uv1_scale = Vector3.ONE * scale
 	m.set_meta("craft", key.get_slice("_", 0))
 	_cache[key] = m
@@ -29,12 +31,12 @@ static func _make(key: String, folder: String, scale: float, tint: Color, ao: bo
 
 static func felt(color: Color) -> StandardMaterial3D:
 	var fresh := not _cache.has("felt_" + color.to_html())
-	var m := _make("felt_" + color.to_html(), "Fabric034", 1.1, color)
+	var m := _make("felt_" + color.to_html(), "Fabric034", 0.6, color)
 	if fresh:  # a soft fuzzy sheen at grazing angles, like the fibres on real felt
 		m.rim_enabled = true
 		m.rim = 0.55
 		m.rim_tint = 0.75
-		m.normal_scale = 1.4
+		m.normal_scale = 0.5
 		m.roughness = 1.0
 	return m
 

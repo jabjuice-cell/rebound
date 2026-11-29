@@ -24,6 +24,7 @@ Decide these as we go. Move each to the relevant doc once answered.
 5. Which piece do we prototype first? Recommended: **Checker** (decided, and it tests the generator's resource budgeting) or **King**.
 
 ## Moves
+- **What are the turrets' bullets made of?** Recommendation: **steel ball bearings** for the shared hazard language (chrome reads as hard and dangerous on every biome, fits the marble/rebound theme, and the MultiMesh stays one shiny sphere), with a thin red glint ring so they still read as "hazard". Alternatives per board as variants only: glass seed beads (sewing box), dried peas (kitchen), map pins (cork). Undecided.
 6. **Pawn moves**: adopt En Passant (side-hop) and Tap Down (stamp shockwave)? Capture Hop is on hold now that checkers are pickups, not enemies.
 7. Do air abilities refresh on *any* perfect rebound? (Currently yes.)
 

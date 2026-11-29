@@ -63,6 +63,10 @@ var pin_out: bool = false  # Knit carries ONE pin: false = in hand, true = flyin
 var pin_target: Vector3 = Vector3.ZERO  # pins tool auto-aim: nearest soft surface in view (valid when pin_target_ok)
 var pin_target_normal: Vector3 = Vector3.UP
 var pin_target_ok: bool = false
+var pin_aiming: bool = false  # holding X with a pin in hand: over-the-shoulder aim, let go to fire
+const AIM_MOVE := 0.45  # walk speed while aiming
+const AIM_TAP_TICKS := 14  # held longer than this (~0.12 s) = a real aim; shorter = a quick tap at the best target
+var _aim_ticks: int = 0
 var _pin_far_t: float = 0.0
 var taping: bool = false  # steering sticky tape from a dispenser
 var tape_head: Vector3 = Vector3.ZERO
@@ -182,6 +186,17 @@ var king_cooldown: float = 0.0
 var invuln: float = 0.0
 var freeze_ticks: int = 0
 var blink_buffer: float = 0.0  # a B press during the cooldown fires as soon as it's ready
+# combos: chain moves in the air (double jump, blink, curl, charge, perfect, pop, swing). Each move works once
+# per airtime; landing, a perfect rebound or a swing fling refreshes them all. Presses made during a blink are
+# buffered and fire the moment it ends, and an air blink ends with a little hop so the next move flows on.
+var combo_n: int = 0
+var combo_best: int = 0
+var _combo_last: String = ""
+var _air_jump_buf: float = 0.0
+var pop_ready: bool = true
+const BLINK_HOP := 3.2  # upward speed an air blink leaves you with (a beat to chain the next move)
+const COMBO_NAMES := {"double": "Double jump", "blink": "Blink", "curl": "Curl", "charge": "Charge", "perfect": "Perfect",
+	"pop": "Pop", "swing": "Fling", "jump": "Jump"}
 var zip_ticks: int = 0  # the blink is a very fast zip, not a teleport
 var zip_total: int = 7
 var zip_from: Vector3 = Vector3.ZERO
@@ -208,6 +223,9 @@ var _prev_on_floor: bool = true
 var _snd_crack: AudioStreamPlayer
 var _snd_chime: AudioStreamPlayer
 var _snd_snip: AudioStreamPlayer
+var _tail_attach: BoneAttachment3D  # on Knit's torso bone: the yarn tail is tied here
+var _tail_off := Vector3.ZERO
+const TAIL_ROOT := Vector3(0.1, -0.36, -0.37)  # on the model: the lower back, just off centre
 var _snd_whizz: AudioStreamPlayer
 var _snip_n: int = 0
 const SCISSORS_SCALE := 3.2  # the scissors are big: easy to read from the camera
@@ -377,6 +395,11 @@ func _physics_process(delta: float) -> void:
 	_pin_upkeep(delta)
 	_update_pin_aim()
 	if zip_ticks > 0:
+		if f.jump_pressed:  # presses during the blink are kept and fire the moment it ends
+			jump_buffer = jump_buffer_time
+			_air_jump_buf = 0.2
+		if f.b_pressed:
+			blink_buffer = 0.35
 		_zip_step()
 		return
 	if cut_wall != null:
@@ -424,6 +447,25 @@ func _physics_process(delta: float) -> void:
 		if latched:
 			_latched_step(f, delta)
 			return
+	if pin_aiming and (form != Form.FOOT or f.b_pressed or pin_out or tool != "pins"):
+		pin_aiming = false  # blinking, curling or switching tools drops the aim
+		_aim_ticks = 0
+	if form == Form.FOOT and tool == "pins" and not pin_out and (pin_aiming or f.checker_pressed):
+		if f.checker_held:  # hold X: aim over the shoulder (the camera aims, the nearest cork to the centre locks on)
+			pin_aiming = true
+			_aim_ticks += 1
+			f.move *= AIM_MOVE
+			_physics_foot(f, delta)
+			var cf := -camera_basis.z
+			cf.y = 0.0
+			if cf.length() > 0.01:
+				facing = cf.normalized()
+			_check_landing()
+			return
+		pin_aiming = false  # let go (or a one-tick tap): fire
+		var aimed := _aim_ticks > AIM_TAP_TICKS
+		_aim_ticks = 0
+		_fire_pin(aimed)
 	if form == Form.FOOT:
 		if f.checker_pressed and _use_tool():  # X uses the selected tool (an overhead pin to hang from came first)
 			return
@@ -448,6 +490,7 @@ func _process(delta: float) -> void:
 func _tick_timers(delta: float) -> void:
 	king_cooldown = maxf(king_cooldown - delta, 0.0)
 	blink_buffer = maxf(blink_buffer - delta, 0.0)
+	_air_jump_buf = maxf(_air_jump_buf - delta, 0.0)
 	_brake_fx_t = maxf(_brake_fx_t - delta, 0.0)
 	if invuln > 0.0:
 		invuln -= delta
@@ -463,6 +506,8 @@ func _physics_foot(f: InputFrame, delta: float) -> void:
 		coyote = coyote_time
 		_refill_air()
 		perfect_chain = 0
+		if combo_n > 0 and velocity.y <= 0.0:
+			_combo_land()
 	else:
 		coyote -= delta
 	jump_buffer = jump_buffer_time if f.jump_pressed else jump_buffer - delta
@@ -493,12 +538,16 @@ func _physics_foot(f: InputFrame, delta: float) -> void:
 			_say("Kinged spring!", GOLD)
 		velocity.y = Rules.jump_velocity * sqrt(mult)
 		jump_buffer = 0.0
+		_air_jump_buf = 0.0
 		coyote = 0.0
 		jump_cut_done = false
-	elif f.jump_pressed and not on_floor and coyote <= 0.0 and air_jumps_left > 0:
+		_combo("jump")
+	elif (f.jump_pressed or _air_jump_buf > 0.0) and not on_floor and coyote <= 0.0 and air_jumps_left > 0:
 		velocity.y = double_jump_velocity
 		air_jumps_left -= 1
 		jump_buffer = 0.0
+		_air_jump_buf = 0.0
+		_combo("double")
 		jump_cut_done = false
 		_burst(global_position - Vector3.UP * 0.8, Color(1, 1, 1, 0.8), 1.4)
 		_play(_snd_crack, 1.5, -16.0)
@@ -542,6 +591,8 @@ func _physics_marble(f: InputFrame, delta: float) -> void:
 		_refill_air()
 		tapped = false
 		perfect_chain = 0
+		if combo_n > 0:
+			_combo_land()
 		dash_t = 0.0
 		glide_t = 0.0
 		if f.jump_pressed:
@@ -687,6 +738,8 @@ func _release_latch() -> void:
 	latched = false
 	if latch_mode == "pendulum":
 		velocity *= 1.35  # a strong fling off the swing
+	_refill_air()  # a fling gives you every move back
+	_combo("swing")
 	_play(_snd_crack, 1.6, -8.0)
 	_say("Fling! %d m/s" % int(Vector3(velocity.x, 0.0, velocity.z).length()), KNIT_YARN)
 	_burst(global_position, KNIT_YARN, 1.4)
@@ -704,6 +757,8 @@ func _update_yarn(delta: float) -> void:
 	fwd = fwd.normalized() if fwd.length() > 0.01 else facing
 	var side := fwd.cross(Vector3.UP).normalized()
 	var anchor := body - fwd * 0.38 + side * 0.24 + Vector3.DOWN * 0.22  # low, behind, off to one side
+	if is_instance_valid(_tail_attach) and _tail_attach.is_inside_tree():
+		anchor = _tail_attach.global_transform * _tail_off  # tied to the knitted back, so it moves with the body
 	var k := 0.0
 	if charging:
 		k = clampf(charge_t / (charge_time_max if charge_on_ground else ac_full), 0.0, 1.0)
@@ -816,7 +871,7 @@ func _cut_step(delta: float) -> void:
 	wall.call("cut_progress", t)
 	if cut_ticks % 6 == 0:
 		_pop_speck(tip + nrm * 0.1)
-	if cut_ticks % CUT_SNIP_TICKS == CUT_SNIP_TICKS / 2:  # each time the blades close
+	if cut_ticks % CUT_SNIP_TICKS == 0:  # each time the blades snap shut
 		_snip_sound()
 	if cut_ticks >= cut_total:
 		wall.call("finish_cut")
@@ -925,12 +980,21 @@ func _update_pin_aim() -> void:
 	var best_d := float(Rules.physics.get("pins", {}).get("stitch_range", 16.0))
 	var rays: Array = []
 	var cam := get_viewport().get_camera_3d()
+	var scores: Array = []  # with a camera: how far from the screen centre each ray is (the target nearest the centre wins)
 	if cam != null:
 		var size := get_viewport().get_visible_rect().size
-		for iy in 11:
-			for ix in 21:
-				var sp := Vector2(size.x * (float(ix) + 0.5) / 21.0, size.y * (float(iy) + 0.5) / 11.0)
+		var mid := size * 0.5
+		var tight := pin_aiming and _aim_ticks > AIM_TAP_TICKS
+		var win := Vector2(0.34, 0.4) if tight else Vector2(1.0, 1.0)  # aiming: a tight window round the crosshair
+		var nx := 15 if tight else 21
+		var ny := 11
+		for iy in ny:
+			for ix in nx:
+				var sp := mid + Vector2(size.x * win.x * ((float(ix) + 0.5) / float(nx) - 0.5), size.y * win.y * ((float(iy) + 0.5) / float(ny) - 0.5))
 				rays.append([cam.project_ray_origin(sp), cam.project_ray_normal(sp)])
+				scores.append(((sp - mid) / size.y).length())
+		rays.append([cam.project_ray_origin(mid), cam.project_ray_normal(mid)])  # dead centre first in the ranking
+		scores.append(0.0)
 	else:
 		var fwd := Vector3(facing.x, 0.0, facing.z).normalized()
 		for iy in 11:
@@ -938,7 +1002,9 @@ func _update_pin_aim() -> void:
 				var d := fwd.rotated(Vector3.UP, deg_to_rad(-40.0 + 80.0 * float(ix) / 20.0))
 				d = d.rotated(d.cross(Vector3.UP).normalized(), deg_to_rad(-10.0 + 50.0 * float(iy) / 10.0))
 				rays.append([chest, d])
-	for r in rays:
+	var best_score := INF
+	for ri in rays.size():
+		var r: Array = rays[ri]
 		var o: Vector3 = r[0]
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + (r[1] as Vector3) * 60.0, MASK_WORLD, ex))
 		if hit.is_empty():
@@ -948,19 +1014,23 @@ func _update_pin_aim() -> void:
 			continue
 		var pos: Vector3 = hit["position"]
 		var dist := chest.distance_to(pos)
-		if dist >= best_d:
+		if dist >= best_d if scores.is_empty() else dist > float(Rules.physics.get("pins", {}).get("stitch_range", 16.0)):
+			continue
+		var score: float = dist if scores.is_empty() else float(scores[ri]) + dist * 0.004
+		if score >= best_score:
 			continue
 		var los := space.intersect_ray(PhysicsRayQueryParameters3D.create(chest, pos + (pos - chest).normalized() * 0.1, MASK_WORLD, ex))
 		if not los.is_empty() and los["collider"] != c:
 			continue
 		best_d = dist
+		best_score = score
 		pin_target = pos
 		pin_target_normal = hit["normal"]
 		pin_target_ok = true
 
 
 ## X (pins tool, pin in hand): fire at the auto-aim target (lobbed to land on it), else along `facing` tilted up 8 degrees.
-func _fire_pin() -> void:
+func _fire_pin(aimed: bool = false) -> void:
 	var level := get_tree().get_first_node_in_group("level")
 	if level == null:
 		return
@@ -971,12 +1041,24 @@ func _fire_pin() -> void:
 	if pin_target_ok:
 		var t := origin.distance_to(pin_target) / speed
 		dir = (pin_target + Vector3.UP * 0.5 * float(p.get("gravity", 6.0)) * t * t - origin).normalized()
+	elif aimed and _aim_ray_dir() != Vector3.ZERO:
+		dir = _aim_ray_dir()  # no cork near the crosshair: fire where the camera points
 	else:
 		dir = (Vector3(facing.x, 0.0, facing.z).normalized() + Vector3.UP * tan(deg_to_rad(8.0))).normalized()
 	level.call("fire_pin", origin + dir * 0.6, dir * speed)
 	pin_out = true
 	_play(_snd_crack, 2.6, -8.0)
 	status_changed.emit()
+
+
+## Where the crosshair points, from Knit's chest (a far point on the camera's centre ray), or ZERO without a camera.
+func _aim_ray_dir() -> Vector3:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return Vector3.ZERO
+	var mid := get_viewport().get_visible_rect().size * 0.5
+	var far := cam.project_ray_origin(mid) + cam.project_ray_normal(mid) * 40.0
+	return (far - (global_position + Vector3.UP * 0.45)).normalized()
 
 
 ## X (pins tool, pin out): a flying pin just returns; a stuck one is pulled back with the yarn.
@@ -1043,22 +1125,27 @@ func _start_tape() -> void:
 		var feet := Vector3(global_position.x, start_y, global_position.z)
 		var space := get_world_3d().direct_space_state
 		var ex: Array[RID] = [get_rid()]
-		var edge := 0.0  # how far ahead the start platform ends
-		while edge < 4.0:
-			var p := feet + dir * edge
-			var q2 := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.3, p + Vector3.DOWN * 0.3, MASK_WORLD, ex)
-			if space.intersect_ray(q2).is_empty():
-				break
+		var ground := func(at: Vector3) -> bool:
+			var q2 := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.3, at + Vector3.DOWN * 0.3, MASK_WORLD, ex)
+			return not space.intersect_ray(q2).is_empty()
+		var edge := 0.0  # where the start platform ends, to the centimetre
+		while edge < 4.0 and ground.call(feet + dir * edge):
 			edge += 0.05
+		while edge > 0.0 and not ground.call(feet + dir * edge):
+			edge -= 0.01
 		tape_head = feet + dir * maxf(edge - TAPE_OVERLAP, 0.0)
 		tape_head.y = start_y + TAPE_LIFT
-		_tape_target += dir * TAPE_OVERLAP  # and runs on past the far edge
+		var far := Vector3(_tape_target.x, start_y, _tape_target.z)  # and the far platform's near edge
+		var back := 0.0
+		while back < 0.5 and ground.call(far - dir * (back + 0.01)):
+			back += 0.01
+		_tape_target = far - dir * back + dir * TAPE_OVERLAP
 		_tape_target.y = tape_head.y
 		tape_points = [tape_head]
 	_say("Steer the tape with the stick. It sticks to the next ledge (Y to cancel)", Color(1.0, 0.85, 0.5))
 
 
-const TAPE_OVERLAP := 0.6  # a bridge runs this far onto each platform
+const TAPE_OVERLAP := 0.04  # a bridge starts and ends right at the platform edges (a hair over, so no gap)
 const TAPE_LIFT := 0.04  # and lies this far above the surface (its top is about 2 cm proud)
 
 
@@ -1284,6 +1371,7 @@ func _charge_update(f: InputFrame, delta: float, on_floor: bool) -> void:
 		velocity = charge_dir * speed
 		if not charge_on_ground:
 			dash_t = dash_time
+			_combo("charge")
 		glide_t = glide_time
 		_end_charge()
 		_play(_snd_crack, 0.5, lerpf(-10.0, -2.0, t))
@@ -1397,6 +1485,7 @@ func _rebound(v_in: Vector3, n: Vector3, grade: Grade, collider: Object) -> void
 	var loud := clampf(absf(vn) / 20.0, 0.0, 1.0)
 	match grade:
 		Grade.PERFECT:
+			_combo("perfect")
 			perfect_chain += 1
 			_refill_air()
 			_eye_wide = 1.0
@@ -1424,10 +1513,12 @@ func _rebound(v_in: Vector3, n: Vector3, grade: Grade, collider: Object) -> void
 
 func _uncurl(on_floor: bool) -> void:
 	_set_form(Form.FOOT)
-	if not on_floor:
+	if not on_floor and pop_ready:  # one pop per airtime (landing, a perfect or a fling gives it back)
+		pop_ready = false
 		velocity.y = maxf(velocity.y, sqrt(2.0 * Rules.gravity_up * pop_height))
 		jump_cut_done = true
 		_play(_snd_crack, 1.3, -12.0)
+		_combo("pop")
 
 
 # ---------------------------------------------------------------- pieces
@@ -1503,6 +1594,12 @@ func _king_blink(f: InputFrame) -> void:
 	zip_ticks = zip_total
 	zip_snapped = snapped
 	zip_velocity = Vector3.ZERO if snapped else velocity
+	if not snapped and not is_on_floor():  # an air blink carries you on with a little hop, ready for the next move
+		var hv := Vector3(zip_velocity.x, 0.0, zip_velocity.z)
+		var along := maxf(hv.dot(dir), run_speed * 0.8)
+		hv = hv - dir * hv.dot(dir) + dir * along
+		zip_velocity = Vector3(hv.x, maxf(zip_velocity.y, BLINK_HOP), hv.z)
+		_combo("blink")
 	invuln = blink_invuln + float(zip_total) / 120.0
 	king_cooldown = blink_cooldown
 	_play(_snd_crack, 3.0, -18.0)  # soft whoosh
@@ -1646,6 +1743,9 @@ func die() -> void:
 
 
 func respawn(xf: Transform3D, stack: int) -> void:
+	combo_n = 0
+	pin_aiming = false
+	_aim_ticks = 0
 	_set_form(Form.FOOT, true)
 	global_transform = xf
 	velocity = Vector3.ZERO
@@ -1707,6 +1807,35 @@ func _check_landing() -> void:
 func _refill_air() -> void:
 	charge_ready = true
 	air_jumps_left = air_jumps_max
+	pop_ready = true
+
+
+## One move in a chain. A combo is every move since you last stood on the ground; from 2 moves up each one
+## rings the next note of the scale, sparkles a little bigger and calls out the count.
+func _combo(move: String) -> void:
+	if move == "jump":
+		combo_n = 0
+	combo_n += 1
+	combo_best = maxi(combo_best, combo_n)
+	_combo_last = move
+	if combo_n < 2 or move == "perfect":  # perfects call out their own chain
+		return
+	var semis: int = CHAIN_SEMITONES[mini(combo_n - 2, CHAIN_SEMITONES.size() - 1)]
+	_play(_snd_chime, pow(2.0, semis / 12.0) * 0.5, -12.0 + minf(combo_n, 8.0))
+	var col := Color(0.5, 0.9, 1.0).lerp(GOLD, clampf(float(combo_n - 2) / 5.0, 0.0, 1.0))
+	_say("%s  x%d" % [COMBO_NAMES.get(move, move), combo_n], col)
+	_burst(global_position, col, 0.8 + 0.15 * minf(combo_n, 8.0))
+	fov_kick += minf(float(combo_n), 6.0) * 0.6
+
+
+## Back on the ground: a combo of 3 or more gets a closing call-out.
+func _combo_land() -> void:
+	if combo_n >= 3:
+		_say("COMBO x%d!" % combo_n, GOLD)
+		_play(_snd_chime, 2.0, -8.0)
+		_fx_ring(global_position - Vector3.UP * (_half_height() - 0.05), Color(1.0, 0.9, 0.4, 0.9), 2.4, 0.35)
+	combo_n = 0
+	_combo_last = ""
 
 
 func _set_form(new_form: Form, instant: bool = false) -> void:
@@ -1714,6 +1843,8 @@ func _set_form(new_form: Form, instant: bool = false) -> void:
 		return
 	form = new_form
 	var drop := FOOT_HEIGHT * 0.5 - MARBLE_RADIUS
+	if form == Form.MARBLE and not instant and not is_on_floor():
+		_combo("curl")
 	if form == Form.MARBLE:
 		_shape.shape = _sphere
 		global_position.y -= drop  # keep the bottom where it was
@@ -2340,6 +2471,10 @@ func _apply_knit_model() -> void:
 				if wound == null:
 					wound = _knit_tint(mat)
 				mi.set_surface_override_material(s, wound)
+			elif mat.resource_name.begins_with("knit_muzzle"):  # muzzle, inner ears, tummy: pale cream of the yarn
+				var pale := _knit_tint(mat)
+				pale.albedo_color = yarn_col.lerp(Color(1.0, 0.96, 0.88), 0.72)
+				mi.set_surface_override_material(s, pale)
 	if yarn != null:
 		_glass_mat = yarn
 	_spin.add_child(inst)
@@ -2356,12 +2491,31 @@ func _apply_knit_model() -> void:
 	var skel := inst.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skel != null:
 		_build_tool_holder(skel)
+		var hair := StandardMaterial3D.new()  # thick soft yarn strands, the same colour as Knit
+		hair.albedo_color = yarn_col
+		hair.roughness = 0.9
+		hair.rim_enabled = true
+		hair.rim = 0.5
+		hair.rim_tint = 0.6
 		var curls := YarnCurls.new()
-		if curls.setup(skel, inst, yarn):
+		if curls.setup(skel, inst, hair):
 			inst.add_child(curls)
 			_curls = curls
 		else:
 			curls.free()
+		# the loose yarn tail is tied to Knit's back (low on the torso, a little to one side) and follows the body
+		_tail_attach = null
+		var torso := skel.find_bone("torso")
+		if torso >= 0:
+			_tail_attach = BoneAttachment3D.new()
+			_tail_attach.bone_name = "torso"
+			skel.add_child(_tail_attach)
+			var skel_in_model := Transform3D()
+			var n: Node = skel
+			while n != inst and n is Node3D:
+				skel_in_model = (n as Node3D).transform * skel_in_model
+				n = n.get_parent()
+			_tail_off = skel.get_bone_global_rest(torso).affine_inverse() * skel_in_model.affine_inverse() * TAIL_ROOT
 	_knit_names = names
 	_knit_clip = ""
 	_knit_play("idle", 0.0)
@@ -2446,29 +2600,40 @@ func _build_tool_holder(skel: Skeleton3D) -> void:
 	_tool_models["tape"] = roll
 	# scissors: two blades pivoting about a screw, red finger loops
 	var sc := Node3D.new()
-	var blades := []  # tapered blades: a straight cutting edge on the inside, pointed tips
-	for ltr in [0.0, 1.0]:
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.055, 0.2, 0.007)
-		pm.left_to_right = ltr
-		blades.append(pm)
-	var loop := TorusMesh.new()
-	loop.inner_radius = 0.022
-	loop.outer_radius = 0.036
-	loop.rings = 12
-	loop.ring_segments = 6
-	for side in [1.0, -1.0]:
-		var pivot := Node3D.new()
-		sc.add_child(pivot)
-		_tool_part(blades[0 if side > 0.0 else 1], steel, pivot, Vector3(side * 0.02, 0, 0.1), Vector3(PI * 0.5, 0, 0))
-		_tool_part(loop, _tool_mat(Color(0.9, 0.15, 0.15), 0.0, 0.35), pivot, Vector3(side * 0.02, 0, -0.045))
-		_blades.append(pivot)
-	var screw := SphereMesh.new()
-	screw.radius = 0.014
-	screw.height = 0.028
-	screw.radial_segments = 8
-	screw.rings = 4
-	_tool_part(screw, steel, sc, Vector3(0, 0.008, 0))
+	var halves := _scissors_halves()
+	if halves.size() == 2:  # the modelled scissors (art/blender/build_scissors.py): two halves turning on the screw
+		for mesh in halves:
+			var pivot := Node3D.new()
+			sc.add_child(pivot)
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			pivot.add_child(mi)
+			_blades.append(pivot)
+	else:
+		var blades := []  # tapered blades: a straight cutting edge on the inside, pointed tips
+		for ltr in [0.0, 1.0]:
+			var pm := PrismMesh.new()
+			pm.size = Vector3(0.055, 0.2, 0.007)
+			pm.left_to_right = ltr
+			blades.append(pm)
+		var loop := TorusMesh.new()
+		loop.inner_radius = 0.022
+		loop.outer_radius = 0.036
+		loop.rings = 12
+		loop.ring_segments = 6
+		for side in [1.0, -1.0]:
+			var pivot := Node3D.new()
+			sc.add_child(pivot)
+			_tool_part(blades[0 if side > 0.0 else 1], steel, pivot, Vector3(side * 0.02, 0, 0.1), Vector3(PI * 0.5, 0, 0))
+			_tool_part(loop, _tool_mat(Color(0.9, 0.15, 0.15), 0.0, 0.35), pivot, Vector3(side * 0.02, 0, -0.045))
+			_blades.append(pivot)
+		var screw := SphereMesh.new()
+		screw.radius = 0.014
+		screw.height = 0.028
+		screw.radial_segments = 8
+		screw.rings = 4
+		_tool_part(screw, steel, sc, Vector3(0, 0.008, 0))
 	sc.scale = Vector3.ONE * SCISSORS_SCALE
 	_tool_models["scissors"] = sc
 	for k in _tool_models:
@@ -2493,6 +2658,23 @@ func _build_tool_holder(skel: Skeleton3D) -> void:
 	_btn_hide = 0.0
 
 
+static var _scissor_meshes: Array = []
+
+
+## The two halves of the scissors model (half_a, half_b), or [] if it isn't imported.
+static func _scissors_halves() -> Array:
+	if _scissor_meshes.is_empty() and ResourceLoader.exists("res://art/models/scissors.glb"):
+		var ps := load("res://art/models/scissors.glb") as PackedScene
+		if ps != null:
+			var inst := ps.instantiate()
+			for nm in ["half_a", "half_b"]:
+				var mi := inst.find_child(nm, true, false) as MeshInstance3D
+				if mi != null:
+					_scissor_meshes.append(mi.mesh)
+			inst.free()
+	return _scissor_meshes
+
+
 ## Every tick: the held tool (follows the hand, stays upright), the scissors snip and the head curls.
 func _knit_extras(delta: float) -> void:
 	if not is_instance_valid(_knit_anim) or _visual == null:
@@ -2508,11 +2690,21 @@ func _knit_extras(delta: float) -> void:
 				_snip_t = -1.0
 			else:
 				var k := _snip_t / SNIP_TIME
-				open = 0.05 + 0.5 * pow(sin(3.0 * PI * k), 2.0)
-				lunge = 0.15 * sin(PI * k)
+				open = 0.04 + 0.95 * pow(sin(3.0 * PI * k), 2.0)  # three big wide snips
+				lunge = 0.35 * sin(PI * k)
 		var cutting := cut_wall != null
-		if cutting:
-			open = 0.05 + 0.45 * (0.5 + 0.5 * cos(TAU * float(cut_ticks) / float(CUT_SNIP_TICKS)))
+		var punch := 1.0
+		var jab := 0.0
+		if cutting:  # open wide slowly, then SNAP shut (the sound plays on the snap), with a punch and a jab forward
+			var ph := float(cut_ticks % CUT_SNIP_TICKS) / float(CUT_SNIP_TICKS)
+			if ph < 0.7:
+				var e := ph / 0.7
+				open = 0.04 + 0.92 * (1.0 - (1.0 - e) * (1.0 - e))
+			else:
+				var e2 := (ph - 0.7) / 0.3
+				open = 0.96 - 0.92 * e2 * e2
+			punch = 1.0 + 0.22 * exp(-ph * 14.0)
+			jab = 0.18 * exp(-ph * 10.0)
 		if _blades.size() == 2:
 			(_blades[0] as Node3D).rotation.y = open
 			(_blades[1] as Node3D).rotation.y = -open
@@ -2521,7 +2713,7 @@ func _knit_extras(delta: float) -> void:
 		_tool_holder.global_position = _hand.global_position + fwd * (0.06 + lunge)
 		var sc_model := _tool_models.get("scissors") as Node3D
 		if sc_model != null:
-			sc_model.scale = Vector3.ONE * (SCISSORS_CUT_SCALE if cutting else SCISSORS_SCALE)
+			sc_model.scale = Vector3.ONE * (SCISSORS_CUT_SCALE * punch if cutting else SCISSORS_SCALE)
 		if cutting:  # side-on to the camera, pointing along the dotted line: the tip rides the line
 			var wall := cut_wall as Node3D
 			var into := -wall.global_basis.z * cut_side
@@ -2533,7 +2725,7 @@ func _knit_extras(delta: float) -> void:
 			var along := (ahead - into * ahead.dot(into)).normalized()
 			var up := -into  # the blades open in the plane of the paper, facing Knit and the camera
 			_tool_holder.global_basis = Basis(up.cross(along).normalized(), up, along)
-			_tool_holder.global_position = tp - along * 0.2 * SCISSORS_CUT_SCALE - into * 0.1
+			_tool_holder.global_position = tp - along * (0.2 * SCISSORS_CUT_SCALE - jab) - into * 0.1
 		_tool_holder.visible = out or cutting
 		for k in _tool_models:
 			var vis: bool = k == tool

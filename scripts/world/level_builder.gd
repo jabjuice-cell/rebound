@@ -247,10 +247,20 @@ static var _pickup_n := 0
 
 static func button_mesh() -> Mesh:
 	if _button_mesh == null:
-		var scene := (load("res://art/models/button.glb") as PackedScene).instantiate()
-		var found := scene.find_children("*", "MeshInstance3D", true, false)
-		_button_mesh = (found[0] as MeshInstance3D).mesh
-		scene.free()
+		var ps: PackedScene = load("res://art/models/button.glb") if ResourceLoader.exists("res://art/models/button.glb") else null
+		if ps != null:
+			var scene := ps.instantiate()
+			var found := scene.find_children("*", "MeshInstance3D", true, false)
+			if not found.is_empty():
+				_button_mesh = (found[0] as MeshInstance3D).mesh
+			scene.free()
+		if _button_mesh == null:  # model not imported yet: a plain disc, so a button is never invisible
+			push_warning("button.glb not imported; using a plain disc")
+			var cm := CylinderMesh.new()
+			cm.top_radius = CHECKER_RADIUS
+			cm.bottom_radius = CHECKER_RADIUS
+			cm.height = 0.3
+			_button_mesh = cm
 	return _button_mesh
 
 
@@ -607,15 +617,18 @@ static func tape_material() -> StandardMaterial3D:
 	if _tape_mat == null:
 		var m := StandardMaterial3D.new()
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = Color(1.0, 0.97, 0.86, 0.22)
-		m.roughness = 0.08
-		m.metallic_specular = 0.9
+		m.albedo_color = Color(1.0, 0.9, 0.62, 0.55)  # amber like real sticky tape: see-through, but easy to spot
+		m.roughness = 0.06
+		m.metallic_specular = 1.0
 		m.clearcoat_enabled = true
 		m.clearcoat = 1.0
-		m.clearcoat_roughness = 0.05
+		m.clearcoat_roughness = 0.03
 		m.rim_enabled = true
-		m.rim = 0.6
-		m.rim_tint = 0.2
+		m.rim = 1.0
+		m.rim_tint = 0.4
+		m.emission_enabled = true  # a faint glow so it reads against pale paper
+		m.emission = Color(1.0, 0.8, 0.4)
+		m.emission_energy_multiplier = 0.25
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_tape_mat = m
 	return _tape_mat

@@ -92,7 +92,11 @@ M_BUTTON = flat_mat("knit_button", (0.02, 0.025, 0.045), 0.18)
 M_HOLE = flat_mat("knit_hole", (0.004, 0.004, 0.006), 0.7)
 M_THREAD = flat_mat("knit_thread", (0.97, 0.7, 0.1), 0.8)
 M_STITCH = flat_mat("knit_stitch", (0.1, 0.04, 0.02), 0.9)
-MATS = [M_YARN, M_BASE, M_WOUND, M_BUTTON, M_HOLE, M_THREAD, M_STITCH]
+# "knit_muzzle" (muzzle, inner ears, tummy) is tinted by the game with a pale cream version of the yarn colour
+M_MUZZLE = yarn_mat("knit_muzzle_ply", "ply", 0.8)
+M_MUZZLE_BASE = yarn_mat("knit_muzzle_base", "gap", 0.3)
+M_NOSE = flat_mat("knit_nose", (0.03, 0.018, 0.015), 0.15)
+MATS = [M_YARN, M_BASE, M_WOUND, M_BUTTON, M_HOLE, M_THREAD, M_STITCH, M_MUZZLE, M_MUZZLE_BASE, M_NOSE]
 
 
 # ------------------------------------------------------------------ mesh building (raw lists, Godot space)
@@ -113,6 +117,7 @@ class Part:
 
 BODY = Part()
 BALL = Part()
+EARS = Part()  # its own mesh ("knit_ears"), so a future character maker can swap or hide it
 
 
 def lathe(profile, centre, seg, u_rep, v_rep, axis_rot=None, swap_uv=False):
@@ -205,14 +210,15 @@ class Profile:
         return r0 + (r1 - r0) * t, y0 + (y1 - y0) * t, (r1 - r0) / seg, (y1 - y0) / seg
 
 
-def knit(part, prof, centre, rot, row_h, col_w, around, weight_fn, base_u=1.0, base_v=0.5, seg=36):
+def knit(part, prof, centre, rot, row_h, col_w, around, weight_fn, base_u=1.0, base_v=0.5, seg=36, muzzle=False):
     """A knitted surface: a crochet-textured base plus modelled V stitches (two plied lobes each).
     around=False: stitch rows are rings, the Vs point along the profile (down a limb or body).
     around=True:  the Vs point round the rings (used for the head, whose axis runs through the ears)."""
     R = rot if rot is not None else Matrix.Identity(3)
     c0 = Vector(centre)
     v, f, uv = lathe(prof, centre, seg, base_u, base_v, R, around)
-    part.add(v, f, uv, M_BASE, weight_fn)
+    part.add(v, f, uv, M_MUZZLE_BASE if muzzle else M_BASE, weight_fn)
+    yarn_m = M_MUZZLE if muzzle else M_YARN
     P = Profile(prof)
     hl, hw, ht = 0.6 * row_h, 0.2 * col_w, 0.15 * col_w
     if not around:
@@ -251,7 +257,7 @@ def knit(part, prof, centre, rot, row_h, col_w, around, weight_fn, base_u=1.0, b
                 jit = 1.0 + random.uniform(-0.06, 0.06)
                 verts = [cen + ax * (q.x * hl * jit) + side * (q.y * hw) + n * (q.z * ht) for q in LOBE_V]
                 wt = weight_fn(cen)
-                part.add(verts, LOBE_F, LOBE_UV, M_YARN, lambda _p, wt=wt: wt)
+                part.add(verts, LOBE_F, LOBE_UV, yarn_m, lambda _p, wt=wt: wt)
 
 
 # --- proportions: a teddy bear. Low to the ground, a fat round tummy, a wide squished head with round ears,
@@ -274,12 +280,14 @@ BODY_FAT = 1.28
 body_prof = [(1e-4, 0.12), (0.12, 0.11), (0.2, 0.07), (0.25, 0.0), (0.285, -0.08), (0.3, -0.16), (0.295, -0.24), (0.27, -0.31), (0.2, -0.37), (0.1, -0.4), (1e-4, -0.41)]
 body_prof = [(x * BODY_FAT if x > 1e-3 else x, y) for x, y in body_prof]
 knit(BODY, body_prof, (0, TORSO_C + 0.18, 0), None, 0.075, 0.085, False, rigid("torso"), 1.0, 0.45, 40)
-# round teddy ears on the top corners of the head, facing forward
+# big round teddy ears on the top corners of the head, facing forward, with a pale inner ear
 for sx in (-1, 1):
-    ear_dir = Vector((sx * 0.72, 0.68, -0.08)).normalized()
-    ear_c = HEAD_C + Vector((ear_dir.x * HEAD_W, ear_dir.y * HEAD_V, ear_dir.z * HEAD_D)) * 0.93
-    ear_rot = rot_between((0, 1, 0), Vector((sx * 0.3, 0.15, 1.0)).normalized())
-    knit(BODY, dome(0.07, 0.15, 0.07, 8), ear_c, ear_rot, 0.055, 0.065, False, rigid("head"), 0.6, 0.3, 24)
+    ear_dir = Vector((sx * 0.74, 0.67, -0.1)).normalized()
+    ear_c = HEAD_C + Vector((ear_dir.x * HEAD_W, ear_dir.y * HEAD_V, ear_dir.z * HEAD_D)) * 0.95
+    ear_n = Vector((sx * 0.3, 0.15, 1.0)).normalized()
+    ear_rot = rot_between((0, 1, 0), ear_n)
+    knit(EARS, dome(0.085, 0.19, 0.085, 8), ear_c, ear_rot, 0.055, 0.065, False, rigid("head"), 0.6, 0.3, 28)
+    knit(EARS, dome(0.035, 0.115, 0.01, 6), ear_c + ear_n * 0.07 + Vector((0, -0.015, 0)), ear_rot, 0.045, 0.055, False, rigid("head"), 0.5, 0.25, 20, True)
 
 
 def leg_weight(side):
@@ -352,7 +360,7 @@ def place(verts, normal, centre, spin=0.0):
 
 head_w = rigid("head")
 for sx in (-1, 1):
-    c, n = on_head(sx * 30.0, 2.0, 0.035)
+    c, n = on_head(sx * 31.0, 9.0, 0.035)
     v, f, uv = disc(0.105, 0.035, 36)
     BODY.add(place(v, n, c), f, uv, M_BUTTON, head_w)
     v, f, uv = torus(0.092, 0.015, 36, 8)
@@ -365,12 +373,40 @@ for sx in (-1, 1):
         v, f, uv = disc(0.012, 0.1, 8)
         v = [Matrix.Rotation(math.pi * 0.5, 3, "X") @ p for p in v]
         BODY.add(place(v, n, c + n * 0.024, a), f, uv, M_THREAD, head_w)
-for k in range(9):
+# the teddy muzzle: a pale knitted snout low on the face, a glossy nose, a stitched line and smile under it
+MZ_R, MZ_SQ, MZ_H = 0.185, 0.74, 0.12  # muzzle half-width, height squash, how far it sticks out
+mz_c, mz_n = on_head(0.0, -19.0, -0.04)
+mz_rot = rot_between((0, 1, 0), mz_n) @ Matrix.Diagonal((1.0, 1.0, MZ_SQ))
+knit(BODY, dome(MZ_H, MZ_R, 0.02, 8), mz_c, mz_rot, 0.05, 0.06, False, head_w, 0.6, 0.3, 36, True)
+mz_up = (Vector((0, 1, 0)) - mz_n * mz_n.y).normalized()
+mz_right = mz_up.cross(mz_n).normalized()
+nose_c = mz_c + mz_n * (MZ_H - 0.012) + mz_up * 0.045
+v, f, uv = lathe(dome(0.04, 0.06, 0.012, 8), (0, 0, 0), 24, 1.0, 1.0)
+BODY.add(place([Matrix.Diagonal((1.0, 1.0, 0.7)) @ p for p in v], mz_n, nose_c), f, uv, M_NOSE, head_w)
+
+
+def mz_point(dx, dy):
+    """A point on the muzzle's front, dx/dy across it (metres), and its normal."""
+    q = min((dx / MZ_R) ** 2 + (dy / (MZ_R * MZ_SQ)) ** 2, 1.0)
+    h = MZ_H * math.sqrt(1.0 - q) + 0.012
+    nn = (mz_n + mz_right * (dx / MZ_R) * 0.8 + mz_up * (dy / (MZ_R * MZ_SQ)) * 0.8).normalized()
+    return mz_c + mz_n * h + mz_right * dx + mz_up * dy, nn
+
+
+for k in range(3):  # the line down from the nose
+    c, n = mz_point(0.0, 0.005 - 0.022 * k)
+    v, f, uv = disc(0.012, 0.03, 8)
+    BODY.add(place(v, n, c, 0.0), f, uv, M_STITCH, head_w)
+for k in range(9):  # the smile
     t = (k - 4) / 4.0
-    c, n = on_head(t * 15.0, -15.0 - 6.0 * (1.0 - t * t), 0.03)
-    v, f, uv = disc(0.014, 0.042, 8)
+    c, n = mz_point(t * 0.08, -0.055 + 0.03 * t * t)
+    v, f, uv = disc(0.012, 0.03, 8)
     v = [Matrix.Rotation(math.pi * 0.5, 3, "Z") @ p for p in v]
-    BODY.add(place(v, n, c, math.pi * 0.5 + 0.35 * t), f, uv, M_STITCH, head_w)
+    BODY.add(place(v, n, c, math.pi * 0.5 + 0.7 * t), f, uv, M_STITCH, head_w)
+# a pale oval tummy patch
+tum_n = Vector((0.0, -0.1, 1.0)).normalized()
+knit(BODY, dome(0.05, 0.19, 0.01, 8), (0.0, TORSO_C + 0.02, 0.33), rot_between((0, 1, 0), tum_n) @ Matrix.Diagonal((0.85, 1.0, 1.15)),
+     0.05, 0.06, False, rigid("torso"), 0.6, 0.3, 32, True)
 
 # ------------------------------------------------------------------ the wound ball of yarn (its own bone)
 BALL_C = Vector((0.0, 0.25, 0.0))
@@ -410,6 +446,7 @@ def build_mesh(part, name):
 
 body_ob = build_mesh(BODY, "knit_mesh")
 ball_ob = build_mesh(BALL, "knit_ball")
+ears_ob = build_mesh(EARS, "knit_ears")
 print("verts", len(BODY.v), len(BALL.v))
 
 # ------------------------------------------------------------------ armature
@@ -444,7 +481,7 @@ for side, sx in ((0, -1), (1, 1)):
 bone("ball", tuple(BALL_C), tuple(BALL_C + Vector((0, 0.3, 0))))
 bpy.ops.object.mode_set(mode="OBJECT")
 
-for ob in (body_ob, ball_ob):
+for ob in (body_ob, ball_ob, ears_ob):
     ob.parent = rig
     mod = ob.modifiers.new("rig", "ARMATURE")
     mod.object = rig
@@ -532,7 +569,18 @@ def walk(t):
 
 
 def run(t):
-    stride(t, 1.0)
+    """The big cartoon run: a hard forward lean, high knees, arms pumping wide, a bouncy body and a bobbing head."""
+    ph = t * math.tau
+    up = abs(math.cos(ph))  # two steps per cycle: up at each push-off
+    pose("root", rx=0.34, loc=(0, 0.11 * up - 0.05, 0))
+    pose("torso", ry=0.3 * math.sin(ph), rx=0.1, rz=0.06 * math.sin(ph))
+    pose("head", ry=-0.22 * math.sin(ph), rx=-0.32 + 0.1 * up, rz=0.1 * math.sin(ph))
+    for i, sx in ((0, -1), (1, 1)):
+        s = math.sin(ph + math.pi * i)
+        c = math.cos(ph + math.pi * i)
+        pose("thigh_%d" % i, rx=-1.35 * s, rz=sx * 0.08)
+        pose("shin_%d" % i, rx=0.3 + 1.7 * max(0.0, -s) + 0.5 * max(0.0, c))
+        pose("arm_%d" % i, rx=1.45 * s, rz=sx * (0.4 + 0.25 * abs(s)))
 
 
 def jump(t):

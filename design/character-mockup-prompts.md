@@ -105,3 +105,24 @@ Knit is now locked to the reference image: a crocheted mustard-yellow yarn creat
 
 ## Tool wheel icons
 > A set of seven circular UI icons in the same handmade craft style, each showing one tool on a felt disc: a pink-headed pin, a four-hole button, a roll of sticky tape, silver scissors, a paint brush, a pencil with an eraser, and a glue stick. Clean, readable at small size, soft shadows.
+
+---
+
+## Knit mood board (current direction, 2026-11)
+Paste as one message into ChatGPT image generation. Then iterate one change at a time.
+
+> Create a single mood board / character concept sheet for an original 3D platformer hero called **Knit**: a small hand-knitted teddy-bear-like creature made of chunky mustard-yellow yarn, who can curl up into a tightly wound ball of yarn. Make it fun, unique and instantly readable, not a copy of any existing character or brand.
+>
+> **Look:** a round, slightly squished head that is wider than tall, big round ears with pale cream inner ears, a pale cream knitted muzzle with a glossy dark nose and a stitched smile, two large mismatched sewing buttons for eyes (one four-hole, one two-hole, with yarn cross-stitches holding them on), a fat round tummy with a cream knitted patch, short stubby legs and chunky mitten arms. Low to the ground and huggable. Visible stockinette stitches everywhere, soft fuzz on the yarn. A chunky tuft of loose yarn curls sprouting from the top of the head, and a loose yarn tail tied to its lower back with a little knot. Personality: brave, mischievous, a bit clumsy, loves to show off.
+>
+> **Sheet layout (one image, light warm-grey background, no text):**
+> 1. Turnaround: front, three-quarter, side and back views in a neutral pose.
+> 2. Action strip: a big exaggerated cartoon run (hard forward lean, high knees, arms pumping), a double jump with a spin, a teleport "blink" leaving a golden ghost trail, curling up mid-air into a wound ball of yarn, rolling at speed leaving a strand of yarn behind, swinging from a dressmaker's pin on its yarn tail.
+> 3. Expressions: determined, cheeky grin, surprised, dizzy, triumphant.
+> 4. Props it uses: oversized craft scissors (red plastic loops), a roll of amber sticky tape, a pink-headed sewing pin, a stack of shiny sewing buttons.
+> 5. Customisation swatches: three alternative ear shapes, three hair tufts, three yarn colours and two button-eye styles, shown as small parts laid out like a knitting pattern.
+> 6. A small setting vignette: Knit standing on a felt-covered block on a game designer's workbench, with cork boards, pattern paper and a sewing box around it.
+>
+> **Style:** high-quality 3D render, soft studio lighting with a warm key and cool rim light, gentle ambient occlusion, tactile craft materials (yarn, felt, cork, paper, glossy plastic buttons), saturated but cosy colours, clean silhouette that reads at small size. No text, no logos, no watermark.
+
+Useful follow-ups: "same character, more exaggerated squash and stretch in the action strip", "make the ears bigger and rounder", "try a coral-pink yarn version", "show the curl-up transformation as five frames".

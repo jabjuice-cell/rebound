@@ -13,6 +13,8 @@ var _shake: float = 0.0
 var _focus: Vector3 = Vector3.ZERO
 var _marker: MeshInstance3D
 var _marker_mat: StandardMaterial3D
+var _aim_k: float = 0.0  # 0 = normal follow, 1 = over the shoulder (Knit holding X to aim a pin)
+var _cross: Control
 
 
 func _ready() -> void:
@@ -36,6 +38,13 @@ func _ready() -> void:
 	add_child(_marker)
 	_marker.top_level = true
 	_marker.visible = false
+	var layer := CanvasLayer.new()  # the aiming crosshair
+	add_child(layer)
+	_cross = Crosshair.new()
+	_cross.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_cross)
+	_cross.visible = false
 
 
 func snap_to_target() -> void:
@@ -66,20 +75,27 @@ func _physics_process(delta: float) -> void:
 		yaw = lerp_angle(yaw, atan2(-h.x, -h.z), 1.0 - exp(-4.0 * delta))
 		zone = null
 	var want_dist := 7.5
+	var aiming: bool = target.pin_aiming
+	_aim_k = move_toward(_aim_k, 1.0 if aiming else 0.0, delta * 6.0)
+	if aiming:
+		zone = null  # aiming always hands the camera to you
 	if zone == null:
 		var inp := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
-		yaw -= inp.x * 2.6 * delta
-		pitch = clampf(pitch - inp.y * 1.8 * delta, -1.1, 0.35)
+		var sens := lerpf(1.0, 0.6, _aim_k)  # finer control while aiming
+		yaw -= inp.x * 2.6 * sens * delta
+		pitch = clampf(pitch - inp.y * 1.8 * sens * delta, -1.1, 0.5)
 	else:
 		var k := 1.0 - exp(-5.0 * delta)
 		yaw = lerp_angle(yaw, zone.get("yaw"), k)
 		pitch = lerpf(pitch, zone.get("pitch"), k)
 		want_dist = zone.get("distance")
-	distance = lerpf(distance, want_dist, 1.0 - exp(-4.0 * delta))
+	want_dist = lerpf(want_dist, 3.0, _aim_k)
+	distance = lerpf(distance, want_dist, 1.0 - exp(-(4.0 + 10.0 * _aim_k) * delta))
 
 	var goal: Vector3 = target.tape_head + Vector3(0, 0.6, 0) if target.taping else target.global_position + Vector3(0, 0.9, 0)
 	_focus = _focus.lerp(goal, 1.0 - exp(-12.0 * delta))
 	var b := Basis.from_euler(Vector3(pitch, yaw, 0.0))
+	_focus = _focus.lerp(goal + b.x * 0.85 * _aim_k + Vector3.UP * 0.35 * _aim_k, _aim_k)  # over the right shoulder
 	var desired := _focus + b * Vector3(0, 0, distance)
 
 	# keep the camera out of solid walls (thin bars are ignored)
@@ -99,9 +115,28 @@ func _physics_process(delta: float) -> void:
 	if target.fov_kick > 0.0:  # blink punch: widen the view for a moment
 		cam.fov = 62.0 + target.fov_kick
 		target.fov_kick = 0.0
-	cam.fov = lerpf(cam.fov, 62.0, 1.0 - exp(-10.0 * delta))
+	cam.fov = lerpf(cam.fov, lerpf(62.0, 50.0, _aim_k), 1.0 - exp(-10.0 * delta))
+	_cross.visible = _aim_k > 0.5
+	(_cross as Crosshair).locked = target.pin_target_ok
 	cam.global_position = desired + off
 	if cam.global_position.distance_to(_focus) > 0.05:
 		cam.look_at(_focus + off, Vector3.UP)
 	target.camera_basis = cam.global_transform.basis
 	target.aim_screen_plane = zone != null and bool(zone.get("screen_aim"))
+
+
+
+## A small ring and dot at the screen centre while aiming; green when a cork target is locked.
+class Crosshair extends Control:
+	var locked := false:
+		set(v):
+			if v != locked:
+				locked = v
+				queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var col := Color(0.35, 1.0, 0.45) if locked else Color(1, 1, 1, 0.85)
+		draw_arc(c, 14.0, 0.0, TAU, 32, Color(0, 0, 0, 0.35), 4.0)
+		draw_arc(c, 14.0, 0.0, TAU, 32, col, 2.0)
+		draw_circle(c, 2.5, col)

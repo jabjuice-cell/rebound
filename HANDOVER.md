@@ -75,7 +75,14 @@ scripts/world/move_lab.gd        TL-00 layout, sections, arena, banking, autotes
 audio/sfx/crack.wav, chime.wav   copied from C:\GameDesign\sound-library
 audio/sfx/whizz.wav             charge launch (from sound-library, Airborne Sound whoosh); snip.wav = scissors, synthesised by art/audio/gen_snip.py
 art/blender/build_button.py      the spare-button platform model (art/models/button.glb); build_knit.py = Knit (teddy-bear proportions)
+art/blender/build_scissors.py    the scissors model (two halves, half_a / half_b, turning on the screw)
+art/models/knit.glb              Knit; the ears are their own mesh ("knit_ears") so a character maker can swap them later
 ```
+**After merging new art or sound, run `--headless --import` in the checkout you play from**, or Godot can't load the new files (buttons went invisible, sounds silent).
+
+**Pins (X):** tap = fire at the cork/felt nearest the screen centre. Hold = over-the-shoulder aim with a crosshair (it turns green on a target), let go to fire.
+**Combos:** every air move (double jump, blink, curl, air charge, perfect, pop, swing) works once per airtime; landing, a perfect or a swing fling refreshes them. An air blink ends with a small hop, presses during a blink are buffered, and chains of 2+ ring up the scale with a call-out ("COMBO x5!" on landing).
+
 **Collision layers:** 1 = world, 2 = player, 4 = thin (the King blinks through), 8 = hazards.
 **Groups:** `level`, `player`, `resettable` (has `reset()`, called on death), `emitter`, `placed_checker`, `kinged`, `felt`, `jelly`, `glass`.
 
