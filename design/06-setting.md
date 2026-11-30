@@ -26,6 +26,9 @@ An unseen game designer is inventing new board games on a messy, sunlit workbenc
 | Pencil lines and sketches | Glints (pips) and hint arrows drawn on the board | Hand-drawn charm |
 | Sticky tape | Hinges, moving flaps, wobbly bridges | Shiny, crinkly |
 
+## Embroidery and felt look
+The world is very colourful: felt cut-outs and felt-ball trees as building material, folk-art hand embroidery (flowers, leaves, stars, French knots) as scenery on walls, backdrops and props. Standable surfaces stay plain so the path and the global surface language still read. Prompts and references: `scenery-art-prompts.md`.
+
 ## Biomes = prototype boards
 Each piece's world is a prototype board for a game built around that piece. All are generic, classic game ideas, not copies of any real branded game.
 
