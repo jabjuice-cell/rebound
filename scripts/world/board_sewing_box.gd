@@ -526,7 +526,7 @@ func _solve_steps(i: int) -> Array:
 			]
 		1:
 			return [
-				{"from": 40, "to": 41, "input": "x"},                        # fire the pin at the beam
+				{"from": 40, "to": 45, "input": "fire"},                        # fire the pin at the beam
 				{"from": 80, "to": 1500, "input": "move", "value": Vector2(0, -1)},
 				{"from": 150, "to": 190, "input": "jump"},
 				{"from": 175, "to": 300, "input": "x"},                      # hang
@@ -534,9 +534,9 @@ func _solve_steps(i: int) -> Array:
 		2:
 			return [
 				{"from": 5, "to": 270, "input": "move", "value": Vector2(0, -1)},   # to the foot of the ledge
-				{"from": 275, "to": 276, "input": "x"}, {"from": 305, "to": 306, "input": "x"},   # pin the crate, pull
-				{"from": 335, "to": 336, "input": "x"}, {"from": 365, "to": 366, "input": "x"},
-				{"from": 395, "to": 396, "input": "x"}, {"from": 425, "to": 426, "input": "x"},
+				{"from": 275, "to": 280, "input": "fire"}, {"from": 305, "to": 306, "input": "x"},   # pin the crate, pull
+				{"from": 335, "to": 340, "input": "fire"}, {"from": 365, "to": 366, "input": "x"},
+				{"from": 395, "to": 400, "input": "fire"}, {"from": 425, "to": 426, "input": "x"},
 				{"from": 445, "to": 480, "input": "move", "value": Vector2(1, 0)},   # beside the crate, hop on
 				{"from": 450, "to": 470, "input": "jump"},
 				{"from": 515, "to": 575, "input": "jump"},
@@ -553,25 +553,25 @@ func _solve_steps(i: int) -> Array:
 			return [
 				{"from": 5, "to": 72, "input": "move", "value": Vector2(0, -1)},       # to the edge
 				{"from": 100, "to": 101, "input": "x"},                               # bridge 1 (6 m)
-				{"from": 330, "to": 512, "input": "move", "value": Vector2(0, -1)},
-				{"from": 540, "to": 541, "input": "x"},                               # bridge 2 (8 m)
-				{"from": 710, "to": 915, "input": "move", "value": Vector2(0, -1)},
-				{"from": 940, "to": 941, "input": "x"},                               # bridge 3 (10 m)
-				{"from": 1150, "to": 1500, "input": "move", "value": Vector2(0, -1)},
-				{"from": 1189, "to": 1190, "input": "b"},                              # blink through the wall of bullets
-				{"from": 1244, "to": 1245, "input": "b"},                              # and the next one
+				{"from": 371, "to": 553, "input": "move", "value": Vector2(0, -1)},
+				{"from": 581, "to": 582, "input": "x"},                               # bridge 2 (8 m)
+				{"from": 806, "to": 1011, "input": "move", "value": Vector2(0, -1)},
+				{"from": 1036, "to": 1037, "input": "x"},                             # bridge 3 (10 m)
+				{"from": 1314, "to": 1664, "input": "move", "value": Vector2(0, -1)},
+				{"from": 1353, "to": 1354, "input": "b"},                              # blink through the wall of bullets
+				{"from": 1408, "to": 1409, "input": "b"},                              # and the next one
 			]
 		5:
 			return [
 				{"from": 5, "to": 58, "input": "move", "value": Vector2(0, -1)},        # to the trench edge
-				{"from": 80, "to": 81, "input": "x"}, {"from": 125, "to": 126, "input": "x"},   # pin plank 1, pull: it falls
+				{"from": 80, "to": 85, "input": "fire"}, {"from": 125, "to": 126, "input": "x"},   # pin plank 1, pull: it falls
 				{"from": 140, "to": 156, "input": "move", "value": Vector2(1, 0)},       # over to the plank's lane
 				{"from": 235, "to": 285, "input": "jump"},
 				{"from": 235, "to": 300, "input": "move", "value": Vector2(0, -1)},
-				{"from": 340, "to": 341, "input": "x"}, {"from": 385, "to": 386, "input": "x"},   # plank 2
+				{"from": 340, "to": 345, "input": "fire"}, {"from": 385, "to": 386, "input": "x"},   # plank 2
 				{"from": 500, "to": 545, "input": "jump"},
 				{"from": 490, "to": 562, "input": "move", "value": Vector2(0, -1)},
-				{"from": 580, "to": 581, "input": "x"}, {"from": 625, "to": 626, "input": "x"},   # plank 3
+				{"from": 580, "to": 585, "input": "fire"}, {"from": 625, "to": 626, "input": "x"},   # plank 3
 				{"from": 745, "to": 790, "input": "jump"},
 				{"from": 735, "to": 815, "input": "move", "value": Vector2(0, -1)},
 				{"from": 850, "to": 895, "input": "jump"},

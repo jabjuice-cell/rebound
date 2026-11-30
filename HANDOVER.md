@@ -80,7 +80,8 @@ art/models/knit.glb              Knit; the ears are their own mesh ("knit_ears")
 ```
 **After merging new art or sound, run `--headless --import` in the checkout you play from**, or Godot can't load the new files (buttons went invisible, sounds silent).
 
-**Pins (X):** tap = fire at the cork/felt nearest the screen centre. Hold = over-the-shoulder aim with a crosshair (it turns green on a target), let go to fire.
+**Pins (X):** X = firing mode: the camera moves in over the shoulder and swings onto the nearest cork, then the cork nearest the crosshair locks (green). **X or RT fires** (RT doesn't curl in firing mode), B cancels. After firing the camera eases back unless you turned it yourself. Scripted tests use the `"fire"` input (X, then X again).
+**Loom threads** replace the old blink bars (`LevelBuilder.bars()` builds them: same collision, rainbow warp threads on a wooden frame, they twang). **Bullets are chrome ball bearings** with a glowing ring in the bullet colour. **Buttons** come in six modelled styles (`build_button.py`) and 16 colours, bright and dark, and boing when landed on. The **marble run** (`trough()`) is one smooth swept plastic mesh with trimesh collision; a felt bumper at the exit soaks up the speed.
 **Combos:** every air move (double jump, blink, curl, air charge, perfect, pop, swing) works once per airtime; landing, a perfect or a swing fling refreshes them. An air blink ends with a small hop, presses during a blink are buffered, and chains of 2+ ring up the scale with a call-out ("COMBO x5!" on landing).
 
 **Collision layers:** 1 = world, 2 = player, 4 = thin (the King blinks through), 8 = hazards.

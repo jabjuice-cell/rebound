@@ -96,7 +96,9 @@ M_STITCH = flat_mat("knit_stitch", (0.1, 0.04, 0.02), 0.9)
 M_MUZZLE = yarn_mat("knit_muzzle_ply", "ply", 0.8)
 M_MUZZLE_BASE = yarn_mat("knit_muzzle_base", "gap", 0.3)
 M_NOSE = flat_mat("knit_nose", (0.03, 0.018, 0.015), 0.15)
-MATS = [M_YARN, M_BASE, M_WOUND, M_BUTTON, M_HOLE, M_THREAD, M_STITCH, M_MUZZLE, M_MUZZLE_BASE, M_NOSE]
+M_EYE_RED = flat_mat("knit_eye_red", (0.3, 0.035, 0.06), 0.18)
+M_EYE_TEAL = flat_mat("knit_eye_teal", (0.07, 0.26, 0.3), 0.18)
+MATS = [M_YARN, M_BASE, M_WOUND, M_BUTTON, M_HOLE, M_THREAD, M_STITCH, M_MUZZLE, M_MUZZLE_BASE, M_NOSE, M_EYE_RED, M_EYE_TEAL]
 
 
 # ------------------------------------------------------------------ mesh building (raw lists, Godot space)
@@ -359,22 +361,26 @@ def place(verts, normal, centre, spin=0.0):
 
 
 head_w = rigid("head")
-for sx in (-1, 1):
-    c, n = on_head(sx * 31.0, 9.0, 0.035)
-    v, f, uv = disc(0.105, 0.035, 36)
-    BODY.add(place(v, n, c), f, uv, M_BUTTON, head_w)
-    v, f, uv = torus(0.092, 0.015, 36, 8)
-    BODY.add(place(v, n, c + n * 0.018), f, uv, M_BUTTON, head_w)
-    for hx, hz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-        v, f, uv = disc(0.015, 0.012, 10)
-        v = [p + Vector((hx * 0.029, 0.0, hz * 0.029)) for p in v]
+# mismatched button eyes (from the reference sheet): a big burgundy four-hole button sewn on with a yellow X on
+# Knit's right (the viewer's left), a smaller teal two-hole button with one yellow stitch on its left
+for sx, mat, r, holes in ((-1, M_EYE_RED, 0.125, 4), (1, M_EYE_TEAL, 0.098, 2)):
+    c, n = on_head(sx * 32.0, 9.0, 0.035)
+    sc = r / 0.105
+    v, f, uv = disc(r, 0.035, 40)
+    BODY.add(place(v, n, c), f, uv, mat, head_w)
+    v, f, uv = torus(0.092 * sc, 0.015 * sc, 40, 8)
+    BODY.add(place(v, n, c + n * 0.018), f, uv, mat, head_w)
+    spots = ((-1, -1), (1, -1), (-1, 1), (1, 1)) if holes == 4 else ((-1.25, 0), (1.25, 0))
+    for hx, hz in spots:
+        v, f, uv = disc(0.015 * sc, 0.012, 10)
+        v = [p + Vector((hx * 0.029 * sc, 0.0, hz * 0.029 * sc)) for p in v]
         BODY.add(place(v, n, c + n * 0.015), f, uv, M_HOLE, head_w)
-    for a in (math.pi * 0.25, -math.pi * 0.25):
-        v, f, uv = disc(0.012, 0.1, 8)
+    for a in ((math.pi * 0.25, -math.pi * 0.25) if holes == 4 else (math.pi * 0.5,)):
+        v, f, uv = disc(0.013, 0.1 * sc, 8)
         v = [Matrix.Rotation(math.pi * 0.5, 3, "X") @ p for p in v]
         BODY.add(place(v, n, c + n * 0.024, a), f, uv, M_THREAD, head_w)
 # the teddy muzzle: a pale knitted snout low on the face, a glossy nose, a stitched line and smile under it
-MZ_R, MZ_SQ, MZ_H = 0.185, 0.74, 0.12  # muzzle half-width, height squash, how far it sticks out
+MZ_R, MZ_SQ, MZ_H = 0.2, 0.74, 0.125  # muzzle half-width, height squash, how far it sticks out
 mz_c, mz_n = on_head(0.0, -19.0, -0.04)
 mz_rot = rot_between((0, 1, 0), mz_n) @ Matrix.Diagonal((1.0, 1.0, MZ_SQ))
 knit(BODY, dome(MZ_H, MZ_R, 0.02, 8), mz_c, mz_rot, 0.05, 0.06, False, head_w, 0.6, 0.3, 36, True)
@@ -405,7 +411,7 @@ for k in range(9):  # the smile
     BODY.add(place(v, n, c, math.pi * 0.5 + 0.7 * t), f, uv, M_STITCH, head_w)
 # a pale oval tummy patch
 tum_n = Vector((0.0, -0.1, 1.0)).normalized()
-knit(BODY, dome(0.05, 0.19, 0.01, 8), (0.0, TORSO_C + 0.02, 0.33), rot_between((0, 1, 0), tum_n) @ Matrix.Diagonal((0.85, 1.0, 1.15)),
+knit(BODY, dome(0.06, 0.23, 0.01, 8), (0.0, TORSO_C + 0.0, 0.34), rot_between((0, 1, 0), tum_n) @ Matrix.Diagonal((0.85, 1.0, 1.15)),
      0.05, 0.06, False, rigid("torso"), 0.6, 0.3, 32, True)
 
 # ------------------------------------------------------------------ the wound ball of yarn (its own bone)

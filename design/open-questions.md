@@ -3,6 +3,20 @@
 Decide these as we go. Move each to the relevant doc once answered.
 
 ## Decided recently
+**2026-11-30 (answered in the form):**
+- **Blink-through bars become loom threads**: taut coloured threads on a weaving frame. The blink slips between them, they twang and play a note; scissors can't cut them.
+- **Bullets are steel ball bearings** (chrome, with a thin red glint so they read as hazards).
+- **Pins: X enters firing mode** (closer over-the-shoulder camera); **X or RT fires**. B or curling cancels.
+- **Pawn moves: add both** En Passant (side-hop, once per airtime) and Tap Down (stamp with a small shockwave).
+- **Air moves refresh on any perfect rebound** (unchanged).
+- **World web: fixed everything**: the same web and the same boards for everyone. (This changes the vision: the generator becomes a design tool for authoring boards, not a runtime per-seed generator.)
+- **Clearing a board unlocks new boards** (neighbours on the pinboard).
+- **Next craft tool to prototype: the paint brush.**
+- **The designer is never seen**: handwritten notes pinned around the boards tell their story.
+- **Shortcut routes are shown**: visible optional routes, harder but faster.
+- **If the generator can't make a fair board: flag it for review** and fall back to a hand-made board.
+- **Level art: both**: rounded craft blocks built in code, plus modular Blender pieces (spools, thimbles, rulers).
+
 - Checkers: **toss on the ground, drop in the air, and the blink snaps onto them**. The blink is a fast zip with a ghost trail.
 - Latest controls: Pawn = A jump + **double jump**, **B blink** (0.5 s cooldown clock), **X checker**. Marble = **A jump/tap**, **B charge** (ground + air, horizontal only, much stronger), RT **or LT** to curl. **Slam removed**; jelly bounces the ball high.
 - Marble: **tap at impact** (0.15 s either side) for perfects, untapped walls bounce and floors land; **Air Charge on LB**; **arcade steering**.
@@ -13,7 +27,7 @@ Decide these as we go. Move each to the relevant doc once answered.
 - **King** (blink, "can't move into check") and **Checker** (pick up by landing, drop as platforms until you run out) are decided.
 
 ## Character
-- **Which main character concept?** See `design/12-character.md`. Recommended: **Taw**, a living shooter marble whose cat's-eye swirl is its eye, with wooden limbs that fold into brass seams when it curls.
+- Decided: **Knit**, a knitted teddy-bear creature (reference art in `art/samples/`). Open: when to build the character maker (ears, hair, eyes, yarn colours).
 
 ## Pieces
 0. Buttons: King = B, Checker = X, Air Charge = LB. When more pieces are decided, which buttons do they get (Y is free), or do later boards pick which pieces are active?
@@ -24,19 +38,10 @@ Decide these as we go. Move each to the relevant doc once answered.
 5. Which piece do we prototype first? Recommended: **Checker** (decided, and it tests the generator's resource budgeting) or **King**.
 
 ## Moves
-- **What are the turrets' bullets made of?** Recommendation: **steel ball bearings** for the shared hazard language (chrome reads as hard and dangerous on every biome, fits the marble/rebound theme, and the MultiMesh stays one shiny sphere), with a thin red glint ring so they still read as "hazard". Alternatives per board as variants only: glass seed beads (sewing box), dried peas (kitchen), map pins (cork). Undecided.
-6. **Pawn moves**: adopt En Passant (side-hop) and Tap Down (stamp shockwave)? Capture Hop is on hold now that checkers are pickups, not enemies.
-7. Do air abilities refresh on *any* perfect rebound? (Currently yes.)
 
 ## Structure
-8. Should the web be generated per seed, or always be the same ring?
-9. What does clearing a board unlock besides its promotion?
-10. Is the designer ever seen or heard, or always absent?
 
 ## Generator & playtester
-11. Procedural primitive shapes first, or modular art kits? Recommended: primitives first.
-12. When the playtester can't make a valid board after all retries: silent new sub-seed, or flag for review?
-13. Shown or hidden shortcut routes?
 
 ## Not designed yet
 - Enemies and moving hazards

@@ -63,10 +63,16 @@ var pin_out: bool = false  # Knit carries ONE pin: false = in hand, true = flyin
 var pin_target: Vector3 = Vector3.ZERO  # pins tool auto-aim: nearest soft surface in view (valid when pin_target_ok)
 var pin_target_normal: Vector3 = Vector3.UP
 var pin_target_ok: bool = false
-var pin_aiming: bool = false  # holding X with a pin in hand: over-the-shoulder aim, let go to fire
+var camera_reset_yaw: float = INF  # set on respawn: the camera rig snaps to this yaw, then clears it
+var pin_aiming: bool = false
+var aim_turn_to: Vector3 = Vector3.INF  # set on entering firing mode: the camera swings to look at this, then clears it  # holding X with a pin in hand: over-the-shoulder aim, let go to fire
 const AIM_MOVE := 0.45  # walk speed while aiming
+const AIM_SWING_TICKS := 36  # entering firing mode: the lock holds while the camera swings onto it (0.3 s)
 const AIM_TAP_TICKS := 14  # held longer than this (~0.12 s) = a real aim; shorter = a quick tap at the best target
 var _aim_ticks: int = 0
+var _curl_was: bool = false
+var _curl_edge: bool = false  # RT (or LT / RB toggle) went down this tick
+var _curl_block: bool = false
 var _pin_far_t: float = 0.0
 var taping: bool = false  # steering sticky tape from a dispenser
 var tape_head: Vector3 = Vector3.ZERO
@@ -384,6 +390,13 @@ func _physics_process(delta: float) -> void:
 		curl_toggled = not curl_toggled  # RB: ball mode on / off
 	if curl_toggled:
 		f.curl_held = true
+	_curl_edge = f.curl_held and not _curl_was
+	_curl_was = f.curl_held
+	if _curl_block:  # RT just fired a pin: ignore it until released
+		if f.curl_held:
+			f.curl_held = false
+		else:
+			_curl_block = false
 	if freeze_ticks > 0:  # hit-stop after a perfect wall crack
 		freeze_ticks -= 1
 		return
@@ -448,12 +461,26 @@ func _physics_process(delta: float) -> void:
 			_latched_step(f, delta)
 			return
 	if pin_aiming and (form != Form.FOOT or f.b_pressed or pin_out or tool != "pins"):
-		pin_aiming = false  # blinking, curling or switching tools drops the aim
-		_aim_ticks = 0
+		pin_aiming = false  # blinking or switching tools leaves firing mode
 	if form == Form.FOOT and tool == "pins" and not pin_out and (pin_aiming or f.checker_pressed):
-		if f.checker_held:  # hold X: aim over the shoulder (the camera aims, the nearest cork to the centre locks on)
-			pin_aiming = true
+		# X = firing mode: the camera moves in over Knit's shoulder, the cork nearest the crosshair locks on.
+		# In firing mode X or RT fires (RT doesn't curl here); B cancels.
+		if pin_aiming and (f.checker_pressed or _curl_edge):
+			pin_aiming = false
+			_fire_pin(true)
+			f.checker_pressed = false  # this press fired the pin; it mustn't also recall it
+			if _curl_edge:
+				_curl_block = true  # RT fired: don't curl until it's let go
+				f.curl_held = false
+		else:
 			_aim_ticks += 1
+			if not pin_aiming:
+				pin_aiming = true
+				_aim_ticks = 0
+				if pin_target_ok:  # swing the camera onto the best cork in view: quick to aim
+					aim_turn_to = pin_target
+				_say("Firing mode: aim with the camera. X or RT fires, B cancels", yarn_col)
+			f.curl_held = false
 			f.move *= AIM_MOVE
 			_physics_foot(f, delta)
 			var cf := -camera_basis.z
@@ -462,10 +489,6 @@ func _physics_process(delta: float) -> void:
 				facing = cf.normalized()
 			_check_landing()
 			return
-		pin_aiming = false  # let go (or a one-tick tap): fire
-		var aimed := _aim_ticks > AIM_TAP_TICKS
-		_aim_ticks = 0
-		_fire_pin(aimed)
 	if form == Form.FOOT:
 		if f.checker_pressed and _use_tool():  # X uses the selected tool (an overhead pin to hang from came first)
 			return
@@ -971,6 +994,11 @@ func _pin_upkeep(delta: float) -> void:
 ## Pins auto-aim: cast rays through a grid of screen points (or a fan round `facing` with no camera) and keep the
 ## nearest soft surface in view, within stitch_range, with a clear line from Knit's chest.
 func _update_pin_aim() -> void:
+	var had := pin_target_ok and pin_aiming  # firing mode keeps its lock until something nearer the crosshair turns up
+	if had and _aim_ticks < AIM_SWING_TICKS:
+		return  # the camera is still swinging onto the locked cork: keep it
+	var keep_pos := pin_target
+	var keep_n := pin_target_normal
 	pin_target_ok = false
 	if tool != "pins" or form != Form.FOOT or pin_out or taping:
 		return
@@ -980,11 +1008,11 @@ func _update_pin_aim() -> void:
 	var best_d := float(Rules.physics.get("pins", {}).get("stitch_range", 16.0))
 	var rays: Array = []
 	var cam := get_viewport().get_camera_3d()
-	var scores: Array = []  # with a camera: how far from the screen centre each ray is (the target nearest the centre wins)
+	var scores: Array = []  # firing mode: how far from the screen centre each ray is (the target nearest the crosshair wins)
 	if cam != null:
 		var size := get_viewport().get_visible_rect().size
 		var mid := size * 0.5
-		var tight := pin_aiming and _aim_ticks > AIM_TAP_TICKS
+		var tight := pin_aiming
 		var win := Vector2(0.34, 0.4) if tight else Vector2(1.0, 1.0)  # aiming: a tight window round the crosshair
 		var nx := 15 if tight else 21
 		var ny := 11
@@ -992,9 +1020,11 @@ func _update_pin_aim() -> void:
 			for ix in nx:
 				var sp := mid + Vector2(size.x * win.x * ((float(ix) + 0.5) / float(nx) - 0.5), size.y * win.y * ((float(iy) + 0.5) / float(ny) - 0.5))
 				rays.append([cam.project_ray_origin(sp), cam.project_ray_normal(sp)])
-				scores.append(((sp - mid) / size.y).length())
-		rays.append([cam.project_ray_origin(mid), cam.project_ray_normal(mid)])  # dead centre first in the ranking
-		scores.append(0.0)
+				if tight:
+					scores.append(((sp - mid) / size.y).length())
+		if tight:
+			rays.append([cam.project_ray_origin(mid), cam.project_ray_normal(mid)])  # dead centre first in the ranking
+			scores.append(0.0)
 	else:
 		var fwd := Vector3(facing.x, 0.0, facing.z).normalized()
 		for iy in 11:
@@ -1027,6 +1057,12 @@ func _update_pin_aim() -> void:
 		pin_target = pos
 		pin_target_normal = hit["normal"]
 		pin_target_ok = true
+	if had and not pin_target_ok and keep_pos.distance_to(chest) <= float(Rules.physics.get("pins", {}).get("stitch_range", 16.0)):
+		var los2 := space.intersect_ray(PhysicsRayQueryParameters3D.create(chest, keep_pos + (keep_pos - chest).normalized() * 0.1, MASK_WORLD, ex))
+		if los2.is_empty() or (los2["position"] as Vector3).distance_to(keep_pos) < 0.3:
+			pin_target = keep_pos
+			pin_target_normal = keep_n
+			pin_target_ok = true
 
 
 ## X (pins tool, pin in hand): fire at the auto-aim target (lobbed to land on it), else along `facing` tilted up 8 degrees.
@@ -1776,7 +1812,16 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	_limb_out = 1.0
 	_pop_offset = 0.0
 	_flip_t = -1.0
-	_visual.rotation.y = atan2(facing.x, facing.z)  # face the way you respawn
+	# face the way you respawn, with nothing left over from the fall: no spin, lean or tilt, standing pose
+	_visual.rotation = Vector3(0.0, atan2(facing.x, facing.z), 0.0)
+	_last_yaw = _visual.rotation.y
+	_turn_tilt = 0.0
+	if _spin != null:
+		_spin.basis = Basis.IDENTITY
+	if is_instance_valid(_knit_anim):
+		_knit_clip = ""
+		_knit_play("idle", 0.0)
+	camera_reset_yaw = atan2(facing.x, facing.z) + PI  # the camera snaps behind Knit (the level's rig reads this)
 	checker_stack = stack
 	status_changed.emit()
 
@@ -1801,6 +1846,11 @@ func _check_landing() -> void:
 				var node := c.get_collider() as Node
 				if node != null and node.has_method("bump"):
 					node.call("bump")
+					if node.is_in_group("placed_checker"):  # landing on a button: a springy boing and a puff
+						_play(_snd_chime, 0.62, -10.0)
+						_play(_snd_crack, 0.7, -16.0)
+						_fx_ring(global_position - Vector3.UP * (_half_height() - 0.05), Color(1, 1, 1, 0.7), 1.6, 0.25)
+						shake_request = maxf(shake_request, 0.06)
 	_prev_on_floor = now
 
 
@@ -2582,6 +2632,7 @@ func _build_tool_holder(skel: Skeleton3D) -> void:
 	hole.radial_segments = 8
 	for hp in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 		_tool_part(hole, _tool_mat(Color(0.05, 0.1, 0.1)), tilt, Vector3(hp.x * 0.025, 0.0, hp.y * 0.025))
+	btn.scale = Vector3.ONE * 3.0  # big and readable, like the scissors
 	_tool_models["buttons"] = btn
 	# tape roll: clear glossy ring round a beige card core
 	var roll := Node3D.new()
@@ -2590,13 +2641,17 @@ func _build_tool_holder(skel: Skeleton3D) -> void:
 	ring.outer_radius = 0.12
 	ring.rings = 20
 	ring.ring_segments = 8
-	_tool_part(ring, _tool_mat(Color(0.85, 0.95, 1.0), 0.0, 0.05, 0.55), roll, Vector3.ZERO, Vector3(0, 0, PI * 0.5))
+	_tool_part(ring, _tool_mat(Color(1.0, 0.86, 0.5), 0.0, 0.05, 0.75), roll, Vector3.ZERO, Vector3(0, 0, PI * 0.5))  # amber tape
 	var core := CylinderMesh.new()
 	core.top_radius = 0.065
 	core.bottom_radius = 0.065
 	core.height = 0.05
 	core.radial_segments = 16
 	_tool_part(core, _tool_mat(Color(0.85, 0.75, 0.55)), roll, Vector3.ZERO, Vector3(0, 0, PI * 0.5))
+	var loose := BoxMesh.new()  # a loose end of tape hanging off the roll
+	loose.size = Vector3(0.05, 0.004, 0.09)
+	_tool_part(loose, _tool_mat(Color(1.0, 0.86, 0.5), 0.0, 0.05, 0.6), roll, Vector3(0.0, -0.1, 0.06), Vector3(-0.6, 0, 0))
+	roll.scale = Vector3.ONE * 2.8
 	_tool_models["tape"] = roll
 	# scissors: two blades pivoting about a screw, red finger loops
 	var sc := Node3D.new()

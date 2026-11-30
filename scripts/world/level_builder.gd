@@ -186,12 +186,68 @@ func ramp(a: Vector3, b: Vector3, width: float, color: Color, thick: float = 0.6
 
 
 ## A row of thin bars (layer "thin"): solid to walk into, but the King can blink through them.
+const LOOM_THREADS := [Color(0.95, 0.3, 0.35), Color(1.0, 0.65, 0.2), Color(1.0, 0.88, 0.3), Color(0.45, 0.8, 0.4),
+	Color(0.3, 0.7, 0.95), Color(0.6, 0.45, 0.9), Color(1.0, 0.55, 0.8)]
+
+
+## Loom threads (what the blink slips through): taut warp threads strung on a wooden weaving frame. Same collision
+## as the old bars (layer "thin", 0.12 m thick per thread, a thin top beam); the threads twang when you blink through.
 func bars(x0: float, x1: float, z: float, y0: float, y1: float, spacing: float = 0.34) -> void:
+	var h := y1 - y0
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.03
+	cyl.bottom_radius = 0.03
+	cyl.height = h
+	cyl.radial_segments = 8
+	cyl.rings = 1
 	var x := x0
+	var i := 0
 	while x <= x1 + 0.001:
-		box(Vector3(x, (y0 + y1) * 0.5, z), Vector3(0.12, y1 - y0, 0.12), THIN, ["thin"], LAYER_THIN, ThinBar.new())
+		var body := ThinBar.new()
+		body.collision_layer = LAYER_THIN
+		body.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = Vector3(0.12, h, 0.12)
+		cs.shape = sh
+		body.add_child(cs)
+		var mi := MeshInstance3D.new()
+		mi.mesh = cyl
+		mi.material_override = _thread_mat(LOOM_THREADS[i % LOOM_THREADS.size()])
+		body.add_child(mi)
+		body.add_to_group("thin")
+		root.add_child(body)
+		body.position = Vector3(x, (y0 + y1) * 0.5, z)
 		x += spacing
-	block(x0 - 0.08, x1 + 0.08, y1, y1 + 0.12, z - 0.08, z + 0.08, THIN, [], LAYER_THIN)
+		i += 1
+	# the wooden frame: the top beam keeps the old bar-top collision; the bottom beam and the posts are just looks
+	var top := block(x0 - 0.08, x1 + 0.08, y1, y1 + 0.16, z - 0.1, z + 0.1, THIN, [], LAYER_THIN)
+	(top.get_child(1) as MeshInstance3D).material_override = CraftMat.wood()
+	for part in [[Vector3((x0 + x1) * 0.5, y0 + 0.04, z), Vector3(x1 - x0 + 0.3, 0.08, 0.16)],
+			[Vector3(x0 - 0.2, (y0 + y1) * 0.5 + 0.08, z), Vector3(0.14, h + 0.3, 0.18)],
+			[Vector3(x1 + 0.2, (y0 + y1) * 0.5 + 0.08, z), Vector3(0.14, h + 0.3, 0.18)]]:
+		var deco := MeshInstance3D.new()
+		deco.mesh = CraftMat.rounded_box(part[1], 0.03)
+		deco.material_override = CraftMat.wood()
+		root.add_child(deco)
+		deco.position = part[0]
+
+
+static var _thread_mats := {}
+
+
+static func _thread_mat(c: Color) -> StandardMaterial3D:
+	var key := c.to_html()
+	if not _thread_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = 0.6
+		m.rim_enabled = true
+		m.rim = 0.6
+		m.emission_enabled = true  # a soft glow so blink-through threads always read
+		m.emission = c * 0.3
+		_thread_mats[key] = m
+	return _thread_mats[key]
 
 
 func glass(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> StaticBody3D:
@@ -210,9 +266,10 @@ func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
 	sh.height = 0.3
 	cs.shape = sh
 	body.add_child(cs)
-	var mi := MeshInstance3D.new()  # a real four-hole sewing button (art/blender/build_button.py)
-	mi.mesh = button_mesh()
-	mi.material_override = button_material(button_color(true))
+	var mi := MeshInstance3D.new()  # a real sewing button (art/blender/build_button.py), in one of six styles
+	var bst := button_style(true)
+	mi.mesh = bst["mesh"]
+	mi.material_override = button_material(bst["color"])
 	body.add_child(mi)
 	if kinged:
 		var rim := MeshInstance3D.new()
@@ -233,43 +290,48 @@ func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
 
 # ---------------------------------------------------------------- spare buttons: the model and its colours
 
-## Ten shiny button colours; each new button takes the next in a mixed-up order.
+## Sixteen shiny button colours, bright and dark; each new button takes the next colour and style in a mixed-up order.
 const BUTTON_COLORS := [
-	Color(0.9, 0.16, 0.2), Color(0.12, 0.62, 0.68), Color(1.0, 0.72, 0.12), Color(0.36, 0.22, 0.7),
-	Color(0.2, 0.68, 0.3), Color(1.0, 0.45, 0.68), Color(0.12, 0.36, 0.85), Color(0.98, 0.48, 0.12),
-	Color(0.55, 0.85, 0.85), Color(0.42, 0.24, 0.14),
+	Color(0.9, 0.16, 0.2), Color(0.12, 0.62, 0.68), Color(1.0, 0.72, 0.12), Color(0.08, 0.12, 0.32), Color(0.36, 0.22, 0.7),
+	Color(0.2, 0.68, 0.3), Color(0.38, 0.05, 0.1), Color(1.0, 0.45, 0.68), Color(0.05, 0.05, 0.06), Color(0.12, 0.36, 0.85),
+	Color(0.98, 0.48, 0.12), Color(0.06, 0.25, 0.14), Color(0.55, 0.85, 0.85), Color(0.22, 0.12, 0.06), Color(0.42, 0.24, 0.14),
+	Color(0.28, 0.1, 0.3),
 ]
-static var _button_mesh: Mesh
+static var _button_meshes: Array = []
 static var _button_mats := {}
 static var _button_n := 0
 static var _pickup_n := 0
 
 
-static func button_mesh() -> Mesh:
-	if _button_mesh == null:
+## The button styles from art/models/button.glb (classic, thin, domed, rimmed, square, flower), or a plain disc.
+static func button_meshes() -> Array:
+	if _button_meshes.is_empty():
 		var ps: PackedScene = load("res://art/models/button.glb") if ResourceLoader.exists("res://art/models/button.glb") else null
 		if ps != null:
 			var scene := ps.instantiate()
 			var found := scene.find_children("*", "MeshInstance3D", true, false)
-			if not found.is_empty():
-				_button_mesh = (found[0] as MeshInstance3D).mesh
+			found.sort_custom(func(x: Node, y: Node) -> bool: return String(x.name) < String(y.name))
+			for f in found:
+				_button_meshes.append((f as MeshInstance3D).mesh)
 			scene.free()
-		if _button_mesh == null:  # model not imported yet: a plain disc, so a button is never invisible
+		if _button_meshes.is_empty():  # model not imported yet: a plain disc, so a button is never invisible
 			push_warning("button.glb not imported; using a plain disc")
 			var cm := CylinderMesh.new()
 			cm.top_radius = CHECKER_RADIUS
 			cm.bottom_radius = CHECKER_RADIUS
 			cm.height = 0.3
-			_button_mesh = cm
-	return _button_mesh
+			_button_meshes.append(cm)
+	return _button_meshes
 
 
-## The colour for a new button. advance = false peeks at the next one (a tossed button shows the colour it lands as).
-static func button_color(advance: bool) -> Color:
-	var c: Color = BUTTON_COLORS[(_button_n * 7) % BUTTON_COLORS.size()]
+## The style and colour for a new button: {"mesh", "color"}. advance = false peeks at the next one (a tossed button
+## shows what it lands as).
+static func button_style(advance: bool) -> Dictionary:
+	var meshes := button_meshes()
+	var st := {"mesh": meshes[(_button_n * 5) % meshes.size()], "color": BUTTON_COLORS[(_button_n * 7) % BUTTON_COLORS.size()]}
 	if advance:
 		_button_n += 1
-	return c
+	return st
 
 
 ## Glossy plastic, like a real sewing button: a bright clear coat with tight highlights.
@@ -278,7 +340,7 @@ static func button_material(c: Color) -> StandardMaterial3D:
 	if not _button_mats.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = c
-		m.roughness = 0.14
+		m.roughness = 0.08 if c.get_luminance() < 0.2 else 0.14  # dark buttons are extra glossy
 		m.metallic_specular = 0.85
 		m.clearcoat_enabled = true
 		m.clearcoat = 1.0
@@ -338,7 +400,7 @@ func checker_pickup(pos: Vector3) -> void:
 	var a := _area(CheckerPickup.new(), pos, Vector3(1.2, 1.2, 1.2)) as CheckerPickup
 	a.add_to_group("resettable")
 	var mi := MeshInstance3D.new()
-	mi.mesh = button_mesh()
+	mi.mesh = button_meshes()[_pickup_n % button_meshes().size()]
 	mi.scale = Vector3.ONE * 0.5
 	var pm := button_material(BUTTON_COLORS[_pickup_n % BUTTON_COLORS.size()]).duplicate() as StandardMaterial3D
 	_pickup_n += 3
@@ -506,8 +568,9 @@ func tossed_checker(pos: Vector3, vel: Vector3, level: Node) -> void:
 	t.g_down = Rules.gravity_down
 	t.add_to_group("resettable")
 	var mi := MeshInstance3D.new()
-	mi.mesh = button_mesh()
-	mi.material_override = button_material(button_color(false))  # the colour it will have once it lands
+	var bst := button_style(false)  # the style and colour it will have once it lands
+	mi.mesh = bst["mesh"]
+	mi.material_override = button_material(bst["color"])
 	t.add_child(mi)
 	t.visual = mi
 	root.add_child(t)
@@ -823,22 +886,118 @@ func oriented_box(xf: Transform3D, size: Vector3, color: Color, groups: Array = 
 
 
 ## A marble-run trough through a list of centre-line points (top of the floor). Its walls guide, not bounce.
+## A marble-run channel: one smooth, glossy plastic piece swept along the points (a centripetal Catmull-Rom curve),
+## with a flat floor, rounded fillets, walls of height wall_h and rolled lips. The walls are "track" (they steer
+## the ball round bends); the floor is plain. Collision matches the mesh exactly, so there are no seams or steps.
 func trough(points: Array, width: float, wall_h: float, color: Color) -> void:
-	for i in points.size() - 1:
-		var a: Vector3 = points[i]
-		var b: Vector3 = points[i + 1]
-		var fwd := (b - a).normalized()
-		var a2 := a - fwd * 0.3
-		var b2 := b + fwd * 0.3
-		var right := fwd.cross(Vector3.UP).normalized()
-		var up := right.cross(fwd)
-		var basis := Basis(right, up, -fwd)
-		var mid := (a2 + b2) * 0.5
-		var length := a2.distance_to(b2)
-		oriented_box(Transform3D(basis, mid - up * 0.15), Vector3(width, 0.3, length), color)
-		for side in [-1.0, 1.0]:
-			var c := mid + right * float(side) * (width * 0.5 + 0.08) + up * (wall_h * 0.5 - 0.15)
-			oriented_box(Transform3D(basis, c), Vector3(0.16, wall_h + 0.3, length), color.darkened(0.2), ["track"])
+	var path := _smooth_path(points, 0.2)
+	var hw := width * 0.5
+	var r := 0.3  # floor-to-wall fillet
+	var lip := 0.06
+	var floor_prof: Array = [Vector2(-(hw - r), 0.0), Vector2(hw - r, 0.0)]
+	var side: Array = []  # right side, from the floor's edge up and over the lip and down the outside
+	for k in 7:
+		var a := deg_to_rad(-90.0 + 90.0 * float(k) / 6.0)
+		side.append(Vector2(hw - r + cos(a) * r, r + sin(a) * r))
+	side.append(Vector2(hw, wall_h))
+	for k in range(1, 7):
+		var a2 := deg_to_rad(180.0 - 180.0 * float(k) / 6.0)
+		side.append(Vector2(hw + lip + cos(a2) * lip, wall_h + sin(a2) * lip))
+	side.append(Vector2(hw + 2.0 * lip, -0.1))
+	side.append(Vector2(0.0, -0.1))
+	var left: Array = []
+	for q in side:
+		left.append(Vector2(-(q as Vector2).x, (q as Vector2).y))
+	var mat := StandardMaterial3D.new()  # moulded plastic: glossy, a clear coat, smooth
+	mat.albedo_color = color
+	mat.roughness = 0.14
+	mat.metallic_specular = 0.7
+	mat.clearcoat_enabled = true
+	mat.clearcoat = 1.0
+	mat.clearcoat_roughness = 0.05
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_sweep_body(path, floor_prof, mat, [])
+	_sweep_body(path, side, mat, ["track"])
+	_sweep_body(path, left, mat, ["track"])
+
+
+## A static body whose mesh and trimesh collision are a 2D profile (x across, y up) swept along a path.
+func _sweep_body(path: Array, prof: Array, mat: Material, groups: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var n := path.size()
+	for i in n:
+		var t: Vector3 = ((path[mini(i + 1, n - 1)] as Vector3) - (path[maxi(i - 1, 0)] as Vector3)).normalized()
+		var right := t.cross(Vector3.UP)
+		right = right.normalized() if right.length() > 0.01 else Vector3.RIGHT
+		var up := right.cross(t)
+		for q in prof:
+			var v := q as Vector2
+			st.set_uv(Vector2(v.x, float(i) * 0.2))
+			st.add_vertex((path[i] as Vector3) + right * v.x + up * v.y)
+	var m := prof.size()
+	for i in n - 1:
+		for k in m - 1:
+			var a := i * m + k
+			var b := a + m
+			st.add_index(a)
+			st.add_index(b)
+			st.add_index(a + 1)
+			st.add_index(a + 1)
+			st.add_index(b)
+			st.add_index(b + 1)
+	st.generate_normals()
+	var mesh := st.commit()
+	var body := StaticBody3D.new()
+	body.collision_layer = LAYER_WORLD
+	body.collision_mask = 0
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	body.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var shape := mesh.create_trimesh_shape()
+	shape.backface_collision = true
+	cs.shape = shape
+	body.add_child(cs)
+	for g in groups:
+		body.add_to_group(g)
+	root.add_child(body)
+
+
+## Resample a polyline as a smooth centripetal Catmull-Rom curve (no loops or overshoot), about `step` metres apart.
+static func _smooth_path(points: Array, step: float) -> Array:
+	var out: Array = []
+	var n := points.size()
+	for i in n - 1:
+		var p0: Vector3 = points[maxi(i - 1, 0)]
+		var p1: Vector3 = points[i]
+		var p2: Vector3 = points[i + 1]
+		var p3: Vector3 = points[mini(i + 2, n - 1)]
+		if i == 0:
+			p0 = p1 - (p2 - p1)
+		if i + 2 >= n:
+			p3 = p2 + (p2 - p1)
+		var segs := maxi(1, int(ceil(p1.distance_to(p2) / step)))
+		for sgi in segs:
+			out.append(_centripetal(p0, p1, p2, p3, float(sgi) / float(segs)))
+	out.append(points[n - 1])
+	return out
+
+
+static func _centripetal(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, u: float) -> Vector3:
+	var t0 := 0.0
+	var t1 := t0 + maxf(sqrt(p0.distance_to(p1)), 0.001)
+	var t2 := t1 + maxf(sqrt(p1.distance_to(p2)), 0.001)
+	var t3 := t2 + maxf(sqrt(p2.distance_to(p3)), 0.001)
+	var t := lerpf(t1, t2, u)
+	var a1 := p0 * ((t1 - t) / (t1 - t0)) + p1 * ((t - t0) / (t1 - t0))
+	var a2 := p1 * ((t2 - t) / (t2 - t1)) + p2 * ((t - t1) / (t2 - t1))
+	var a3 := p2 * ((t3 - t) / (t3 - t2)) + p3 * ((t - t2) / (t3 - t2))
+	var b1 := a1 * ((t2 - t) / (t2 - t0)) + a2 * ((t - t0) / (t2 - t0))
+	var b2 := a2 * ((t3 - t) / (t3 - t1)) + a3 * ((t - t1) / (t3 - t1))
+	return b1 * ((t2 - t) / (t2 - t1)) + b2 * ((t - t1) / (t2 - t1))
 
 
 ## Points along an arc (for trough bends). Angles in degrees, in the X/Z plane.
@@ -976,15 +1135,21 @@ class PlacedChecker extends StaticBody3D:
 	func reset() -> void:
 		queue_free()
 
-	## Landing on it pushes it down a touch, quickly, then it springs back.
+	## Landing on it squashes it down hard, then it boings back with a springy wobble (visual only; collision stays put).
 	func bump() -> void:
+		var k := 0
 		for c in get_children():
 			if c is MeshInstance3D:
 				var base: float = c.get_meta("base_y", c.position.y)
 				c.set_meta("base_y", base)
-				var tw := c.create_tween()
-				tw.tween_property(c, "position:y", base - 0.14, 0.05)
-				tw.tween_property(c, "position:y", base, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				var tw := c.create_tween().set_parallel(true)
+				tw.tween_property(c, "position:y", base - 0.16, 0.06)
+				tw.tween_property(c, "scale", Vector3(1.14, 0.62, 1.14), 0.06)
+				tw.tween_property(c, "rotation", Vector3(0.09 if k % 2 == 0 else -0.07, 0.0, 0.06), 0.06)
+				tw.chain().tween_property(c, "position:y", base, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+				tw.tween_property(c, "scale", Vector3.ONE, 0.55).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+				tw.tween_property(c, "rotation", Vector3.ZERO, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+				k += 1
 
 
 class CharacterPedestal extends Area3D:
@@ -1309,16 +1474,19 @@ class TossedChecker extends Node3D:
 
 
 class ThinBar extends StaticBody3D:
-	## Wobble when the King blinks through.
+	## A loom thread: when you blink through it, it twangs like a plucked string (a quick, dying vibration).
 	func twang(dir: Vector3) -> void:
 		for c in get_children():
 			if c is MeshInstance3D:
-				var axis_sign := 1.0 if dir.z < 0.0 else -1.0
+				var d := dir.z if absf(dir.z) > absf(dir.x) else dir.x
+				var s := -signf(d) if d != 0.0 else 1.0
+				var axis := "position:z" if absf(dir.z) > absf(dir.x) else "position:x"
 				var tw := c.create_tween()
-				tw.tween_property(c, "rotation:x", 0.22 * axis_sign, 0.04)
-				tw.tween_property(c, "rotation:x", -0.12 * axis_sign, 0.08)
-				tw.tween_property(c, "rotation:x", 0.05 * axis_sign, 0.08)
-				tw.tween_property(c, "rotation:x", 0.0, 0.1)
+				var amp := 0.09
+				for k in 6:
+					tw.tween_property(c, axis, amp * s * (1.0 if k % 2 == 0 else -1.0), 0.035)
+					amp *= 0.6
+				tw.tween_property(c, axis, 0.0, 0.035)
 
 
 class Pedestal extends Area3D:

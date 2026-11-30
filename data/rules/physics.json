@@ -207,7 +207,7 @@
   },
   "tape": {
     "_doc": "Sticky tape from a dispenser: steer the end round corners until it meets a ledge.",
-    "speed": 7.0,
+    "speed": 5.0,
     "turn_rate": 2.4,
     "max_length": 26.0,
     "stick_drop": 0.8,

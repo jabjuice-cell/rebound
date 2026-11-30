@@ -81,6 +81,13 @@ func _ready() -> void:
 			{"from": 330, "to": 450, "input": "move", "value": Vector2(0, -1)}, # away
 			{"from": 480, "to": 600, "input": "move", "value": Vector2(-1, 0)}, # left
 		])
+	elif "--autotest-fall" in args:  # walk off the side of the start pad, die, respawn, then walk forward: Knit must face away
+		_autotest = true
+		player.input_source = ScriptedInputSource.new([
+			{"from": 20, "to": 120, "input": "move", "value": Vector2(1, 0)},
+			{"from": 20, "to": 200, "input": "curl"},
+			{"from": 600, "to": 700, "input": "move", "value": Vector2(0, -1)},
+		])
 	elif "--autotest-pose" in args:  # stands facing the camera, jumps, curls: for checking the look
 		_autotest = true
 		player.grant_piece("king")
@@ -114,11 +121,11 @@ func _ready() -> void:
 		rig.yaw = PI * 0.5  # face the cork wall (-X)
 		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
 		player.input_source = ScriptedInputSource.new([
-			{"from": 10, "to": 11, "input": "x"},     # auto-aim and fire the pin into the cork wall
+			{"from": 10, "to": 15, "input": "fire"},     # auto-aim and fire the pin into the cork wall
 			{"from": 50, "to": 51, "input": "x"},     # pull it back
-			{"from": 70, "to": 71, "input": "x"},     # fire again
+			{"from": 70, "to": 75, "input": "fire"},     # fire again
 			{"from": 90, "to": 91, "input": "x"},     # pull again
-			{"from": 150, "to": 151, "input": "x"},   # (teleported to the droppable panel) fire into the cork plank
+			{"from": 150, "to": 155, "input": "fire"},   # (teleported to the droppable panel) fire into the cork plank
 			{"from": 190, "to": 191, "input": "x"},   # pull: the plank falls
 			{"from": 240, "to": 241, "input": "color"},
 		])
@@ -551,6 +558,7 @@ func _build_arena() -> void:
 	run.append_array(LevelBuilder.arc(Vector2(-15.0, 24.5), 1.5, 180.0, 270.0, 1.2, 0.7, 4))
 	run.append(Vector3(-12.0, 0.05, 23.0))
 	b.trough(run, 1.6, 0.7, C_ORG)
+	b.block(-6.6, -6.0, 0.0, 1.4, 21.4, 24.6, LevelBuilder.FELT, ["felt"])  # felt bumper: the smooth run is fast, this soaks up the speed
 	b.label(Vector3(-18.5, 10.5, 22.0), "MARBLE RUNNER\nClimb the tower from the glass platform,\ncurl up and roll down")
 
 	# characters: step on a pedestal to switch (Knit has every move plus yarn; Taw has the old set)
@@ -658,6 +666,10 @@ func _autotest_tick() -> void:
 			Vector2(face.x, face.z).normalized().dot(Vector2(cam.x, cam.z).normalized())])
 	if _tick == 480 and "--autotest-tools" in OS.get_cmdline_user_args():
 		print("tools walk final pos=%s (wall at z=70.1)" % [player.global_position])
+	if _tick == 590 and "--autotest-fall" in OS.get_cmdline_user_args():  # respawned and standing: must face away from the camera
+		var km := player.get("_knit_model") as Node3D
+		var fwd: Vector3 = km.global_basis.z if km != null else Vector3.ZERO
+		print("fall respawn facing %s (facing=%s model=%s)" % ["OK" if player.facing.z < -0.9 and fwd.z < -0.9 else "BAD", player.facing, fwd])
 	if _tick == 480 and "--autotest-bridge" in OS.get_cmdline_user_args():
 		print("bridge walk final pos=%s" % [player.global_position])
 	if _tick == 100 and "--autotest-crafts" in OS.get_cmdline_user_args():  # on to the droppable panel
