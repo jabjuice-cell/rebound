@@ -170,12 +170,13 @@ static func _samples(hx: float, r: float, steps: int) -> PackedFloat32Array:
 	return out
 
 
-## A sewn running stitch round the top of a felt block: cream thread dashes inset from the edge.
+## A sewn running stitch round the top of a felt block: fine cream thread stitches inset from the edge.
+## Kept thin and tight so it never reads as the thick pencil "cut here" line on paper walls.
 static func stitches(size: Vector3, inset: float = 0.16) -> MultiMeshInstance3D:
 	if _stitch_mm_mesh == null:
 		var cap := CapsuleMesh.new()
-		cap.radius = 0.022
-		cap.height = 0.17
+		cap.radius = 0.009
+		cap.height = 0.09
 		cap.radial_segments = 6
 		cap.rings = 2
 		_stitch_mm_mesh = cap
@@ -188,7 +189,7 @@ static func stitches(size: Vector3, inset: float = 0.16) -> MultiMeshInstance3D:
 	var ax := h.x - inset
 	var az := h.z - inset
 	var xfs: Array[Transform3D] = []
-	var pitch := 0.27
+	var pitch := 0.15
 	var y := h.y + 0.004
 	for edge in 4:
 		var along_x := edge < 2
@@ -199,7 +200,7 @@ static func stitches(size: Vector3, inset: float = 0.16) -> MultiMeshInstance3D:
 			var pos := Vector3(t, y, az if edge == 0 else -az) if along_x else Vector3(ax if edge == 2 else -ax, y, t)
 			var dir := Vector3.RIGHT if along_x else Vector3.BACK
 			var b := Basis(dir.cross(Vector3.UP), dir, Vector3.UP)  # capsule's long axis (local Y) along the edge
-			b = b.scaled_local(Vector3(1.0, 1.0, 0.5))  # flattened: thread lying on the felt
+			b = b.scaled_local(Vector3(1.0, 1.0, 0.7))  # slightly flattened: thread lying on the felt
 			xfs.append(Transform3D(b, pos))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
