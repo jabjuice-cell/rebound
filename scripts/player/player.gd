@@ -42,7 +42,7 @@ const CHARACTER_MOVES := {
 const CHARACTER_COLORS := {"knit": Color(1.0, 0.55, 0.82), "button": Color(0.2, 0.75, 0.75), "taw": Color(0.4, 0.6, 1.0)}
 ## Knit's craft tools (X uses the selected one; B always blinks). Paint is shown but not built yet.
 const TOOLS := ["pins", "buttons", "tape", "scissors", "paint"]
-const TOOL_NAMES := {"pins": "Pins", "buttons": "Spare buttons", "tape": "Sticky tape", "scissors": "Scissors", "paint": "Paint (soon)"}
+const TOOL_NAMES := {"pins": "Pins", "buttons": "Spare buttons", "tape": "Sticky tape", "scissors": "Scissors", "paint": "Paint brush"}
 const YARN_PALETTE := [Color(0.93, 0.68, 0.12), Color(1.0, 0.45, 0.72), Color(0.3, 0.85, 0.92), Color(1.0, 0.78, 0.25), Color(0.65, 0.52, 1.0),
 	Color(0.45, 0.88, 0.5), Color(1.0, 0.45, 0.35), Color(0.95, 0.95, 1.0)]
 const GLASS_CANDY := [Color(1.0, 0.45, 0.72), Color(0.3, 0.88, 0.92), Color(1.0, 0.82, 0.3), Color(0.62, 0.5, 1.0)]
@@ -819,8 +819,6 @@ func tool_unlocked(t: String) -> bool:
 	match t:
 		"buttons":
 			return has_piece("checker")
-		"paint":
-			return false
 	return true
 
 
@@ -905,6 +903,39 @@ func _cut_step(delta: float) -> void:
 		_fx_ring(tip + nrm * 0.1, Color(1, 1, 1, 0.8), 1.6, 0.25)
 
 
+## Paint brush: X paints the primed felt pad you stand on or face into pink jelly (X again washes it back to felt).
+## Jelly bounces the Marble high, felt deadens it: same surface rules as everywhere else.
+func _paint() -> void:
+	_brush_t = 0.0
+	if form != Form.FOOT:
+		return
+	var reach := float(Rules.physics.get("paint", {}).get("reach", 1.6))
+	var feet := global_position + Vector3.DOWN * _half_height()
+	var pad: Node = null
+	var best := reach
+	for n in get_tree().get_nodes_in_group("paintable"):
+		var d: float = n.call("reach_to", feet + facing * 0.5)
+		if d < best:
+			best = d
+			pad = n
+	if pad == null:
+		_say("Nothing to paint: stand on or next to a felt pad with a pink border", Color(0.85, 0.85, 0.85))
+		return
+	var at := feet + facing * 0.6
+	if pad.get("painted"):
+		pad.call("wash")
+		_say("Washed back to felt", Color(0.9, 0.88, 0.82))
+		_fx_puff(at, Color(0.9, 0.88, 0.82, 0.8), 1.2, 0.4, 0.6)
+	else:
+		pad.call("paint")
+		_say("Painted jelly! Curl and bounce on it", LevelBuilder.JELLY)
+		_fx_ring(at + Vector3.UP * 0.05, Color(LevelBuilder.JELLY, 0.8), 1.8, 0.3)
+		for i in 5:
+			var a := i * TAU / 5.0
+			_fx_puff(at + Vector3(cos(a), 0.1, sin(a)) * 0.5, LevelBuilder.JELLY, 0.9, 0.45, 0.8)
+	_play(_snd_chime, 1.3, -10.0)
+
+
 const CUT_SNIP_TICKS := 30  # one chomp of the blades every 30 ticks (4 a second at 120 Hz)
 
 
@@ -960,7 +991,7 @@ func _use_tool() -> bool:
 			_cut()
 			return cut_wall != null
 		"paint":
-			_say("Paint is coming soon", Color(0.85, 0.85, 0.85))
+			_paint()
 	return false
 
 
@@ -2467,6 +2498,9 @@ var cut_total := 1
 var cut_side := 1.0
 var _btn_hide: float = 0.0
 const SNIP_TIME := 0.36
+const BRUSH_TIME := 0.4  # one paint stroke
+const BRUSH_TILT := -0.5  # the brush is held tip-up
+var _brush_t: float = -1.0  # seconds into the paint stroke, -1 = idle
 
 
 func _knit_packed() -> PackedScene:
@@ -2691,6 +2725,35 @@ func _build_tool_holder(skel: Skeleton3D) -> void:
 		_tool_part(screw, steel, sc, Vector3(0, 0.008, 0))
 	sc.scale = Vector3.ONE * SCISSORS_SCALE
 	_tool_models["scissors"] = sc
+	# paint brush: wooden handle, silver ferrule, pink bristles (the felt tool badge), held tip-up and forward
+	var brush := Node3D.new()
+	var bpivot := Node3D.new()
+	brush.add_child(bpivot)
+	var handle := CylinderMesh.new()
+	handle.top_radius = 0.016
+	handle.bottom_radius = 0.012
+	handle.height = 0.2
+	handle.radial_segments = 10
+	_tool_part(handle, _tool_mat(Color(0.72, 0.48, 0.26), 0.0, 0.35), bpivot, Vector3(0, 0, -0.06), Vector3(PI * 0.5, 0, 0))
+	var knob := SphereMesh.new()
+	knob.radius = 0.014
+	knob.height = 0.028
+	_tool_part(knob, _tool_mat(Color(0.95, 0.3, 0.55), 0.0, 0.3), bpivot, Vector3(0, 0, -0.16))
+	var ferrule := CylinderMesh.new()
+	ferrule.top_radius = 0.022
+	ferrule.bottom_radius = 0.017
+	ferrule.height = 0.05
+	ferrule.radial_segments = 12
+	_tool_part(ferrule, steel, bpivot, Vector3(0, 0, 0.06), Vector3(PI * 0.5, 0, 0))
+	var bristles := CylinderMesh.new()
+	bristles.top_radius = 0.006
+	bristles.bottom_radius = 0.026
+	bristles.height = 0.08
+	bristles.radial_segments = 12
+	_tool_part(bristles, _tool_mat(Color(1.0, 0.45, 0.72), 0.0, 0.9), bpivot, Vector3(0, 0, 0.125), Vector3(PI * 0.5, 0, 0))
+	bpivot.rotation.x = BRUSH_TILT
+	brush.scale = Vector3.ONE * 2.8
+	_tool_models["paint"] = brush
 	for k in _tool_models:
 		_tool_holder.add_child(_tool_models[k])
 	# paper confetti: fixed pattern, top level so it stays where it popped
@@ -2747,6 +2810,18 @@ func _knit_extras(delta: float) -> void:
 				var k := _snip_t / SNIP_TIME
 				open = 0.04 + 0.95 * pow(sin(3.0 * PI * k), 2.0)  # three big wide snips
 				lunge = 0.35 * sin(PI * k)
+		var brush := _tool_models.get("paint") as Node3D
+		if brush != null:  # the paint stroke: tip swings down to the floor and back, with a lunge
+			var tilt := BRUSH_TILT
+			if _brush_t >= 0.0:
+				_brush_t += delta
+				if _brush_t >= BRUSH_TIME:
+					_brush_t = -1.0
+				else:
+					var kb := sin(PI * _brush_t / BRUSH_TIME)
+					tilt = BRUSH_TILT + 1.5 * kb
+					lunge = 0.3 * kb
+			(brush.get_child(0) as Node3D).rotation.x = tilt
 		var cutting := cut_wall != null
 		var punch := 1.0
 		var jab := 0.0

@@ -172,6 +172,22 @@ func _ready() -> void:
 			{"from": 335, "to": 365, "input": "move", "value": Vector2(1, 0)},  # step to the middle of the opening
 			{"from": 370, "to": 460, "input": "move", "value": Vector2(0, -1)}, # walk through the opening
 		])
+	elif "--autotest-paint" in args:  # bounce on the felt pad (dead), paint it, bounce on the jelly (high)
+		_autotest = true
+		_enter_arena()
+		player.global_position = Vector3(-15.5, 1.05, 72.5)
+		player.set("facing", Vector3.BACK)
+		rig.yaw = PI
+		player.feedback.connect(func(text: String, _c: Color) -> void:
+			print("[t=%d] feedback: %s" % [_tick, text]))
+		player.input_source = ScriptedInputSource.new([
+			{"from": 5, "to": 6, "input": "select", "value": "paint"},
+			{"from": 10, "to": 30, "input": "jump"},               # felt: curl in the air, the ball just lands
+			{"from": 20, "to": 130, "input": "curl"},
+			{"from": 160, "to": 161, "input": "x"},                # paint the pad
+			{"from": 180, "to": 200, "input": "jump"},             # jelly: the ball bounces high
+			{"from": 190, "to": 400, "input": "curl"},
+		])
 	elif "--autotest-arena" in args:
 		_autotest = true
 		player.input_source = ScriptedInputSource.new([
@@ -474,6 +490,13 @@ func _build_craft_yard() -> void:
 	b.block(10.0, 13.0, 0.0, 4.6, 52.6, 56.0, C_GRN)
 	b.droppable_panel(Vector3(10.8, 5.0, 50.9), Vector3(1.6, 1.4, 3.0), cork)
 	b.token(Vector3(11.5, 5.4, 54.3), self)
+	# paint brush: paint the felt pad pink, then bounce off it as the Marble up to the ledge (felt alone just deadens the ball)
+	b.paint_pad(Vector3(-15.5, 0.075, 72.5), Vector3(4.0, 0.15, 3.0))
+	b.block(-19.5, -11.5, 0.0, 5.0, 76.0, 79.5, C_GRN)
+	b.token(Vector3(-15.5, 5.6, 77.8), self)
+	b.label(Vector3(-15.5, 7.5, 71.0), "PAINT BRUSH
+Hold LB, pick the brush. Stand on the felt pad (pink border), press X: it becomes JELLY.
+Jump, curl, land on it: jelly bounces the Marble up to the ledge. X again washes it back")
 	b.label(Vector3(14.0, 7.5, 51.0), "DROPPING PLANK\nFire your pin (X) into the cork plank, then press X again to pull it: it falls.\nClimb the new step to reach the ledge")
 
 
@@ -650,6 +673,9 @@ func _start_autotest_bullets() -> void:
 	])
 
 
+var _paint_max := [0.0, 0.0]  # --autotest-paint: highest point on felt, then on jelly
+
+
 func _autotest_tick() -> void:
 	_tick += 1
 	if _tick % 30 == 0:
@@ -680,6 +706,18 @@ func _autotest_tick() -> void:
 		for pnl in get_tree().get_nodes_in_group("droppable"):
 			var pp: Vector3 = (pnl as Node3D).global_position
 			print("panel %s y=%.2f pin_out=%s" % ["dropped" if pp.y < 2.0 else "NOT dropped", pp.y, player.pin_out])
+	if "--autotest-paint" in OS.get_cmdline_user_args():
+		var y := player.global_position.y
+		if _tick < 150:
+			_paint_max[0] = maxf(_paint_max[0], y)
+		elif _tick > 175 and _tick < 420:
+			_paint_max[1] = maxf(_paint_max[1], y)
+		if _tick == 170:
+			var pads := get_tree().get_nodes_in_group("paintable")
+			print("pad painted=%s jelly=%s" % [pads[0].get("painted"), pads[0].is_in_group("jelly")])
+		if _tick == 420:
+			print("paint felt max_y=%.2f jelly max_y=%.2f -> %s" % [_paint_max[0], _paint_max[1],
+				"PAINT OK" if _paint_max[1] > 5.5 and _paint_max[0] < 4.0 else "PAINT BAD"])
 	if _tick == 600:
 		var placed := get_tree().get_nodes_in_group("placed_checker").size()
 		var kinged := get_tree().get_nodes_in_group("kinged").size()
