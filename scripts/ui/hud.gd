@@ -124,7 +124,7 @@ func set_checkers(text: String, show_it: bool, caption: String = "BUTTONS") -> v
 	_checker_cap.text = caption
 
 
-const WHEEL_NAMES := ["Pins", "Spare buttons", "Sticky tape", "Scissors", "Paint (soon)"]
+const WHEEL_NAMES := ["Pins", "Spare buttons", "Sticky tape", "Scissors", "Paint brush"]
 
 
 func set_wheel(open: bool, pick: int, unlocked: Array, current: int) -> void:

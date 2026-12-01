@@ -11,7 +11,7 @@ Decide these as we go. Move each to the relevant doc once answered.
 - **Air moves refresh on any perfect rebound** (unchanged).
 - **World web: fixed everything**: the same web and the same boards for everyone. (This changes the vision: the generator becomes a design tool for authoring boards, not a runtime per-seed generator.)
 - **Clearing a board unlocks new boards** (neighbours on the pinboard).
-- **Next craft tool to prototype: the paint brush.**
+- **Next craft tool to prototype: the paint brush.** Prototype built 2026-12-01 (felt pad to jelly, see `13-crafts.md`). Open: which paint colours come next (sticky, slippery) and whether paint is limited.
 - **The designer is never seen**: handwritten notes pinned around the boards tell their story.
 - **Shortcut routes are shown**: visible optional routes, harder but faster.
 - **If the generator can't make a fair board: flag it for review** and fall back to a hand-made board.

@@ -25,7 +25,7 @@ Save the image as `design/ref/knit_reference.png` so it lives with the project. 
 - **Tape:** X on the ground. If a platform at the same height is in range across a gap, the tape bridges straight to it; otherwise you steer it. It starts a little slower.
 - **Scissors:** X snips: the blades open and close three times, Knit lunges, paper confetti pops, and the dotted section falls away. A later step could be a short cut along the dotted line: Knit walks the blades down the line while the paper splits behind them.
 - **Spare buttons:** X drops one in the air, tosses one on the ground.
-- Knit visibly holds the selected tool in his right mitt. Three yarn curls on his head wobble with physics. Walk or run depends on how far the stick is pushed. **B / Q** uses the tool on foot (as the ball, B is still the charge). **X / E** stays Knit's yarn button: spin round, pull and hang from pins. Each course section hands you the right tool as you arrive. Built: **pins, spare buttons, snap, sticky tape (tool and dispenser), scissors**. Paint is a locked slot. Button and Taw are no longer playable; their code is kept for reference.
+- Knit visibly holds the selected tool in his right mitt. Three yarn curls on his head wobble with physics. Walk or run depends on how far the stick is pushed. **B / Q** uses the tool on foot (as the ball, B is still the charge). **X / E** stays Knit's yarn button: spin round, pull and hang from pins. Each course section hands you the right tool as you arrive. Built: **pins, spare buttons, snap, sticky tape (tool and dispenser), scissors, paint brush** (paint is on the tool wheel only, LB). Button and Taw are no longer playable; their code is kept for reference.
 
 ### The original proposal
 Instead of switching characters, Knit could carry a **tool wheel** (hold LB to pick a tool, then use it with B). Every tool is a craft item:
@@ -53,6 +53,20 @@ What this means:
 | Paper | Off-white, thin | Stick (and pin it still) | Scissors cut it, paint works on it |
 | Glass | Clear | Bounce (*tink*) | — |
 | Wood / plastic | Glossy | Bounce | Glue works |
+
+## Paint brush prototype (built 2026-12-01)
+**Paint changes what a surface does, using the global surface rules.** No new physics: paint swaps one known surface for another.
+- **What it paints:** only **primed felt pads**: pale felt with a **dashed pink border** (the same look in every biome). Group `paintable`, built with `LevelBuilder.paint_pad()`.
+- **X on foot:** paints the pad you stand on or face (reach `paint.reach` in `physics.json`, 1.6 m) into **pink jelly**. X again **washes** it back to felt. Paint washes off when you die (the pad is `resettable`).
+- **Why it matters:** felt deadens the Marble; jelly always bounces it perfectly and high (`surfaces.jelly`). So paint turns a dead floor into a trampoline.
+- **Model:** a procedural brush in Knit's mitt (wooden handle, pink knob, silver ferrule, pink bristles, from the felt tool-badge sheet), held tip-up. X plays a stroke: the tip swings down to the floor and back.
+- **Practice spot:** craft yard, north-west corner: paint the pad, jump, curl, bounce to the 5 m ledge with a token.
+- **Autotest:** `--autotest-paint` bounces on the felt (dead, about 2.9 m), paints it, bounces on the jelly (about 8.6 m). Prints `PAINT OK`.
+
+Next ideas (not built):
+- **Paint pots** load the brush with a colour: pink = jelly, amber = sticky (Knit clings to a painted wall and slides slowly), blue = slippery (ice).
+- Limited paint per pot, so a section is a small puzzle about where to spend it.
+- Paint on paper walls is still the way into the 2D paint worlds below.
 
 ## Paint worlds (next big idea, not built)
 Paper and poster walls are **2D painted worlds**. Paint a doorway, or jump into an existing painting, and you become a flat painted Knit running along a side-on painting. It's a change of pace between 3D sections and a natural home for the pencil, eraser and scissors. The prototype plan:

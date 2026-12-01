@@ -1541,3 +1541,87 @@ class FinishFlag extends Area3D:
 	func _on_body(body: Node3D) -> void:
 		if body is Player:
 			level.call_deferred("finish")
+
+
+## A primed felt pad: Knit's paint brush turns it into pink jelly (and back). Felt deadens the Marble; jelly bounces it high.
+## Paintable surfaces look the same everywhere: pale felt with a dashed pink "paint here" border.
+func paint_pad(center: Vector3, size: Vector3) -> PaintPad:
+	var body := PaintPad.new()
+	box(center, size, Color(0.93, 0.9, 0.82), ["felt", "paintable", "resettable"], LAYER_WORLD, body)
+	body.setup(size, mat(JELLY, "jelly"), mat(JELLY, "glow"))
+	return body
+
+
+class PaintPad extends StaticBody3D:
+	var size := Vector3.ONE
+	var painted := false
+	var felt_parts: Array = []  # the felt mesh and its stitches
+	var frame: Node3D  # dashed pink border: "paint here"
+	var jelly_mesh: MeshInstance3D
+
+	func setup(p_size: Vector3, jelly_mat: Material, frame_mat: Material) -> void:
+		size = p_size
+		for c in get_children():
+			if not c is CollisionShape3D:
+				felt_parts.append(c)
+		jelly_mesh = MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size + Vector3(0.02, 0.02, 0.02)
+		jelly_mesh.mesh = bm
+		jelly_mesh.material_override = jelly_mat
+		jelly_mesh.visible = false
+		add_child(jelly_mesh)
+		frame = Node3D.new()
+		add_child(frame)
+		var dash := BoxMesh.new()
+		dash.size = Vector3(0.3, 0.03, 0.08)
+		var top := size.y * 0.5 + 0.02
+		for side in [-1.0, 1.0]:
+			var n := int(size.x / 0.5)
+			for i in n:
+				var x := -size.x * 0.5 + (i + 0.5) * size.x / n
+				for pos in [Vector3(x, top, side * (size.z * 0.5 - 0.12))]:
+					var m := MeshInstance3D.new()
+					m.mesh = dash
+					m.material_override = frame_mat
+					m.position = pos
+					frame.add_child(m)
+			var nz := int(size.z / 0.5)
+			for i in nz:
+				var z := -size.z * 0.5 + (i + 0.5) * size.z / nz
+				var m2 := MeshInstance3D.new()
+				m2.mesh = dash
+				m2.material_override = frame_mat
+				m2.position = Vector3(side * (size.x * 0.5 - 0.12), top, z)
+				m2.rotation.y = PI * 0.5
+				frame.add_child(m2)
+
+	## Distance (on the ground plane) from p to the pad's top, or INF if p is too far above or below it.
+	func reach_to(p: Vector3) -> float:
+		var top := global_position.y + size.y * 0.5
+		if p.y < top - 0.6 or p.y > top + 2.2:
+			return INF
+		var d := Vector2(maxf(absf(p.x - global_position.x) - size.x * 0.5, 0.0), maxf(absf(p.z - global_position.z) - size.z * 0.5, 0.0))
+		return d.length()
+
+	func paint() -> void:
+		painted = true
+		remove_from_group("felt")
+		add_to_group("jelly")
+		_show()
+
+	func wash() -> void:
+		painted = false
+		remove_from_group("jelly")
+		add_to_group("felt")
+		_show()
+
+	func _show() -> void:
+		for c in felt_parts:
+			(c as Node3D).visible = not painted
+		frame.visible = not painted
+		jelly_mesh.visible = painted
+
+	func reset() -> void:
+		if painted:
+			wash()

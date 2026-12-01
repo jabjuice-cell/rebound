@@ -202,6 +202,10 @@
       "charge_mult": 0.7
     }
   },
+  "paint": {
+    "_doc": "Knit's paint brush: X paints a primed felt pad (pink dashed border) into jelly, X again washes it back. reach = metres from Knit's feet (a little ahead) to the pad's top.",
+    "reach": 1.6
+  },
   "pins": {
     "_doc": "Knit's thrown pins: stick only in soft materials (cork, felt, paper, fabric, foam).",
     "per_life": 1,
