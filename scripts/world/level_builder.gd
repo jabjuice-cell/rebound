@@ -33,18 +33,19 @@ func environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.98, 0.84, 0.62)
-	sm.sky_horizon_color = Color(1.0, 0.96, 0.9)
-	sm.ground_horizon_color = Color(0.9, 0.84, 0.76)
-	sm.ground_bottom_color = Color(0.5, 0.38, 0.28)
+	sm.sky_top_color = Color("9fd6ef")
+	sm.sky_horizon_color = Color("fff3dc")
+	sm.ground_horizon_color = Color("fff3dc")
+	sm.ground_bottom_color = Color("3cc8c8")
 	sky.sky_material = sm
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.8
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.glow_enabled = true
-	env.glow_intensity = 0.9
-	env.glow_bloom = 0.12
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.0
+	env.tonemap_exposure = 0.8
 	env.ssao_enabled = true
 	we.environment = env
 	root.add_child(we)
@@ -114,13 +115,130 @@ func _surface(color: Color, kind: String) -> Material:
 		"plastic":
 			var h := color.h
 			if color.s < 0.15 and color.v > 0.85:
-				return CraftMat.paper(color)
+				return CraftMat.paper(color * 0.86)  # near-white would clip: tone to cream
 			if h > 0.06 and h < 0.12 and color.s > 0.25:
 				if color.v > 0.85:
 					return CraftMat.cardboard()
 				return CraftMat.cork() if color.v > 0.6 else CraftMat.wood()
 			return CraftMat.felt(color)
 	return mat(color, kind)
+
+
+# ---------------------------------------------------------------- scenery (visual only)
+
+static func _scenery(parent: Node3D, mesh: Mesh, mat_: Material, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat_
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(mi)
+	mi.position = pos
+	return mi
+
+
+static var _bright := {}
+static var _stitch_mat: StandardMaterial3D
+
+
+## Solid candy felt for crowns: matte, opaque, no glow; the felt texture only lightly modulates brightness.
+static func _bright_felt(color: Color) -> StandardMaterial3D:
+	var k := color.to_html()
+	if not _bright.has(k):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color
+		m.albedo_texture = load("res://art/textures/Embroidery/felt_light.jpg")
+		m.roughness = 1.0
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE * 0.6
+		_bright[k] = m
+	return _bright[k]
+
+
+## A felt tree: wooden trunk and a wool crown. shape 0 = ball, 1 = cone, 2 = teardrop.
+static func felt_tree(parent: Node3D, pos: Vector3, height: float, color: Color, shape: int) -> void:
+	var trunk_h := height * 0.4
+	var tm := CylinderMesh.new()
+	tm.top_radius = height * 0.06
+	tm.bottom_radius = height * 0.07
+	tm.height = trunk_h
+	_scenery(parent, tm, CraftMat.wood(Color(0.9, 0.58, 0.32)), pos + Vector3(0, trunk_h * 0.5, 0))
+	var crown_h := height * 0.7
+	var cm: Mesh
+	if shape == 1:
+		var c := CylinderMesh.new()
+		c.top_radius = 0.0
+		c.bottom_radius = height * 0.35
+		c.height = crown_h
+		cm = c
+	else:
+		var s := SphereMesh.new()
+		s.radius = height * 0.35
+		s.height = s.radius * 2.0
+		cm = s
+	var mi := _scenery(parent, cm, _bright_felt(color), pos + Vector3(0, height - crown_h * 0.5, 0))
+	if shape == 2:
+		mi.scale = Vector3(1.0, 1.4, 1.0)
+	# cream blanket-stitch ring round the crown's widest point (cone: its base rim)
+	var ring_y := pos.y + height - crown_h * (1.0 if shape == 1 else 0.5)
+	var tor := TorusMesh.new()
+	tor.inner_radius = height * 0.35 - height * 0.012
+	tor.outer_radius = height * 0.35 + height * 0.012
+	tor.rings = 24
+	tor.ring_segments = 6
+	if _stitch_mat == null:
+		_stitch_mat = StandardMaterial3D.new()
+		_stitch_mat.albedo_color = Color(1.0, 0.95, 0.82)
+		_stitch_mat.roughness = 0.9
+	var ring := _scenery(parent, tor, _stitch_mat, Vector3(pos.x, ring_y, pos.z))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## One continuous vertical band following an ellipse (stretch_z > 1 stretches it along Z; radius is the X half-extent).
+## backdrop.jpg repeats `count` times round the loop, seamlessly; height = one repeat's width / 1.78.
+static func embroidery_backdrop(parent: Node3D, center: Vector3, radius: float, bottom_y: float, count: int, stretch_z: float = 1.0) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://art/textures/Embroidery/backdrop.jpg")
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 1.0
+	var n := 360
+	var pts: Array[Vector2] = []
+	var cum: Array[float] = [0.0]
+	for i in n + 1:
+		var a := TAU * i / n
+		pts.append(Vector2(cos(a) * radius, sin(a) * radius * stretch_z))
+		if i > 0:
+			cum.append(cum[i - 1] + pts[i].distance_to(pts[i - 1]))
+	var total: float = cum[n]
+	var h := total / count / 1.78
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var i2 := i + 1
+		var q := []
+		for k in [[i, 0.0], [i2, 0.0], [i2, 1.0], [i, 1.0]]:
+			var pp: Vector2 = pts[k[0]]
+			q.append([Vector3(center.x + pp.x, bottom_y + h * k[1], center.z + pp.y), Vector2(cum[k[0]] / total * count, 1.0 - k[1]), Vector3(-pp.x, 0.0, -pp.y).normalized()])
+		for o in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(q[o][2])
+			st.set_uv(q[o][1])
+			st.add_vertex(q[o][0])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+## Deterministic felt trees on an annulus (elliptical when stretch_z > 1) at height y.
+static func scatter_felt_trees(parent: Node3D, center: Vector3, r_min: float, r_max: float, y: float, count: int, seed_: int, stretch_z: float = 1.0) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	for i in count:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf_range(r_min * r_min, r_max * r_max))
+		var pos := Vector3(center.x + cos(a) * r, y, center.z + sin(a) * r * stretch_z)
+		felt_tree(parent, pos, rng.randf_range(5.0, 11.0), CraftMat.CANDY[rng.randi() % CraftMat.CANDY.size()], rng.randi() % 3)
 
 
 # ---------------------------------------------------------------- solids
@@ -133,6 +251,8 @@ func _fill_box(body: CollisionObject3D, size: Vector3, color: Color, kind: Strin
 	body.add_child(cs)
 	var mi := MeshInstance3D.new()
 	var surf := _surface(color, kind)
+	if size.y >= 0.4 and surf is StandardMaterial3D and surf.get_meta("craft", "") == "felt":
+		surf = CraftMat.felt_embroidered(color)
 	if kind == "jelly" or kind == "glass":
 		var bm := BoxMesh.new()
 		bm.size = size
