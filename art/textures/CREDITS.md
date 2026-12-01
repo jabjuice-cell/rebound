@@ -14,3 +14,4 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | Wood096 | Wood096 | Light wood (painted with a tint) |
 | Embroidery | Embroidery | Made from project concept art generated with ChatGPT (design/scenery-art-prompts.md), project-owned |
 | Embroidery (round 2) | border/meadow/road | Made from ChatGPT concept images (design/ref/scenery/round2/, prompts alongside), project-owned |
+| Embroidery (round 3) | wool/garden/celestial/sky/pattern | Made from ChatGPT concept images (design/ref/scenery/round3/, prompts alongside), project-owned |

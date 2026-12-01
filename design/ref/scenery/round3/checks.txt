@@ -1,0 +1,50 @@
+Round 3 checks
+Mode: built-in image generation. No pixel editing applied.
+Metric: mean absolute RGB difference (0-255). Lower is better. Edge numbers are diagnostics, not proof of visually seamless tiling.
+LR = opposite left/right columns; TB = opposite top/bottom rows. Interior comparisons use adjacent centre columns/rows.
+
+01-needle-felted-wool-v1.png: 1254x1254
+Intended repeat: both axes
+  LR seam: mean=11.903; RGB=9.192,11.737,14.781
+  TB seam: mean=13.811; RGB=10.256,13.661,17.517
+  Interior LR: mean=6.621; RGB=5.797,7.227,6.840
+  Interior TB: mean=7.019; RGB=6.203,7.524,7.329
+Visual: cream fuzzy wool with slight mottling; edge matching not certified.
+
+02-garden-wall-v1.png: 1672x941
+Intended repeat: left-to-right only; TB is diagnostic only
+  LR seam: mean=28.583; RGB=27.938,28.319,29.493
+  TB seam: mean=88.011; RGB=85.019,83.305,95.710
+  Interior LR: mean=13.759; RGB=13.524,14.441,13.313
+  Interior TB: mean=10.701; RGB=10.219,11.389,10.495
+Visual: tulips/bluebells, teal top/bottom stitching; horizontal motif continuity needs tiled visual review.
+
+03-celestial-wall-v1.png: 1672x941
+Intended repeat: left-to-right only; TB is diagnostic only
+  LR seam: mean=52.716; RGB=60.721,50.871,46.556
+  TB seam: mean=83.375; RGB=81.120,84.289,84.717
+  Interior LR: mean=10.139; RGB=8.420,11.741,10.257
+  Interior TB: mean=10.148; RGB=9.449,10.606,10.389
+Visual: stars/moons/swirls plus additional colourful leaf/berry accents; teal top/bottom stitching. Not strictly gold/blue-only.
+
+04-embroidered-sky-v1.png: 2172x724
+Intended repeat: left-to-right only; TB is diagnostic only
+  LR seam: mean=10.967; RGB=13.641,9.847,9.414
+  TB seam: mean=7.163; RGB=8.696,6.799,5.992
+  Interior LR: mean=5.726; RGB=5.859,6.460,4.858
+  Interior TB: mean=6.099; RGB=6.409,6.740,5.146
+Visual: plain blue lower area; output is 3:1 rather than requested about 4:1. Horizontal cloud continuation needs tiled visual review.
+
+05-sewing-box-props-v1.png: 1536x1024
+Visual: seven separate props, three-quarter view, no visible background cast shadows. Corner RGB: [(253, 253, 255), (254, 255, 255), (254, 254, 254), (253, 253, 253)]; near-white, not exact pure white. Metal/wood props have heavily textile-stylized surfaces.
+
+06-pattern-paper-floor-v1.png: 1254x1254
+Intended repeat: both axes
+  LR seam: mean=4.830; RGB=3.407,5.009,6.074
+  TB seam: mean=6.284; RGB=4.489,6.688,7.674
+  Interior LR: mean=4.515; RGB=3.897,5.383,4.266
+  Interior TB: mean=5.015; RGB=4.059,5.757,5.229
+Visual: tissue-paper appearance, dotted lines and geometric marks, no lettering. Edge line continuity not certified.
+
+07-chequered-keep-v1.png: 1672x941
+Visual: concept scene with raised chequered plain-topped felt blocks, cardboard towers and embroidered banners. Not a tileable texture; perspective and warm lighting are intentional.

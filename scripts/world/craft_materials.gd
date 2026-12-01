@@ -79,6 +79,21 @@ static func meadow() -> StandardMaterial3D:
 	return m
 
 
+## Pattern-paper floor (cream paper with dotted cut lines), world-triplanar, one repeat per 10 m.
+static func pattern() -> StandardMaterial3D:
+	if _cache.has("pattern"):
+		return _cache["pattern"]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://art/textures/Embroidery/pattern.jpg")
+	m.roughness = 1.0
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / 10.0
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_cache["pattern"] = m
+	return m
+
+
 static func paper(color: Color) -> StandardMaterial3D:
 	return _make("paper_" + color.to_html(), "Paper001", 0.5, color)
 

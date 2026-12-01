@@ -33,8 +33,8 @@ func environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("9fd6ef")
-	sm.sky_horizon_color = Color("fff3dc")
+	sm.sky_top_color = Color("5fb8ca")  # sky.jpg felt blue, so the band fades into it
+	sm.sky_horizon_color = Color("5fb8ca")
 	sm.ground_horizon_color = Color("fff3dc")
 	sm.ground_bottom_color = Color("3cc8c8")
 	sky.sky_material = sm
@@ -146,11 +146,12 @@ static func _bright_felt(color: Color) -> StandardMaterial3D:
 	if not _bright.has(k):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
-		m.albedo_texture = load("res://art/textures/Embroidery/felt_light.jpg")
+		m.albedo_texture = load("res://art/textures/Embroidery/wool_light.jpg")
 		m.roughness = 1.0
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true
-		m.uv1_scale = Vector3.ONE * 0.6
+		m.uv1_scale = Vector3.ONE * 4.0  # fuzzy wool fibres, visible at 3-8 m
+		m.roughness_texture = m.albedo_texture
 		_bright[k] = m
 	return _bright[k]
 
@@ -194,40 +195,179 @@ static func felt_tree(parent: Node3D, pos: Vector3, height: float, color: Color,
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## One continuous vertical band following an ellipse (stretch_z > 1 stretches it along Z; radius is the X half-extent).
-## backdrop.jpg repeats `count` times round the loop, seamlessly; height = one repeat's width / 1.78.
-static func embroidery_backdrop(parent: Node3D, center: Vector3, radius: float, bottom_y: float, count: int, stretch_z: float = 1.0) -> void:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://art/textures/Embroidery/backdrop.jpg")
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = 1.0
-	var n := 360
+## A vertical band following an ellipse (stretch_z > 1 stretches it along Z; radius is the X half-extent), in `count`
+## panels that cycle backdrop -> garden -> celestial (each panel shows its image once, 1.78:1). Returns the wall top y.
+static func embroidery_backdrop(parent: Node3D, center: Vector3, radius: float, bottom_y: float, count: int, stretch_z: float = 1.0) -> float:
+	var texs := ["backdrop", "garden", "celestial"]
 	var pts: Array[Vector2] = []
 	var cum: Array[float] = [0.0]
+	var n := 720
 	for i in n + 1:
 		var a := TAU * i / n
 		pts.append(Vector2(cos(a) * radius, sin(a) * radius * stretch_z))
 		if i > 0:
 			cum.append(cum[i - 1] + pts[i].distance_to(pts[i - 1]))
 	var total: float = cum[n]
-	var h := total / count / 1.78
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pw := total / count
+	var h := pw / 1.78
+	var sts: Array[SurfaceTool] = []
+	for t in 3:
+		sts.append(SurfaceTool.new())
+		sts[t].begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in n:
-		var i2 := i + 1
+		var k := mini(int(cum[i] / pw), count - 1)
+		var st := sts[k % 3]
 		var q := []
-		for k in [[i, 0.0], [i2, 0.0], [i2, 1.0], [i, 1.0]]:
-			var pp: Vector2 = pts[k[0]]
-			q.append([Vector3(center.x + pp.x, bottom_y + h * k[1], center.z + pp.y), Vector2(cum[k[0]] / total * count, 1.0 - k[1]), Vector3(-pp.x, 0.0, -pp.y).normalized()])
+		for c in [[i, 0.0], [i + 1, 0.0], [i + 1, 1.0], [i, 1.0]]:
+			var pp: Vector2 = pts[c[0]]
+			var u := clampf((cum[c[0]] - k * pw) / pw, 0.0, 1.0)
+			q.append([Vector3(center.x + pp.x, bottom_y + h * c[1], center.z + pp.y), Vector2(u, 1.0 - c[1]), Vector3(-pp.x, 0.0, -pp.y).normalized()])
 		for o in [0, 1, 2, 0, 2, 3]:
 			st.set_normal(q[o][2])
 			st.set_uv(q[o][1])
 			st.add_vertex(q[o][0])
+	var mesh := ArrayMesh.new()
+	for t in 3:
+		sts[t].commit(mesh)
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load("res://art/textures/Embroidery/%s.jpg" % texs[t])
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 1.0
+		m.texture_repeat = false
+		mesh.surface_set_material(t, m)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return bottom_y + h
+
+
+## A tall unshaded sky band just behind the wall (radius + 2 m, same ellipse shape), from the wall top to top_y.
+static func sky_band(parent: Node3D, center: Vector3, radius: float, stretch_z: float, bottom_y: float, top_y: float) -> void:
+	var r := radius + 2.0
+	var bz := radius * stretch_z + 2.0
+	var h := top_y - bottom_y
+	var n := 360
+	var pts: Array[Vector2] = []
+	var cum: Array[float] = [0.0]
+	for i in n + 1:
+		var a := TAU * i / n
+		pts.append(Vector2(cos(a) * r, sin(a) * bz))
+		if i > 0:
+			cum.append(cum[i - 1] + pts[i].distance_to(pts[i - 1]))
+	var reps := maxf(1.0, roundf(cum[n] / (h * 3.0)))  # sky.jpg is 3:1; whole repeats so it closes seamlessly
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var q := []
+		for c in [[i, 0.0], [i + 1, 0.0], [i + 1, 1.0], [i, 1.0]]:
+			var pp: Vector2 = pts[c[0]]
+			q.append([Vector3(center.x + pp.x, bottom_y + h * c[1], center.z + pp.y), Vector2(cum[c[0]] / cum[n] * reps, 1.0 - c[1]), clampf((1.0 - c[1]) / 0.2, 0.0, 1.0)])
+		for o in [0, 1, 2, 0, 2, 3]:
+			st.set_color(Color(1, 1, 1, q[o][2]))  # top 20% fades to transparent
+			st.set_uv(q[o][1])
+			st.add_vertex(q[o][0])
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = load("res://art/textures/Embroidery/sky.jpg")
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+
+
+# ---- big decorative sewing props (visual only, no collision); r is the main radius
+
+static func _flat_mat(c: Color, rough: float = 1.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	return m
+
+
+static func _stitch_ring(parent: Node3D, pos: Vector3, radius: float, thick: float) -> void:
+	var tor := TorusMesh.new()
+	tor.inner_radius = radius - thick
+	tor.outer_radius = radius + thick
+	tor.rings = 32
+	tor.ring_segments = 6
+	if _stitch_mat == null:
+		_stitch_mat = StandardMaterial3D.new()
+		_stitch_mat.albedo_color = Color(1.0, 0.95, 0.82)
+		_stitch_mat.roughness = 0.9
+	_scenery(parent, tor, _stitch_mat, pos).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Tomato pin cushion: squashed red felt ball, green felt star cap, a few ball-head pins.
+static func pin_cushion(parent: Node3D, pos: Vector3, r: float) -> void:
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	var body := _scenery(parent, sm, _bright_felt(Color("e0262f")), pos + Vector3(0, r * 0.8, 0))
+	body.scale = Vector3(1.0, 0.8, 1.0)
+	var top := pos + Vector3(0, r * 1.6, 0)
+	var star := CylinderMesh.new()
+	star.top_radius = r * 0.42
+	star.bottom_radius = r * 0.42
+	star.height = r * 0.08
+	star.radial_segments = 5
+	var green := _bright_felt(Color("5fae2a"))
+	_scenery(parent, star, green, top - Vector3(0, r * 0.05, 0))
+	_scenery(parent, star, green, top - Vector3(0, r * 0.05, 0)).rotation.y = PI / 5.0
+	var heads := [Color("f6c531"), Color("2f5fd0"), Color("8a55d0"), Color("e8408a"), Color("3cc8c8")]
+	var pin_mesh := CylinderMesh.new()
+	pin_mesh.top_radius = r * 0.015
+	pin_mesh.bottom_radius = r * 0.015
+	pin_mesh.height = r * 1.1
+	var ball := SphereMesh.new()
+	ball.radius = r * 0.1
+	ball.height = r * 0.2
+	var silver := _flat_mat(Color(0.8, 0.82, 0.88), 0.3)
+	for k in heads.size():
+		var ang := TAU * k / heads.size()
+		var dir := Vector3(cos(ang) * 0.45, 1.0, sin(ang) * 0.45).normalized()
+		var pin := _scenery(parent, pin_mesh, silver, top + dir * r * 0.55)
+		pin.basis = Basis(Quaternion(Vector3.UP, dir))
+		_scenery(parent, ball, _flat_mat(heads[k], 0.4), top + dir * r * 1.12)
+
+
+## Giant sewing button lying flat: felt disc, four holes, cream stitch ring.
+static func sewing_button(parent: Node3D, pos: Vector3, r: float, color: Color) -> void:
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = r * 0.16
+	_scenery(parent, cm, _bright_felt(color), pos + Vector3(0, r * 0.08, 0))
+	var top_y := pos.y + r * 0.16
+	var hole := CylinderMesh.new()
+	hole.top_radius = r * 0.11
+	hole.bottom_radius = r * 0.11
+	hole.height = r * 0.02
+	var dark := _flat_mat(Color(0.22, 0.14, 0.1))
+	for k in 4:
+		var ang := PI * 0.25 + PI * 0.5 * k
+		_scenery(parent, hole, dark, Vector3(pos.x + cos(ang) * r * 0.2, top_y + r * 0.005, pos.z + sin(ang) * r * 0.2))
+	_stitch_ring(parent, Vector3(pos.x, top_y + r * 0.01, pos.z), r * 0.88, r * 0.012)
+
+
+## Big decorative spool: warm wood end discs and candy thread.
+static func decor_spool(parent: Node3D, pos: Vector3, r: float, height: float, thread: Color) -> void:
+	var wood := CraftMat.wood(Color(0.9, 0.62, 0.36))
+	var core := CylinderMesh.new()
+	core.top_radius = r * 0.8
+	core.bottom_radius = r * 0.8
+	core.height = height
+	_scenery(parent, core, _bright_felt(thread), pos + Vector3(0, height * 0.5, 0))
+	var disc := CylinderMesh.new()
+	disc.top_radius = r
+	disc.bottom_radius = r
+	disc.height = height * 0.1
+	for y in [height * 0.05, height * 0.95]:
+		_scenery(parent, disc, wood, pos + Vector3(0, y, 0))
 
 
 ## Deterministic felt trees on an annulus (elliptical when stretch_z > 1) at height y.

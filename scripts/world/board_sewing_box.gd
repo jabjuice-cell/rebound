@@ -246,11 +246,12 @@ func _ruler(a: Vector3, to: Vector3, width: float = 0.5, step: float = 0.5) -> v
 
 
 ## A felt platform with a tape-measure strip along both long edges.
-func _plat(x: float, top: float, z0: float, z1: float, w: float, color: Color = FELT_GREEN, groups: Array = []) -> void:
-	b.plat(x, top, z0, z1, w, color, groups)
+func _plat(x: float, top: float, z0: float, z1: float, w: float, color: Color = FELT_GREEN, groups: Array = []) -> StaticBody3D:
+	var body := b.plat(x, top, z0, z1, w, color, groups)
 	if absf(z1 - z0) >= 5.0 and w >= 5.0:
 		for side in [-1.0, 1.0]:
 			_ruler(Vector3(x + side * (w * 0.5 - 0.25), top + 0.02, z0), Vector3(x + side * (w * 0.5 - 0.25), top + 0.02, z1), 0.3)
+	return body
 
 
 ## A solid cylinder (thimble, spool): top height `top`, extending `depth` below.
@@ -286,7 +287,9 @@ func _cylinder(x: float, z: float, top: float, r: float, depth: float, color: Co
 
 ## A thimble: a metal cylinder with a darker rim ring and a ring of dimples.
 func _thimble(x: float, z: float, top: float) -> void:
-	_cylinder(x, z, top, THIMBLE_R, top + 6.0, STEEL, true)
+	for c in _cylinder(x, z, top, THIMBLE_R, top + 6.0, STEEL, true).get_children():
+		if c is MeshInstance3D:  # silver felt, embroidered sides, plain top
+			c.material_override = CraftMat.felt_embroidered(STEEL)
 	var rim := MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = THIMBLE_R - 0.08
@@ -295,22 +298,13 @@ func _thimble(x: float, z: float, top: float) -> void:
 	rim.material_override = b.mat(Color(0.55, 0.57, 0.62))
 	add_child(rim)
 	rim.position = Vector3(x, top - 0.05, z)
-	var dim := SphereMesh.new()
-	dim.radius = 0.11
-	dim.height = 0.22
-	for row in 2:
-		for k in 12:
-			var ang := TAU * (float(k) + 0.5 * float(row)) / 12.0
-			var d := MeshInstance3D.new()
-			d.mesh = dim
-			d.material_override = b.mat(Color(0.35, 0.37, 0.42))
-			add_child(d)
-			d.position = Vector3(x + cos(ang) * (THIMBLE_R - 0.03), top - 0.6 - float(row) * 0.5, z + sin(ang) * (THIMBLE_R - 0.03))
 
 
 ## A cotton spool: wooden end discs, a thread-wound middle (with darker bands). The collision is the full cylinder.
 func _spool(x: float, z: float, top: float, r: float, height: float, thread: Color) -> void:
-	_cylinder(x, z, top, r, height, thread)
+	for c in _cylinder(x, z, top, r, height, thread).get_children():
+		if c is MeshInstance3D:
+			c.material_override = LevelBuilder._bright_felt(thread)
 	for end_y in [top - 0.15, top - height + 0.15]:
 		var disc := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
@@ -318,7 +312,7 @@ func _spool(x: float, z: float, top: float, r: float, height: float, thread: Col
 		cm.bottom_radius = r + 0.1
 		cm.height = 0.3
 		disc.mesh = cm
-		disc.material_override = b.mat(Color(0.8, 0.62, 0.38))
+		disc.material_override = CraftMat.wood(Color(0.9, 0.62, 0.36))
 		add_child(disc)
 		disc.position = Vector3(x, end_y, z)
 	var y := top - 0.9
@@ -328,7 +322,7 @@ func _spool(x: float, z: float, top: float, r: float, height: float, thread: Col
 		tm.inner_radius = r - 0.06
 		tm.outer_radius = r + 0.04
 		band.mesh = tm
-		band.material_override = b.mat(thread.darkened(0.3))
+		band.material_override = LevelBuilder._bright_felt(thread.darkened(0.2))
 		add_child(band)
 		band.position = Vector3(x, y, z)
 		y -= 0.8
@@ -368,7 +362,15 @@ func _backdrop_slab(z0: float, z1: float) -> void:
 func _build_backdrop() -> void:
 	_backdrop_slab(30.0, -250.0)
 	var c := Vector3(0, -14.0, -110.0)  # slab centre; ellipse stretched to the 80 x 280 m slab
-	LevelBuilder.embroidery_backdrop(self, c, 37.0, -14.0, 25, 136.0 / 37.0)
+	var wall_top := LevelBuilder.embroidery_backdrop(self, c, 37.0, -14.0, 25, 136.0 / 37.0)
+	LevelBuilder.sky_band(self, c, 37.0, 136.0 / 37.0, wall_top, 45.0)
+	# big decorative sewing props between the course and the trees (no collision)
+	LevelBuilder.pin_cushion(self, Vector3(-24, -14, -40), 4.5)
+	LevelBuilder.sewing_button(self, Vector3(24, -14, -70), 4.5, Color("f58a2a"))
+	LevelBuilder.decor_spool(self, Vector3(-24, -14, -115), 3.0, 8.0, Color("3cc8c8"))
+	LevelBuilder.sewing_button(self, Vector3(24, -14, -150), 4.5, Color("1fa5a0"))
+	LevelBuilder.pin_cushion(self, Vector3(-24, -14, -195), 4.5)
+	LevelBuilder.decor_spool(self, Vector3(24, -14, -215), 3.0, 8.0, Color("e8408a"))
 	LevelBuilder.scatter_felt_trees(self, c, 26.0, 35.0, -14.0, 30, 1234, 3.5)
 
 
@@ -437,7 +439,9 @@ func _build_s3() -> void:
 # ---------------------------------------------------------------- S4: Pattern Paper
 
 func _build_s4() -> void:
-	_plat(0, 4.6, -112.0, -130.0, 6.0, PAPER)
+	for c in _plat(0, 4.6, -112.0, -130.0, 6.0, PAPER).get_children():
+		if c is MeshInstance3D:
+			c.material_override = CraftMat.pattern()  # visual only: same collision and kind
 	_section("4 - PATTERN PAPER",
 		"D-pad down / 3 = scissors. Stand at the dotted line, face it, press X: Knit snips along it and the door topples away.",
 		Vector3(0, 4.6, -107.0), Vector2(6, 10), Vector3(0, 5.45, -104.0), "scissors")
@@ -500,11 +504,11 @@ func _build_s6() -> void:
 	_droppables = get_tree().get_nodes_in_group("droppable")
 	b.camera_zone(Vector3(0, 8.0, -185.0), Vector3(14, 14, 26), 0.0, -0.05, 12.0, false, rig)
 	_plat(0, 4.6, -194.0, -200.5, 6.0, FELT_GREEN)
-	_spool(0, -203.5, 4.6, 3.0, 8.0, Color(0.85, 0.2, 0.3))
+	_spool(0, -203.5, 4.6, 3.0, 8.0, Color("e8408a"))
 	b.finish(Vector3(0, 4.6, -203.5), self)
 	# skyline: a jelly pad off the platform's right side bounces the ball up to the tall spool's top
 	b.plat(6.5, 2.6, -196.0, -199.5, 3.0, LevelBuilder.JELLY, ["jelly"])
-	_spool(13.4, -197.8, 7.6, 3.2, 14.0, Color(0.2, 0.45, 0.9))
+	_spool(13.4, -197.8, 7.6, 3.2, 14.0, Color("3cc8c8"))
 	token_nodes.append(b.token(Vector3(13.4, 8.8, -197.8), self))
 	_pips([Vector3(0, 5.5, -169.0), Vector3(0, 5.5, -173.0), Vector3(1.5, 6.4, -177.0), Vector3(1.8, 5.1, -179.5), Vector3(1.5, 6.4, -182.2),
 		Vector3(1.8, 5.1, -185.0), Vector3(1.5, 6.4, -187.7), Vector3(1.8, 5.1, -190.5), Vector3(1.5, 6.4, -193.0), Vector3(0, 5.5, -196.0),

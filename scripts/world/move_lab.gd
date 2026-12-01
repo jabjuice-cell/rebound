@@ -518,7 +518,8 @@ func _build_scenery() -> void:
 	slab.material_override = CraftMat.meadow()
 	add_child(slab)
 	slab.position = c - Vector3(0, 0.5, 0)
-	LevelBuilder.embroidery_backdrop(self, c, 68.0, c.y, 30, 190.0 / 68.0)
+	var wall_top := LevelBuilder.embroidery_backdrop(self, c, 68.0, c.y, 30, 190.0 / 68.0)
+	LevelBuilder.sky_band(self, c, 68.0, 190.0 / 68.0, wall_top, 45.0)
 	LevelBuilder.scatter_felt_trees(self, c, 40.0, 64.0, c.y, 30, 4321, 190.0 / 68.0)
 
 
