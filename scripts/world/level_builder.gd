@@ -690,9 +690,12 @@ func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float
 	body.add_to_group("paper_wall")
 	root.add_child(body)
 	body.position = (lo + hi) * 0.5
-	var dash := BoxMesh.new()  # the dotted "cut here" outline, on both faces
-	dash.size = Vector3(0.18, 0.05, 0.02)
-	var dark := mat(Color(0.2, 0.2, 0.25))
+	var dash := BoxMesh.new()  # the "cut here" outline, on both faces: thick, widely spaced pencil strokes
+	dash.size = Vector3(0.36, 0.12, 0.02)  # (felt stitches are fine thread, so the two never look alike)
+	var dark := StandardMaterial3D.new()  # graphite: dark grey with a soft pencil sheen
+	dark.albedo_color = Color(0.17, 0.17, 0.19)
+	dark.metallic = 0.35
+	dark.roughness = 0.4
 	var w := hi.x - lo.x
 	var h := hi.y - lo.y
 	var d := (hi.z - lo.z) * 0.5 + 0.012
@@ -728,8 +731,8 @@ func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float
 				body.add_child(m)
 				m.position = Vector3(x, yy, d * face)
 				body.add_dash(m, (ay1 - ay0) + x + ax)
-			x += 0.3
-		var y := -h * 0.5 + 0.1
+			x += 0.55
+		var y := -h * 0.5 + 0.2
 		while y <= h * 0.35:
 			for xx in [-w * 0.35, w * 0.35]:
 				var m2 := MeshInstance3D.new()
@@ -739,7 +742,7 @@ func paper_wall(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float
 				m2.position = Vector3(xx, y, d * face)
 				m2.rotation.z = PI * 0.5
 				body.add_dash(m2, (y - ay0) if xx < 0.0 else (ay1 - ay0) + 2.0 * ax + (ay1 - y))
-			y += 0.3
+			y += 0.55
 	return body
 
 
