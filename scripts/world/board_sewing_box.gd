@@ -354,7 +354,7 @@ func _deco_pin(pos: Vector3, dir: Vector3) -> void:
 
 func _backdrop_slab(z0: float, z1: float) -> void:
 	var y := -14.0
-	_visual_box(Vector3(0, y - 0.5, (z0 + z1) * 0.5), Vector3(80, 1.0, absf(z1 - z0)), FELT_GREEN, "felt")
+	_visual_box(Vector3(0, y - 0.5, (z0 + z1) * 0.5), Vector3(80, 1.0, absf(z1 - z0)), Color("8cc63f"), "felt").material_override = CraftMat.meadow()
 	for x in [-38.0, 38.0]:
 		_ruler(Vector3(x, y + 0.03, z0), Vector3(x, y + 0.03, z1), 3.0, 1.0)
 	for z in [z0, z1]:
@@ -363,6 +363,9 @@ func _backdrop_slab(z0: float, z1: float) -> void:
 
 func _build_backdrop() -> void:
 	_backdrop_slab(30.0, -250.0)
+	var c := Vector3(0, -14.0, -110.0)  # slab centre; ellipse stretched to the 80 x 280 m slab
+	LevelBuilder.embroidery_backdrop(self, c, 37.0, -14.0, 25, 136.0 / 37.0)
+	LevelBuilder.scatter_felt_trees(self, c, 26.0, 35.0, -14.0, 30, 1234, 3.5)
 
 
 # ---------------------------------------------------------------- S1: Thimble Steps

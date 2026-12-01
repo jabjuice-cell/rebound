@@ -40,6 +40,7 @@ func _ready() -> void:
 	_build()
 	_build_arena()
 	_build_craft_yard()
+	_build_scenery()
 	enter_section(0, true)
 	player.respawn(sections[0]["spawn"], 0)
 	rig.snap_to_target()
@@ -443,6 +444,20 @@ func _build() -> void:
 
 
 # ---------------------------------------------------------------- the practice arena (behind the start)
+
+## Visual-only scenery well below and outside the lab: turquoise felt slab, embroidered backdrop ring, felt trees.
+func _build_scenery() -> void:
+	var c := Vector3(0, -15.0, -80.0)  # lab spans x +-21, z 80 .. -240; slab is 80 x 360 m, no collision
+	var slab := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(150, 1, 400)
+	slab.mesh = bm
+	slab.material_override = CraftMat.meadow()
+	add_child(slab)
+	slab.position = c - Vector3(0, 0.5, 0)
+	LevelBuilder.embroidery_backdrop(self, c, 68.0, c.y, 30, 190.0 / 68.0)
+	LevelBuilder.scatter_felt_trees(self, c, 40.0, 64.0, c.y, 30, 4321, 190.0 / 68.0)
+
 
 ## The craft yard (north of the arena): soft materials for Knit's pins, a paper flap, a felt crate, sticky tape.
 func _build_craft_yard() -> void:

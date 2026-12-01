@@ -4,6 +4,11 @@ extends RefCounted
 ## Cached by (kind, colour): every surface of a kind+colour shares one material.
 
 static var _cache := {}
+static var _emb_cache := {}
+
+## Candy palette for scenery (trees, props): saturated embroidery-floss colours.
+const CANDY := [Color("1fa5a0"), Color("3cc8c8"), Color("2f5fd0"), Color("8a55d0"), Color("e8408a"),
+	Color("f2685a"), Color("f58a2a"), Color("f6c531"), Color("8cc63f"), Color("2e8b57")]
 
 
 static func _make(key: String, folder: String, scale: float, tint: Color, ao: bool = false) -> StandardMaterial3D:
@@ -38,6 +43,39 @@ static func felt(color: Color) -> StandardMaterial3D:
 		m.rim_tint = 0.75
 		m.normal_scale = 0.5
 		m.roughness = 1.0
+	return m
+
+
+## Felt with the embroidery motif on its side faces (tops stay plain). Same felt look as felt().
+static func felt_embroidered(color: Color) -> ShaderMaterial:
+	var key := color.to_html()
+	if _emb_cache.has(key):
+		return _emb_cache[key]
+	var p := "res://art/textures/Fabric034/Fabric034_1K-JPG_"
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/felt_embroidery.gdshader")
+	m.set_shader_parameter("albedo_tex", load(p + "Color.jpg"))
+	m.set_shader_parameter("normal_tex", load(p + "NormalGL.jpg"))
+	m.set_shader_parameter("rough_tex", load(p + "Roughness.jpg"))
+	m.set_shader_parameter("border_tex", load("res://art/textures/Embroidery/border.jpg"))
+	m.set_shader_parameter("tint", color)
+	m.set_meta("craft", "felt")
+	_emb_cache[key] = m
+	return m
+
+
+## Embroidered flower meadow ground (seamless), about 6 m per repeat, world-triplanar.
+static func meadow() -> StandardMaterial3D:
+	if _cache.has("meadow"):
+		return _cache["meadow"]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://art/textures/Embroidery/meadow.jpg")
+	m.roughness = 1.0
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / 6.0
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_cache["meadow"] = m
 	return m
 
 

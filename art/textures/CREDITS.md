@@ -12,3 +12,5 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | Paper006 | Paper006 | Kraft paper |
 | Cardboard002 | Cardboard002 | Cardboard boxes and walls |
 | Wood096 | Wood096 | Light wood (painted with a tint) |
+| Embroidery | Embroidery | Made from project concept art generated with ChatGPT (design/scenery-art-prompts.md), project-owned |
+| Embroidery (round 2) | border/meadow/road | Made from ChatGPT concept images (design/ref/scenery/round2/, prompts alongside), project-owned |
