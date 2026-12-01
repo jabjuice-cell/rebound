@@ -120,16 +120,22 @@
     "flat_jump_max_distance": 5.16,
     "marble_pop_long_jump_at_max_roll": 6.67
   },
-  "pawn_moves_proposed": {
-    "_doc": "Proposed in design/09-board-game-moves.md; not final.",
+  "pawn_moves": {
+    "_doc": "Knit's extra on-foot air moves (Y in the air). Stick held = En Passant: a quick side-hop that way. Stick neutral = Tap Down: a straight stamp down with a shockwave on landing (bumps buttons, breaks glass). Each once per airtime.",
     "en_passant": {
-      "distance": 1.5,
+      "distance": 1.8,
+      "time": 0.14,
+      "hop_up": 4.0,
       "air_per_airtime": 1
     },
     "tap_down": {
       "speed": 25.0,
-      "shockwave_radius": 2.0
-    },
+      "shockwave_radius": 2.0,
+      "air_per_airtime": 1
+    }
+  },
+  "pawn_moves_proposed": {
+    "_doc": "Still only proposed in design/09-board-game-moves.md.",
     "capture_hop": {
       "bounce_height": 2.6,
       "refills": [

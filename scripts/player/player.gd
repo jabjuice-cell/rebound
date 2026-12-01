@@ -6,6 +6,7 @@ extends CharacterBody3D
 ## Reads one InputFrame per physics tick from an InputSource, so a playtester can drive it exactly like a human.
 ## Every tuning number comes from Rules (data/rules/physics.json, data/pieces/pieces.json).
 
+signal stamp_landed(hits: int)  # Tap Down landed; hits = buttons / glass the shockwave reached
 signal died
 signal feedback(text: String, color: Color)
 signal status_changed
@@ -200,9 +201,16 @@ var combo_best: int = 0
 var _combo_last: String = ""
 var _air_jump_buf: float = 0.0
 var pop_ready: bool = true
+# Pawn moves (Y in the air): En Passant side-hop (stick held) and Tap Down stamp (stick neutral), once per airtime each
+var hop_ready: bool = true
+var stamp_ready: bool = true
+var stamping: bool = false
+var _hop_t: float = 0.0
+var _hop_dir := Vector3.ZERO
+var _hop_keep := Vector3.ZERO  # horizontal speed before the hop, given back after it
 const BLINK_HOP := 3.2  # upward speed an air blink leaves you with (a beat to chain the next move)
 const COMBO_NAMES := {"double": "Double jump", "blink": "Blink", "curl": "Curl", "charge": "Charge", "perfect": "Perfect",
-	"pop": "Pop", "swing": "Fling", "jump": "Jump"}
+	"pop": "Pop", "swing": "Fling", "jump": "Jump", "hop": "En passant", "stamp": "Tap down"}
 var zip_ticks: int = 0  # the blink is a very fast zip, not a teleport
 var zip_total: int = 7
 var zip_from: Vector3 = Vector3.ZERO
@@ -425,7 +433,9 @@ func _physics_process(delta: float) -> void:
 	if taping:
 		_tape_step(f, delta)
 		return
-	if f.y_pressed and dispenser != null and form == Form.FOOT:
+	if f.y_pressed and form == Form.FOOT and not is_on_floor() and not latched:
+		_pawn_move(f)  # Y in the air: side-hop or stamp
+	elif f.y_pressed and dispenser != null and form == Form.FOOT:
 		_start_tape()
 		return
 	if f.color_pressed and character == "knit":
@@ -525,6 +535,8 @@ func _tick_timers(delta: float) -> void:
 
 func _physics_foot(f: InputFrame, delta: float) -> void:
 	var on_floor := is_on_floor()
+	if on_floor and stamping:
+		_stamp_land()
 	if on_floor:
 		coyote = coyote_time
 		_refill_air()
@@ -548,9 +560,23 @@ func _physics_foot(f: InputFrame, delta: float) -> void:
 			hv = hv.move_toward(wish.normalized() * hv.length(), air_accel * delta)
 	else:
 		hv = hv.move_toward(target, air_accel * delta)
+	if _hop_t > 0.0:  # En Passant: a fixed quick slide sideways, then your old momentum comes back
+		var ep: Dictionary = Rules.physics.get("pawn_moves", {}).get("en_passant", {})
+		_hop_t -= delta
+		hv = _hop_dir * float(ep.get("distance", 1.8)) / float(ep.get("time", 0.14))
+		if _hop_t <= 0.0:
+			hv = _hop_keep
+	if stamping:
+		hv = Vector3.ZERO
 	velocity.x = hv.x
 	velocity.z = hv.z
 
+	if stamping:  # straight down at the stamp speed, no steering, no jumps
+		velocity.y = -float(Rules.physics.get("pawn_moves", {}).get("tap_down", {}).get("speed", 25.0))
+		if wish.length() > 0.1:
+			facing = wish.normalized()
+		move_and_slide()
+		return
 	var g: float = Rules.gravity_up if velocity.y > 0.0 else Rules.gravity_down
 	velocity.y = maxf(velocity.y - g * delta, -max_fall)
 
@@ -1630,6 +1656,8 @@ func _king_blink(f: InputFrame) -> void:
 	zip_ticks = zip_total
 	zip_snapped = snapped
 	zip_velocity = Vector3.ZERO if snapped else velocity
+	stamping = false  # a blink cancels a Tap Down
+	_hop_t = 0.0
 	if not snapped and not is_on_floor():  # an air blink carries you on with a little hop, ready for the next move
 		var hv := Vector3(zip_velocity.x, 0.0, zip_velocity.z)
 		var along := maxf(hv.dot(dir), run_speed * 0.8)
@@ -1779,6 +1807,8 @@ func die() -> void:
 
 
 func respawn(xf: Transform3D, stack: int) -> void:
+	stamping = false
+	_hop_t = 0.0
 	combo_n = 0
 	pin_aiming = false
 	_aim_ticks = 0
@@ -1858,6 +1888,68 @@ func _refill_air() -> void:
 	charge_ready = true
 	air_jumps_left = air_jumps_max
 	pop_ready = true
+	hop_ready = true
+	stamp_ready = true
+
+
+## Y in the air. Stick held: En Passant, a quick sideways (any way) hop with a little lift. Stick neutral: Tap Down,
+## a straight stamp to the ground that sends out a shockwave when you land.
+func _pawn_move(f: InputFrame) -> void:
+	var pm: Dictionary = Rules.physics.get("pawn_moves", {})
+	var wish := _wish_dir(f.move)
+	if f.move.length() >= 0.3 and wish.length() > 0.01:
+		if not hop_ready:
+			return
+		var ep: Dictionary = pm.get("en_passant", {})
+		hop_ready = false
+		stamping = false
+		_hop_dir = Vector3(wish.x, 0.0, wish.z).normalized()
+		_hop_keep = Vector3(velocity.x, 0.0, velocity.z)
+		_hop_t = float(ep.get("time", 0.14))
+		velocity.y = maxf(velocity.y, float(ep.get("hop_up", 4.0)))
+		facing = _hop_dir
+		_ghost(global_position, 0.0, 0.35, 1.0)
+		_play(_snd_crack, 2.2, -14.0)
+		_combo("hop")
+	else:
+		if not stamp_ready or stamping:
+			return
+		stamp_ready = false
+		stamping = true
+		_hop_t = 0.0
+		velocity = Vector3(0.0, -float(pm.get("tap_down", {}).get("speed", 25.0)), 0.0)
+		_play(_snd_crack, 0.8, -12.0)
+		_combo("stamp")
+
+
+## Landing from a Tap Down: a shockwave that bumps buttons and breaks glass in reach.
+func _stamp_land() -> void:
+	stamping = false
+	var r := float(Rules.physics.get("pawn_moves", {}).get("tap_down", {}).get("shockwave_radius", 2.0))
+	var feet := global_position - Vector3.UP * (_half_height() - 0.1)
+	var q := PhysicsShapeQueryParameters3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = r
+	q.shape = sph
+	q.transform = Transform3D(Basis.IDENTITY, feet)
+	q.collision_mask = MASK_WORLD
+	q.exclude = [get_rid()]
+	var hit_count := 0
+	for h in get_world_3d().direct_space_state.intersect_shape(q, 32):
+		var c := h["collider"] as Node
+		if c == null:
+			continue
+		if c.is_in_group("glass") and c.has_method("shatter"):
+			c.call("shatter")
+			hit_count += 1
+		elif c.has_method("bump"):
+			c.call("bump")
+			hit_count += 1
+	_fx_ring(feet, Color(1.0, 0.95, 0.8, 0.9), r * 1.4, 0.3)
+	_burst(feet, Color(1, 1, 1, 0.8), 1.6)
+	_play(_snd_crack, 0.55, -2.0)
+	shake_request = maxf(shake_request, 0.25)
+	stamp_landed.emit(hit_count)
 
 
 ## One move in a chain. A combo is every move since you last stood on the ground; from 2 moves up each one

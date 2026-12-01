@@ -88,6 +88,17 @@ func _ready() -> void:
 			{"from": 20, "to": 200, "input": "curl"},
 			{"from": 600, "to": 700, "input": "move", "value": Vector2(0, -1)},
 		])
+	elif "--autotest-pawn" in args:  # Y in the air: side-hop right (En Passant), then a Tap Down stamp
+		_autotest = true
+		player.stamp_landed.connect(func(hits: int) -> void:
+			print("pawn stamp landed t=%d hits=%d y=%.2f" % [_tick, hits, player.global_position.y]))
+		player.input_source = ScriptedInputSource.new([
+			{"from": 20, "to": 50, "input": "jump"},
+			{"from": 44, "to": 48, "input": "move", "value": Vector2(1, 0)},
+			{"from": 45, "to": 46, "input": "y"},
+			{"from": 200, "to": 240, "input": "jump"},
+			{"from": 240, "to": 241, "input": "y"},
+		])
 	elif "--autotest-pose" in args:  # stands facing the camera, jumps, curls: for checking the look
 		_autotest = true
 		player.grant_piece("king")
@@ -666,6 +677,14 @@ func _autotest_tick() -> void:
 			Vector2(face.x, face.z).normalized().dot(Vector2(cam.x, cam.z).normalized())])
 	if _tick == 480 and "--autotest-tools" in OS.get_cmdline_user_args():
 		print("tools walk final pos=%s (wall at z=70.1)" % [player.global_position])
+	if "--autotest-pawn" in OS.get_cmdline_user_args():
+		if _tick == 45:
+			set_meta("pawn_x0", player.global_position.x)
+		elif _tick == 120:
+			var dx: float = player.global_position.x - float(get_meta("pawn_x0"))
+			print("pawn hop dx=%.2f %s" % [dx, "OK" if dx > 1.2 else "BAD"])
+		elif _tick == 245:
+			print("pawn stamp vy=%.1f stamping=%s %s" % [player.velocity.y, player.stamping, "OK" if player.stamping and player.velocity.y < -20.0 else "BAD"])
 	if _tick == 590 and "--autotest-fall" in OS.get_cmdline_user_args():  # respawned and standing: must face away from the camera
 		var km := player.get("_knit_model") as Node3D
 		var fwd: Vector3 = km.global_basis.z if km != null else Vector3.ZERO

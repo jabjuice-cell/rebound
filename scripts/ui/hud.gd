@@ -7,7 +7,7 @@ extends CanvasLayer
 const CONTROLS := "CONTROLS   (gamepad  /  keyboard)
 " 	+ "Move: Left stick / WASD    Camera: Right stick / Arrows    Jump: A / Space (again in the air = double jump)
 " 	+ "Ball: hold RT or LT (Shift / Ctrl), or toggle with RB / Tab.  As the ball: A = jump, tap on impact = PERFECT, hold B on the ground = charge, X = latch the yarn to a pin
-" 	+ "B / Q = BLINK (the snap), always.     X / E = use the selected tool (or hang from an overhead pin in mid-air)
+" 	+ "B / Q = BLINK (the snap), always.     Y / F in the air = EN PASSANT side-hop (stick held) or TAP DOWN stamp (stick neutral).     X / E = use the selected tool (or hang from an overhead pin in mid-air)
 " 	+ "TOOLS (keys 1-4):  D-pad up = pins,  right = spare buttons,  down = scissors,  left = tape
 " 	+ "   X:  pins = fire your ONE pin at the glowing target, press again to pull it back;  buttons = drop (air) / toss (ground);  tape = lay it from your feet;  scissors = cut along the dotted line
 " 	+ "C = yarn colour.   Y / F = tape dispenser.     Back / Backspace: restart section     Esc: quit"
