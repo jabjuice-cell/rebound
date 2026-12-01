@@ -50,3 +50,16 @@ Keep the style block identical every time so the scenes match.
 - "Push the colours brighter and more saturated."
 - "Keep the walkable surfaces plain; move the embroidery to the walls."
 - "Same style, different time of day: warm evening lamplight."
+
+---
+
+## Results, round 1 (ChatGPT, 2026-12-01)
+Saved in `design/ref/scenery/`. All 7 scenes match the brief: very colourful, felt + folk embroidery, no text.
+- **01 key art:** felt road, felt-ball trees, cottages, thread-spool towers, embroidery-hoop sunset. The target look.
+- **02 backdrop wall:** tileable folk-embroidery panel. Usable almost as-is as a backdrop texture.
+- **03 platform kit:** plain tops, embroidery on the sides only. Exactly the readability rule.
+- **04 props sheet:** trees, cottages, bushes, flowers, road pieces, spools, buttons, pin cushion, hoop.
+- **05 Sewing Box:** thimbles, tomato pin cushion, tape-measure bridge, pattern paper, scissors, embroidered felt walls.
+- **06 surface check:** felt, jelly, glass, pin hazard, wood: easy to tell apart.
+- **07 palette:** 12 felt swatches (cream, teal, turquoise, cobalt, violet, pink, coral, orange, yellow, lime, forest green, gold).
+- **Watch-out:** in 01 the walkable grass tops are busy with flowers and buttons; in game keep standable tops plain (as in 03).
