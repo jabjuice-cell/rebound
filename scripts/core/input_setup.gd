@@ -24,10 +24,12 @@ func _ready() -> void:
 	_button("tool_right", JOY_BUTTON_DPAD_RIGHT, [])  # spare buttons
 	_button("tool_down", JOY_BUTTON_DPAD_DOWN, [])  # scissors
 	_button("tool_left", JOY_BUTTON_DPAD_LEFT, [])  # tape
-	var digits := [KEY_1, KEY_2, KEY_3, KEY_4]  # pins, buttons, scissors, tape
-	for i in 4:
+	var digits := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]  # pins, buttons, scissors, tape, paint
+	for i in 5:
 		_button("tool_%d" % (i + 1), JOY_BUTTON_INVALID, [digits[i]])
+	_button("tool_wheel", JOY_BUTTON_LEFT_SHOULDER, [KEY_R])  # hold LB: the tool wheel, point the stick
 	_button("restart", JOY_BUTTON_BACK, [KEY_BACKSPACE])
+	_button("help", JOY_BUTTON_START, [KEY_H, KEY_F1])  # full section explanation + controls card
 
 
 func _ensure(action: String, deadzone: float) -> void:

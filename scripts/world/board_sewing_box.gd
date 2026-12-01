@@ -68,6 +68,10 @@ func _ready() -> void:
 			(n as Label3D).visible = false
 	if "--autotest-board" in args:
 		_start_autotest(args)
+	elif "--autotest-menu" in args:  # the Move Lab's opening choice brought us here: that's the pass
+		_autotest = true
+		check(sections.size() == 6 and player != null, "Board 1 loaded from the opening menu")
+		autotest_done.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
@@ -375,7 +379,7 @@ func _build_s1() -> void:
 	_section("1 - THIMBLE STEPS",
 		"Move: stick / WASD.  A = jump, A again in the air = double jump.\n"
 		+ "RT / Shift (hold) = curl into the Marble: roll down the ramp.\n"
-		+ "On the grey felt, hold B to charge, let go to launch across the 7 m gap.",
+		+ "On the grey felt, hold B / Q to charge, let go to launch across the 7 m gap.",
 		Vector3(0, 0, -1.0), Vector2(6, 10), Vector3(0, 0.85, 1.5))
 	# thimbles of rising height: gaps of ~2.3 m and rises of 1.4 m are an easy single jump
 	_thimble(0, -10.5, 1.4)
@@ -435,7 +439,7 @@ func _build_s3() -> void:
 func _build_s4() -> void:
 	_plat(0, 4.6, -112.0, -130.0, 6.0, PAPER)
 	_section("4 - PATTERN PAPER",
-		"D-pad down (key 4) = scissors. Stand at the dotted line, face it, press X: Knit snips along it and the door topples away.",
+		"D-pad down / 3 = scissors. Stand at the dotted line, face it, press X: Knit snips along it and the door topples away.",
 		Vector3(0, 4.6, -107.0), Vector2(6, 10), Vector3(0, 5.45, -104.0), "scissors")
 	b.paper_wall(-3.0, 3.0, 4.6, 9.6, -118.1, -117.9)  # the main wall: 5 m tall, cut the dotted door open
 	# the side rails (tall, so the wall can't be skipped); the left one has a hole for the nook's paper
@@ -465,7 +469,7 @@ func _build_s4() -> void:
 
 func _build_s5() -> void:
 	_section("5 - TAPE MEASURE",
-		"D-pad left (key 3) = sticky tape. At a ledge edge press X: the tape bridges to the next shelf (6, 8, then 10 m), then walk it.\n"
+		"D-pad left / 4 = sticky tape. At a ledge edge press X: the tape bridges to the next shelf (6, 8, then 10 m), then walk it.\n"
 		+ "The turret on the last bridge: B = blink through its bullets when they flash.",
 		Vector3(0, 4.6, -124.0), Vector2(6, 6), Vector3(0, 5.45, -125.0), "tape")
 	_plat(0, 4.6, -136.0, -142.0, 6.0, TAPE_YELLOW)
@@ -656,8 +660,7 @@ func _autotest_tick() -> void:
 	if _tick < 5:
 		return
 	if _sec_i == STAGE_NAMES.size():
-		print("AUTOTEST DONE deaths=%d" % player.deaths)
-		get_tree().quit()
+		autotest_done()
 		return
 	if _sec_i < 0:
 		_begin_stage(maxi(_only, 0))
@@ -668,17 +671,17 @@ func _autotest_tick() -> void:
 		var reached := finished if _sec_i == 5 else current == _sec_i + 1
 		var high_enough: bool = _sec_i == 5 or player.global_position.y > sections[_sec_i + 1]["spawn"].origin.y - 1.0
 		if reached and player.is_on_floor() and high_enough:  # the next section's start, and standing on it
-			print("S%d solved t=%d" % [_sec_i + 1, t])
+			check(true, "S%d solved t=%d" % [_sec_i + 1, t])
 			_next_stage()
 			return
 	else:
 		var tok: Node = token_nodes[_sec_i - 6]
 		if tok.get("held") or tok.get("banked"):
-			print("%s reachable t=%d" % [name, t])
+			check(true, "%s reachable t=%d" % [name, t])
 			_next_stage()
 			return
 	if _sec_deaths > 0 or t > _sec_limit:
-		print("%s FAILED t=%d at %s deaths=%d" % [name, t, player.global_position, _sec_deaths])
+		check(false, "%s solved (t=%d at %s deaths=%d)" % [name, t, player.global_position, _sec_deaths])
 		_next_stage()
 
 
@@ -687,7 +690,7 @@ func _next_stage() -> void:
 		_sec_i = STAGE_NAMES.size()
 		return
 	if _sec_i == 5 and _only < 0:  # the board-clear card must be up
-		print("card shown: %s" % [_card_layer != null])
+		check(_card_layer != null, "board-clear card shown")
 	if _sec_i + 1 == STAGE_NAMES.size():
 		_sec_i = STAGE_NAMES.size()
 		return

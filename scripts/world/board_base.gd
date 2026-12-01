@@ -22,6 +22,9 @@ var finished: bool = false
 
 var _autotest: bool = false
 var _tick: int = 0
+var _check_fails: Array[String] = []
+var _check_count: int = 0
+var _seen: Array[String] = []  # autotests: every feedback pop so far
 var _player_pins: Array = []  # [{node, time}]
 
 
@@ -57,12 +60,16 @@ func setup_world() -> void:
 	add_child(hud)
 	player.died.connect(_on_player_died)
 	player.feedback.connect(hud.flash)
+	player.feedback.connect(func(text: String, _c: Color) -> void:
+		if _autotest:
+			_seen.append(text))
 
 
 func _physics_process(_delta: float) -> void:
 	if player.global_position.y < kill_y:
 		player.die()
 	_refresh_hud()
+	hud.set_prompt(Hud.prompt_for(player))
 	if _autotest:
 		_autotest_tick()
 
@@ -73,6 +80,31 @@ func _refresh_hud() -> void:
 
 func _autotest_tick() -> void:
 	pass
+
+
+## Autotest assertion: prints CHECK OK / CHECK FAIL and remembers failures for the exit code.
+func check(ok: bool, what: String) -> bool:
+	_check_count += 1
+	print("CHECK %s: %s" % ["OK" if ok else "FAIL", what])
+	if not ok:
+		_check_fails.append(what)
+	return ok
+
+
+## True if any feedback pop so far started with `prefix`.
+func seen(prefix: String) -> bool:
+	for t in _seen:
+		if t.begins_with(prefix):
+			return true
+	return false
+
+
+## Ends an autotest: prints the summary and quits with exit code 1 if any check failed.
+func autotest_done() -> void:
+	print("AUTOTEST DONE deaths=%d checks=%d failed=%d" % [player.deaths, _check_count, _check_fails.size()])
+	for f in _check_fails:
+		print("  FAILED: " + f)
+	get_tree().quit(1 if not _check_fails.is_empty() else 0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -86,7 +118,9 @@ func _section(title: String, hint: String, pad_center_top: Vector3, pad_size: Ve
 	var i := sections.size()
 	sections.append({"title": title, "hint": hint, "spawn": Transform3D(Basis.IDENTITY, spawn), "char": char_id})
 	b.section_trigger(i, pad_center_top + Vector3(0, 2.0, 0), Vector3(pad_size.x, 4.0, pad_size.y), self)
-	b.signpost(pad_center_top + Vector3(-6.2, 3.4, 0), title + "\n" + hint)
+	# the world sign stays short (title + the one thing to do) and off to the side of the route;
+	# the full explanation lives in the HUD behind Help
+	b.signpost(pad_center_top + Vector3(-pad_size.x * 0.5 - 3.0, 2.6, 0), title + "\n" + hint.get_slice("\n", 0))
 
 
 func enter_section(i: int, force: bool = false) -> void:

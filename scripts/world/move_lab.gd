@@ -17,14 +17,16 @@ const C_ARENA := Color(0.86, 0.9, 0.96)
 const C_LANE := Color(0.55, 0.12, 0.16)
 
 const ARENA_TITLE := "PRACTICE ARENA"
-const ARENA_HINT := "Every move is unlocked here and checkers are infinite. Die and you respawn in the arena.\n" \
+const ARENA_HINT := "Every move is unlocked and buttons are infinite. The SEWING BOX door is by the entrance.\n" \
 	+ "Stations: glass to break with a PERFECT landing (left), a wall-rebound CHIMNEY (back left), BLINK fences and a check zone (centre),\n" \
 	+ "JELLY trampolines to high ledges (centre back), a slope + kicker for ROLL / POP / CHARGE LAUNCH (right),\n" \
 	+ "a high ledge for CHECKER stacks (right), two ROOK TURRETS for bullet-hell blink practice (back),\n" \
 	+ "PIVOT PINS for Knit's swing (right middle) and two pedestals by the entrance to switch between KNIT and TAW.\n" \
-	+ "Walk back onto the start pad to return to the course."
+	+ "Walk back onto the start pad to return to the course. Die and you respawn in the arena."
 
 var in_arena: bool = false
+static var _menu_done: bool = false  # the opening choice shows once per run (not again after returning from a board)
+var _menu_open: bool = false
 var arena_spawn := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.85, 10.5))
 var _pieces_before_arena: Array[String] = []
 
@@ -144,12 +146,12 @@ func _ready() -> void:
 	elif "--autotest-tape" in args:  # steer tape from the dispenser round the wall
 		_autotest = true
 		_enter_arena()
-		player.global_position = Vector3(13.4, 3.85, 74.0)
+		player.global_position = Vector3(12.5, 3.85, 73.0)
 		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
 		player.input_source = ScriptedInputSource.new([
 			{"from": 10, "to": 11, "input": "y"},
-			{"from": 20, "to": 52, "input": "move", "value": Vector2(-1, 0)},   # turn towards +Z (round the wall end)
-			{"from": 160, "to": 230, "input": "move", "value": Vector2(-1, 0)}, # turn back down to the far ledge
+			{"from": 80, "to": 160, "input": "move", "value": Vector2(1, 0)},   # past the wall end: turn left, towards -X
+			{"from": 250, "to": 330, "input": "move", "value": Vector2(1, 0)}, # turn left again, down onto the far ledge
 		])
 	elif "--autotest-bridge" in args:  # tape tool bridges the 6 m gap to the same-height platform, then walk across
 		_autotest = true
@@ -175,14 +177,14 @@ func _ready() -> void:
 		player.feedback.connect(func(text: String, _c: Color) -> void:
 			print("[t=%d] feedback: %s" % [_tick, text])
 			if text == "Snip!":
+				_snipped = true
 				print("cut finished t=%d" % _tick))
 		player.input_source = ScriptedInputSource.new([
 			{"from": 10, "to": 40, "input": "wheel"},
 			{"from": 15, "to": 40, "input": "move", "value": Vector2(1, 0)},  # point right on the wheel: spare buttons
 			{"from": 60, "to": 61, "input": "select", "value": "scissors"},
 			{"from": 70, "to": 71, "input": "x"},                             # cut along the dotted line
-			{"from": 335, "to": 365, "input": "move", "value": Vector2(1, 0)},  # step to the middle of the opening
-			{"from": 370, "to": 460, "input": "move", "value": Vector2(0, -1)}, # walk through the opening
+			{"from": 335, "to": 460, "input": "move", "value": Vector2(0, 1)},  # walk through the opening (+Z: toward the camera at yaw PI)
 		])
 	elif "--autotest-paint" in args:  # bounce on the felt pad (dead), paint it, bounce on the jelly (high)
 		_autotest = true
@@ -200,6 +202,9 @@ func _ready() -> void:
 			{"from": 180, "to": 200, "input": "jump"},             # jelly: the ball bounces high
 			{"from": 190, "to": 400, "input": "curl"},
 		])
+	elif "--autotest-menu" in args:  # the opening choice: picking "Play" goes straight to Board 1
+		_autotest = true
+		_open_menu()
 	elif "--autotest-arena" in args:
 		_autotest = true
 		player.input_source = ScriptedInputSource.new([
@@ -210,7 +215,46 @@ func _ready() -> void:
 			{"from": 280, "to": 310, "input": "jump"},
 			{"from": 295, "to": 296, "input": "x"},
 		])
-		get_tree().create_timer(4.0).timeout.connect(func() -> void: print("in_arena=%s pieces=%s infinite=%s" % [in_arena, player.pieces_owned, player.infinite_checkers]))
+	elif not _menu_done and not "--no-ui" in args:
+		_open_menu()
+
+
+# ---------------------------------------------------------------- opening choice
+
+const MENU_TEXT := "REBOUND\n\nA / Space  -  Play Board 1: THE SEWING BOX\nB / Q  -  Practice the moves (Move Lab)\n\n" \
+	+ "(The Sewing Box door is also in the practice arena.)"
+
+
+func _open_menu() -> void:
+	_menu_open = true
+	player.set_physics_process(false)
+	hud.show_menu(MENU_TEXT)
+
+
+func _close_menu() -> void:
+	_menu_open = false
+	_menu_done = true
+	hud.show_menu("")
+	player.set_physics_process(true)
+
+
+func _physics_process(delta: float) -> void:
+	if _menu_open:
+		var play := Input.is_action_just_pressed("jump")
+		var practice := Input.is_action_just_pressed("b_action")
+		if _autotest:  # --autotest-menu: "press" Play after a second
+			_tick += 1
+			play = _tick == 120
+			if play:
+				check(true, "menu: Play chosen, loading Board 1")
+		if play:
+			_close_menu()
+			set_physics_process(false)
+			load_board(1)
+		elif practice:
+			_close_menu()
+		return
+	super(delta)
 
 
 # ---------------------------------------------------------------- sections, arena & death
@@ -302,11 +346,12 @@ func _build() -> void:
 	# ---- 1: Run & Jump --------------------------------------------------
 	b.plat(0, 0.0, 3.0, -3.0, 6.0, C_PAD)
 	_section("1 - RUN & JUMP",
-		"Move: Left stick / WASD.  Camera: Right stick / Arrow keys.\n"
-		+ "Jump: A / Space. Hold for a full jump, tap for a short hop. Press again in the air to DOUBLE JUMP.\n"
+		"Jump: A / Space. Try it here on the pad first, then hop to the next platform.\n"
+		+ "Move: Left stick / WASD.  Camera: Right stick / Arrow keys.\n"
+		+ "Hold A for a full jump, tap it for a short hop.\n"
+		+ "The later gaps are wider: press A again in the air to DOUBLE JUMP (try it on this pad).\n"
 		+ "You can still jump a split second after leaving a ledge, and an early press is remembered.\n"
-		+ "Gaps get wider and landings smaller. Die and you're back here instantly.\n"
-		+ "Restart a section any time: Back / Backspace.\n"
+		+ "Die and you're back here instantly. Restart a section any time: Back / Backspace.\n"
 		+ "PRACTICE ARENA: walk backwards off this pad to try every move freely.\n"
 		+ "SECRET: something odd sticks out under the first platform...",
 		Vector3(0, 0, 0), Vector2(6, 6), Vector3(0, 0.85, 1.5))
@@ -316,11 +361,13 @@ func _build() -> void:
 	b.token(Vector3(0, -1.6, -11.4), self)
 	b.plat(0, 0.0, -13.3, -16.0, 3.0, C_CARD)
 	b.plat(0, 0.5, -20.0, -22.4, 2.4, C_CARD)
+	b.label(Vector3(-4.5, 3.0, -16.0), "Wider gap:\nA again in the air = DOUBLE JUMP")
 
 	# ---- 2: The Marble: curl, roll & pop --------------------------------
 	b.plat(0, 2.0, -24.4, -28.4, 6.0, C_PAD)
 	_section("2 - THE MARBLE: CURL, ROLL & POP",
-		"Hold RT or LT (Shift / Ctrl) to curl into the Marble. Let go to stand back up. As the Marble, A jumps.\n"
+		"Hold RT / Shift to curl into the Marble and roll down the slope. Let go to stand up.\n"
+		+ "LT / Ctrl curls too, and RB / Tab toggles the ball. As the Marble, A jumps.\n"
 		+ "Steer with the stick: the Marble turns toward it quickly. Flick the stick the other way to BRAKE.\n"
 		+ "Roll down the slope to build speed: the Marble keeps its momentum.\n"
 		+ "POP: let go of RT / Shift while in the AIR for a small hop that keeps all your speed.\n"
@@ -332,7 +379,7 @@ func _build() -> void:
 	# ---- 3: Charge launch ------------------------------------------------
 	b.plat(0, -2.5, -53.6, -59.6, 6.0, C_PAD)
 	_section("3 - CHARGE LAUNCH",
-		"As the Marble ON THE GROUND: hold B or X (Q / E) to charge, release when you're ready to launch.\n"
+		"As the Marble ON THE GROUND: hold B / Q to charge, release when you're ready to launch.\n"
 		+ "The big arrow shows exactly where you'll go: aim it with the stick (charges only go flat).\n"
 		+ "Too little charge falls short of the gap, so charge most of the way.\n"
 		+ "The grey felt pad kills all bounce, so you stop dead on it.",
@@ -393,9 +440,9 @@ func _build() -> void:
 	# ---- 7: King -----------------------------------------------------------
 	b.plat(0, 1.5, -124.6, -129.6, 6.0, C_PAD)
 	_section("7 - BUTTON: THE SNAP",
-		"Knit's TOOLS are on the D-pad (keys 1-4): up = pins, right = spare buttons, down = scissors, left = tape. X / E uses the tool.\n"
-		+ "B / Q = BLINK, any time, no tool needed (the gold pedestal just adds the crown).\n"
-		+ "SNAP (on foot): B / Q (+ stick) = snap like a press-stud one square (2 m) in any of 8 directions. You keep your speed.\n"
+		"On foot, B / Q (+ stick) = SNAP one square through the yellow bars. Never into a hazard.\n"
+		+ "The snap is a blink, like a press-stud: 2 m in any of 8 directions. You keep your speed. No tool needed (the gold pedestal just adds the crown).\n"
+		+ "Knit's TOOLS: D-pad up / 1 = pins, right / 2 = spare buttons, down / 3 = scissors, left / 4 = tape, or hold LB / R for the wheel. X / E uses the tool.\n"
 		+ "Blinks pass through THIN YELLOW BARS (not solid walls). You're briefly invulnerable.\n"
 		+ "CAN'T MOVE INTO CHECK: a blink into a hazard is refused. Find the safe square.\n"
 		+ "After a blink, a gold disc on you fills up clockwise: when it's full you can blink again. Blink MID-JUMP to cross the long gap at the end.",
@@ -414,7 +461,7 @@ func _build() -> void:
 	# ---- 8: Checker --------------------------------------------------------
 	b.plat(0, 1.5, -152.1, -156.1, 6.0, C_PAD)
 	_section("8 - SPARE BUTTONS",
-		"Step on the red pedestal to unlock SPARE BUTTONS. D-pad right (key 2) selects them.\n"
+		"Step on the red pedestal to unlock SPARE BUTTONS. D-pad right / 2 selects them.\n"
 		+ "Walk over or land on loose buttons to collect them (max 8). The big counter bottom-right shows how many you have.\n"
 		+ "With spare buttons selected, X / E: in the AIR = drop one just ahead of your feet. On the GROUND = TOSS one about 3 m ahead.\n"
 		+ "Then BLINK (B / Q) toward the button: you land perfectly on top.\n"
@@ -482,12 +529,12 @@ func _build_craft_yard() -> void:
 	b.block(-20.6, -20.0, 0.0, 0.6, 48.6, 80.6, C_WALL)
 	b.block(20.0, 20.6, 0.0, 0.6, 48.6, 80.6, C_WALL)
 	b.block(-20.6, 20.6, 0.0, 0.6, 80.0, 80.6, C_WALL)
-	b.label(Vector3(0.0, 4.0, 50.0), "CRAFT YARD\nKnit: D-pad up = pins. X fires your ONE pin at the green target (CORK, FELT and PAPER only).\nPress X again to pull it back. B always blinks")
+	b.label(Vector3(0.0, 4.0, 50.0), "CRAFT YARD\nPins stick in cork, felt and paper")
 	# pin gallery: a cork wall and a cork ceiling to swing from
 	b.block(-18.0, -16.0, 0.0, 9.0, 52.0, 66.0, cork, ["soft"])
 	b.block(-16.0, -6.0, 8.0, 8.6, 52.0, 66.0, cork, ["soft"])
 	b.block(-6.0, -5.0, 0.0, 8.0, 52.0, 53.0, cork)
-	b.label(Vector3(-11.0, 6.0, 58.0), "PIN GALLERY\nFire your pin (X) into the cork ceiling,\nthen jump and hold X to swing from it")
+	b.label(Vector3(-11.0, 6.0, 58.0), "PIN GALLERY\nPin the ceiling, jump, hold X to swing")
 	# a glass wall: pins bounce off (tink)
 	b.block(-4.0, -3.6, 0.0, 4.0, 60.0, 66.0, Color(0.75, 0.95, 1.0), ["glass"])
 	# paper flap bridge: pin it flat to cross
@@ -498,19 +545,19 @@ func _build_craft_yard() -> void:
 	# felt crate: pull its pin to drag it under the ledge, then climb
 	b.block(5.0, 8.0, 0.0, 3.2, 64.0, 68.0, C_PUR)
 	b.felt_crate(Vector3(13.0, 0.8, 66.0), 1.6, Vector3.LEFT)
-	b.label(Vector3(10.0, 5.5, 66.0), "FELT CRATE\nStand by the ledge, fire your pin (X) into the crate,\npress X again to pull it over, then climb")
+	b.label(Vector3(10.0, 5.5, 66.0), "FELT CRATE\nPin it, X again to pull it over")
 	# sticky tape: steer it round the wall to the far ledge
 	b.block(12.0, 16.0, 0.0, 3.0, 72.0, 76.0, C_CARD)
 	b.block(2.0, 6.0, 0.0, 3.0, 72.0, 76.0, C_GRN)
 	b.block(7.0, 11.0, 0.0, 6.0, 68.0, 76.5, C_WALL)
-	b.tape_dispenser(Vector3(12.5, 3.0, 74.0), Vector3.LEFT)
+	b.tape_dispenser(Vector3(12.5, 3.0, 74.0), Vector3.BACK)  # runs along the wall; steer it left, round the end
 	b.paper_wall(-10.0, -6.0, 0.0, 4.0, 70.0, 70.2)
 	b.block(-10.6, -10.0, 0.0, 4.0, 70.0, 76.0, C_WALL)
 	b.block(-6.0, -5.4, 0.0, 4.0, 70.0, 76.0, C_WALL)
 	b.block(-10.6, -5.4, 4.0, 4.4, 70.0, 76.0, C_WALL)
 	b.token(Vector3(-8.0, 1.2, 74.0), self)
-	b.label(Vector3(-8.0, 5.5, 69.0), "SCISSORS\nD-pad down for scissors, stand at the dotted line, press X: cut along the dotted line")
-	b.label(Vector3(9.0, 8.0, 77.0), "STICKY TAPE (anyone)\nStand at the dispenser, press Y / F, steer the tape\nround the wall until it sticks to the far ledge\n(Or D-pad left for the tape tool: X lays tape from your feet)")
+	b.label(Vector3(-8.0, 5.5, 69.0), "SCISSORS (D-pad down / 3)\nFace the dotted line, press X")
+	b.label(Vector3(9.0, 8.0, 77.0), "STICKY TAPE\nY / F at the dispenser, steer it round the wall")
 	# a cork plank hung high on a wall: pull your pin out of it and it falls into a step up to the ledge with the token
 	b.block(8.0, 10.0, 0.0, 8.0, 49.0, 56.0, C_WALL)
 	b.block(10.0, 13.0, 0.0, 4.6, 52.6, 56.0, C_GRN)
@@ -520,10 +567,8 @@ func _build_craft_yard() -> void:
 	b.paint_pad(Vector3(-15.5, 0.075, 72.5), Vector3(4.0, 0.15, 3.0))
 	b.block(-19.5, -11.5, 0.0, 5.0, 76.0, 79.5, C_GRN)
 	b.token(Vector3(-15.5, 5.6, 77.8), self)
-	b.label(Vector3(-15.5, 7.5, 71.0), "PAINT BRUSH
-Hold LB, pick the brush. Stand on the felt pad (pink border), press X: it becomes JELLY.
-Jump, curl, land on it: jelly bounces the Marble up to the ledge. X again washes it back")
-	b.label(Vector3(14.0, 7.5, 51.0), "DROPPING PLANK\nFire your pin (X) into the cork plank, then press X again to pull it: it falls.\nClimb the new step to reach the ledge")
+	b.label(Vector3(-15.5, 7.5, 71.0), "PAINT BRUSH (5 or LB wheel)\nX on the felt pad turns it to jelly")
+	b.label(Vector3(14.0, 7.5, 51.0), "DROPPING PLANK\nPin the plank, X again: it falls")
 
 
 func _build_arena() -> void:
@@ -538,12 +583,12 @@ func _build_arena() -> void:
 	b.block(1.5, 20.6, 0.0, 0.6, 7.4, 8.0, C_WALL)
 	b.board_door(Vector3(-10.0, 0.0, 10.0), 1, "BOARD 1: THE SEWING BOX", self)
 	b.section_trigger(-1, Vector3(0, 6.0, 44.0), Vector3(40.0, 12.0, 72.0), self)
-	b.signpost(Vector3(-6.0, 5.0, 16.0), ARENA_TITLE + "\n" + ARENA_HINT)
+	b.signpost(Vector3(-14.0, 5.0, 11.0), ARENA_TITLE + "\n" + ARENA_HINT.get_slice("\n", 0))
 
 	# sticky tape practice: two platforms, a 6 m gap
 	b.block(5.0, 9.0, 0.0, 1.0, 8.5, 11.5, C_CARD)
 	b.block(15.0, 19.0, 0.0, 1.0, 8.5, 11.5, C_CARD)
-	b.label(Vector3(12.0, 5.0, 10.0), "STICKY TAPE: stand at the edge and press X (tape tool, D-pad left). It bridges to a platform at the same height.")
+	b.label(Vector3(12.0, 5.0, 10.0), "TAPE BRIDGE (D-pad left / 4)\nX at the edge")
 
 	# glass platform with a slam hole (left)
 	b.block(-19.0, -17.0, 0.0, 3.0, 14.0, 20.0, C_BLUE)
@@ -588,11 +633,11 @@ func _build_arena() -> void:
 	b.ramp(Vector3(18.0, 4.0, 42.0), Vector3(18.0, 0.0, 30.0), 4.0, C_YEL)
 	b.ramp(Vector3(18.0, 0.0, 27.0), Vector3(18.0, 1.2, 24.5), 4.0, C_ORG, 0.5)
 	b.block(15.0, 20.0, 0.0, 0.08, 12.0, 18.0, LevelBuilder.FELT, ["felt"])
-	b.label(Vector3(18.0, 6.5, 44.0), "ROLL, POP & CHARGE\nRT or LT to curl, hold B or X to charge")
+	b.label(Vector3(18.0, 6.5, 44.0), "ROLL, POP & CHARGE\nCurl, hold B / Q on the ground to charge")
 
 	# checker ledge (right)
 	b.block(9.0, 13.0, 0.0, 4.0, 30.0, 34.0, C_PUR)
-	b.label(Vector3(11.0, 6.5, 32.0), "SPARE BUTTONS: D-pad right, then X (infinite here)\nAir = drop, ground = toss, blink (B) onto one")
+	b.label(Vector3(11.0, 6.5, 32.0), "SPARE BUTTONS (D-pad right / 2)\nX drops or tosses one")
 
 	# marble runner: climb the tower (from the glass platform), curl up and roll (left middle)
 	b.block(-19.5, -17.5, 0.0, 5.5, 20.0, 21.5, C_CARD)
@@ -608,7 +653,7 @@ func _build_arena() -> void:
 	run.append(Vector3(-12.0, 0.05, 23.0))
 	b.trough(run, 1.6, 0.7, C_ORG)
 	b.block(-6.6, -6.0, 0.0, 1.4, 21.4, 24.6, LevelBuilder.FELT, ["felt"])  # felt bumper: the smooth run is fast, this soaks up the speed
-	b.label(Vector3(-18.5, 10.5, 22.0), "MARBLE RUNNER\nClimb the tower from the glass platform,\ncurl up and roll down")
+	b.label(Vector3(-18.5, 10.5, 22.0), "MARBLE RUNNER\nClimb the tower, curl and roll")
 
 	# characters: step on a pedestal to switch (Knit has every move plus yarn; Taw has the old set)
 	b.character_pedestal(Vector3(-6.0, 0.0, 13.0), "taw", Color(0.25, 0.45, 1.0))
@@ -621,7 +666,7 @@ func _build_arena() -> void:
 	# pivot pins for Knit's swing (right middle)
 	for pp in [Vector3(8.0, 0.0, 15.0), Vector3(12.5, 0.0, 21.0), Vector3(7.5, 0.0, 25.0), Vector3(12.0, 0.0, 27.5)]:
 		b.pivot_pin(pp)
-	b.label(Vector3(10.0, 4.8, 20.0), "PINS (Knit, X / E)\nAs the ball: hold X near a pin to spin round it, let go to FLING.\nOn foot: jump, then hold X under an overhead pin to hang")
+	b.label(Vector3(10.0, 4.8, 20.0), "PIVOT PINS (Knit)\nAs the ball, hold X / E near one")
 
 	# the swing gap: overhead pins stuck in a cork beam across a 12 m drop (off the east edge)
 	b.block(30.6, 37.0, -1.0, 0.0, 19.0, 27.0, C_GRN)
@@ -629,7 +674,7 @@ func _build_arena() -> void:
 	b.block(31.2, 32.0, 0.0, 7.4, 22.6, 23.4, Color(0.72, 0.52, 0.34))  # post on the far side
 	b.overhead_pin(Vector3(23.0, 7.0, 23.0), Vector3.DOWN)
 	b.overhead_pin(Vector3(27.5, 7.0, 23.0), Vector3.DOWN)
-	b.label(Vector3(25.0, 10.0, 23.0), "SWING GAP (Knit)\nJump off the edge, hold X near an overhead pin\nto hang and swing, let go to fling across")
+	b.label(Vector3(25.0, 10.0, 23.0), "SWING GAP (Knit)\nJump, hold X under a pin")
 
 	# rook turrets for bullet-hell practice (back)
 	b.block(-10.0, -6.0, 0.0, 0.02, 26.5, 46.0, C_LANE)
@@ -699,6 +744,7 @@ func _start_autotest_bullets() -> void:
 	])
 
 
+var _snipped := false  # --autotest-tools: the scissors finished the cut
 var _paint_max := [0.0, 0.0]  # --autotest-paint: highest point on felt, then on jelly
 
 
@@ -716,22 +762,30 @@ func _autotest_tick() -> void:
 		print("[t=%d] FACING facing=(%.2f,%.2f) face_axis=(%.2f,%.2f) vel=(%.1f,%.1f) face_dot_cam=%.2f" % [
 			_tick, player.facing.x, player.facing.z, face.x, face.z, player.velocity.x, player.velocity.z,
 			Vector2(face.x, face.z).normalized().dot(Vector2(cam.x, cam.z).normalized())])
-	if _tick == 480 and "--autotest-tools" in OS.get_cmdline_user_args():
-		print("tools walk final pos=%s (wall at z=70.1)" % [player.global_position])
+	if "--autotest-tools" in OS.get_cmdline_user_args():
+		if _tick == 50:  # wheel held 10-40 pointing right, released at 40: spare buttons
+			check(player.tool == "buttons", "tool wheel picked spare buttons (tool=%s)" % player.tool)
+		elif _tick == 65:
+			check(player.tool == "scissors", "scissors selected (tool=%s)" % player.tool)
+		elif _tick == 480:
+			check(_snipped, "scissors finished the cut")
+			check(player.global_position.z > 70.8, "walked through the cut paper wall (z=%.2f, wall at 70.1)" % player.global_position.z)
 	if "--autotest-pawn" in OS.get_cmdline_user_args():
 		if _tick == 45:
 			set_meta("pawn_x0", player.global_position.x)
 		elif _tick == 120:
 			var dx: float = player.global_position.x - float(get_meta("pawn_x0"))
-			print("pawn hop dx=%.2f %s" % [dx, "OK" if dx > 1.2 else "BAD"])
+			check(dx > 1.2, "pawn en passant side-hop dx=%.2f" % dx)
 		elif _tick == 245:
-			print("pawn stamp vy=%.1f stamping=%s %s" % [player.velocity.y, player.stamping, "OK" if player.stamping and player.velocity.y < -20.0 else "BAD"])
+			check(player.stamping and player.velocity.y < -20.0, "pawn tap-down stamp vy=%.1f stamping=%s" % [player.velocity.y, player.stamping])
 	if _tick == 590 and "--autotest-fall" in OS.get_cmdline_user_args():  # respawned and standing: must face away from the camera
 		var km := player.get("_knit_model") as Node3D
 		var fwd: Vector3 = km.global_basis.z if km != null else Vector3.ZERO
-		print("fall respawn facing %s (facing=%s model=%s)" % ["OK" if player.facing.z < -0.9 and fwd.z < -0.9 else "BAD", player.facing, fwd])
+		check(player.facing.z < -0.9 and fwd.z < -0.9, "fall respawn faces away from the camera (facing=%s model=%s)" % [player.facing, fwd])
+	if _tick == 800 and "--autotest-tape" in OS.get_cmdline_user_args():
+		check(get_tree().get_nodes_in_group("tape").size() > 0, "dispenser tape stuck to the far ledge")
 	if _tick == 480 and "--autotest-bridge" in OS.get_cmdline_user_args():
-		print("bridge walk final pos=%s" % [player.global_position])
+		check(player.global_position.x > 15.0 and player.global_position.y > 0.5, "walked across the tape bridge (pos=%s)" % [player.global_position])
 	if _tick == 100 and "--autotest-crafts" in OS.get_cmdline_user_args():  # on to the droppable panel
 		player.global_position = Vector3(15.5, 0.85, 50.9)
 		player.set("facing", Vector3.LEFT)
@@ -739,7 +793,7 @@ func _autotest_tick() -> void:
 	if _tick == 300 and "--autotest-crafts" in OS.get_cmdline_user_args():
 		for pnl in get_tree().get_nodes_in_group("droppable"):
 			var pp: Vector3 = (pnl as Node3D).global_position
-			print("panel %s y=%.2f pin_out=%s" % ["dropped" if pp.y < 2.0 else "NOT dropped", pp.y, player.pin_out])
+			check(pp.y < 2.0, "droppable panel fell (y=%.2f pin_out=%s)" % [pp.y, player.pin_out])
 	if "--autotest-paint" in OS.get_cmdline_user_args():
 		var y := player.global_position.y
 		if _tick < 150:
@@ -748,14 +802,34 @@ func _autotest_tick() -> void:
 			_paint_max[1] = maxf(_paint_max[1], y)
 		if _tick == 170:
 			var pads := get_tree().get_nodes_in_group("paintable")
-			print("pad painted=%s jelly=%s" % [pads[0].get("painted"), pads[0].is_in_group("jelly")])
+			check(pads[0].get("painted") and pads[0].is_in_group("jelly"), "felt pad painted into jelly")
 		if _tick == 420:
-			print("paint felt max_y=%.2f jelly max_y=%.2f -> %s" % [_paint_max[0], _paint_max[1],
-				"PAINT OK" if _paint_max[1] > 5.5 and _paint_max[0] < 4.0 else "PAINT BAD"])
+			check(_paint_max[1] > 5.5 and _paint_max[0] < 4.0, "felt deadens, jelly bounces (felt max_y=%.2f jelly max_y=%.2f)" % [_paint_max[0], _paint_max[1]])
 	if _tick == 600:
 		var placed := get_tree().get_nodes_in_group("placed_checker").size()
 		var kinged := get_tree().get_nodes_in_group("kinged").size()
 		print("placed checkers=%d kinged=%d stack=%d" % [placed, kinged, player.checker_stack])
+	if _tick == 480 and "--autotest-arena" in OS.get_cmdline_user_args():
+		check(in_arena and player.infinite_checkers and "king" in player.pieces_owned, "walked back into the practice arena (pieces=%s)" % [player.pieces_owned])
+	if _tick % 20 == 0 and player.taping:
+		print("[t=%d] HEAD %s heading %s" % [_tick, player.tape_head, player.tape_heading])
+	if _tick == 450:
+		var p := player.global_position
+		if "--autotest-bullets" in OS.get_cmdline_user_args():
+			check(p.z < -211.0, "blinked through the first bullet wall (z=%.2f)" % p.z)
+		elif "--autotest-swing" in OS.get_cmdline_user_args():
+			check(p.x > 30.6 and p.y > 0.0, "swung across the gap onto the far ledge (pos=%s)" % [p])
+		elif "--autotest-yarn" in OS.get_cmdline_user_args():
+			check(seen("Fling!"), "yarn latch flung the ball")
 	if _tick >= 900:
-		print("AUTOTEST DONE deaths=%d" % player.deaths)
-		get_tree().quit()
+		var args := OS.get_cmdline_user_args()
+		if "--autotest" in args:
+			check(player.deaths == 0 and seen("PERFECT"), "move check: no deaths and a PERFECT tap (deaths=%d)" % player.deaths)
+		elif "--autotest-pieces" in args:
+			var placed := get_tree().get_nodes_in_group("placed_checker").size()
+			var kinged := get_tree().get_nodes_in_group("kinged").size()
+			check(seen("CHECK!"), "blink into a hazard is refused")
+			check(placed >= 3 and kinged >= 1 and player.deaths == 0, "buttons tossed, dropped and kinged (placed=%d kinged=%d)" % [placed, kinged])
+		elif "--autotest-runner" in args:
+			check(player.global_position.x > -10.0 and player.deaths == 0, "rolled down the marble run (pos=%s)" % [player.global_position])
+		autotest_done()

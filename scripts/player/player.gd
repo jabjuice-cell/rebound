@@ -1192,7 +1192,10 @@ func give_pin() -> void:
 func _start_tape() -> void:
 	taping = true
 	if dispenser != null:
-		tape_head = dispenser.global_position + Vector3.UP * 0.35
+		# from the dispenser's mouth, just above the floor: the trigger area sits 1 m up, and a tape that high
+		# could never find a ledge within stick_drop below it
+		var mouth: Vector3 = dispenser.get("mouth") if dispenser.get("mouth") != null else dispenser.global_position + Vector3.DOWN
+		tape_head = mouth + Vector3.UP * 0.35
 		tape_heading = dispenser.get_meta("facing", Vector3.FORWARD)
 	else:  # the tape tool: lay it from Knit's feet, the way it's facing
 		tape_head = global_position + Vector3.DOWN * (_half_height() - 0.35) + facing * 0.8

@@ -29,9 +29,10 @@ func sample() -> InputFrame:
 		f.tool_direct = "scissors"
 	elif Input.is_action_just_pressed("tool_left"):
 		f.tool_direct = "tape"
-	var keys := ["pins", "buttons", "scissors", "tape"]
-	for i in 4:
+	var keys := ["pins", "buttons", "scissors", "tape", "paint"]
+	for i in keys.size():
 		if Input.is_action_just_pressed("tool_%d" % (i + 1)):
 			f.tool_direct = keys[i]
+	f.wheel_held = Input.is_action_pressed("tool_wheel")  # LB / R: the same field the scripted tool-wheel test drives
 	f.restart = Input.is_action_just_pressed("restart")
 	return f
