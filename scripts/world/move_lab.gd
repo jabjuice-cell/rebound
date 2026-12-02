@@ -116,6 +116,17 @@ func _ready() -> void:
 			{"from": 230, "to": 300, "input": "b"},                             # ...and charge (Knit's yarn follows the arc)
 			{"from": 360, "to": 420, "input": "move", "value": Vector2(1, 0)},
 		])
+	elif "--autotest-yeoyo" in args:  # Yeo-Yo (Knit's moves, a yo-yo body and cord): run, jump, curl, roll
+		_autotest = true
+		player.set_character("yeoyo")
+		player.set("facing", Vector3.BACK)
+		(player.get("_visual") as Node3D).rotation.y = 0.0
+		player.input_source = ScriptedInputSource.new([
+			{"from": 20, "to": 90, "input": "move", "value": Vector2(0, 1)},
+			{"from": 110, "to": 150, "input": "jump"},
+			{"from": 200, "to": 400, "input": "curl"},
+			{"from": 230, "to": 330, "input": "move", "value": Vector2(1, 0)},
+		])
 	elif "--autotest-swing" in args:  # run off the east edge, hang from the overhead pin, fling across
 		_autotest = true
 		_enter_arena()
@@ -319,7 +330,7 @@ func _refresh_hud() -> void:
 	if player.charging:
 		form += " (charging)"
 	var blink := "ready" if player.king_cooldown <= 0.0 else "%.1f s" % player.king_cooldown
-	form = ("Knit, " if player.character == "knit" else "Taw, ") + form
+	form = ({"knit": "Knit, ", "yeoyo": "Yeo-Yo, "}.get(player.character, "Taw, ")) + form
 	if player.latched:
 		form += " (swinging)"
 	var where := "Practice arena" if in_arena else "Section %d / %d" % [current + 1, sections.size()]
@@ -519,7 +530,11 @@ func _build_scenery() -> void:
 	add_child(slab)
 	slab.position = c - Vector3(0, 0.5, 0)
 	var wall_top := LevelBuilder.embroidery_backdrop(self, c, 68.0, c.y, 30, 190.0 / 68.0)
-	LevelBuilder.sky_band(self, c, 68.0, 190.0 / 68.0, wall_top, 45.0)
+	LevelBuilder.sky_band(self, c, 68.0, 190.0 / 68.0, wall_top - 13.5, wall_top + 16.5, "workbench", 0.08)  # 30 m tall, true aspect; the plain bottom fade hides behind the wall, tabletop line just above it  # the lab is the workbench
+	for we in find_children("*", "WorldEnvironment", true, false):  # no oval above the band: sky matches its top edge
+		var sm := ((we as WorldEnvironment).environment.sky.sky_material) as ProceduralSkyMaterial
+		sm.sky_top_color = Color("e5d08f")
+		sm.sky_horizon_color = Color("e5d08f")
 	LevelBuilder.scatter_felt_trees(self, c, 40.0, 64.0, c.y, 30, 4321, 190.0 / 68.0)
 
 
@@ -663,6 +678,8 @@ func _build_arena() -> void:
 	b.label(Vector3(0.0, 3.0, 13.5), "BUTTON\nslow and precise: snap + spare buttons")
 	b.character_pedestal(Vector3(6.0, 0.0, 13.0), "knit", Color(1.0, 0.55, 0.82))
 	b.label(Vector3(6.0, 3.0, 13.0), "KNIT\nfast: charge + pin swing")
+	b.character_pedestal(Vector3(12.0, 0.0, 13.0), "yeoyo", Color("e8408a"))
+	b.label(Vector3(12.0, 3.0, 13.0), "YEO-YO\nKnit's moves, a yo-yo")
 
 	# pivot pins for Knit's swing (right middle)
 	for pp in [Vector3(8.0, 0.0, 15.0), Vector3(12.5, 0.0, 21.0), Vector3(7.5, 0.0, 25.0), Vector3(12.0, 0.0, 27.5)]:
@@ -749,6 +766,34 @@ var _snipped := false  # --autotest-tools: the scissors finished the cut
 var _paint_max := [0.0, 0.0]  # --autotest-paint: highest point on felt, then on jelly
 
 
+var _yo_cord_a := Vector3.ZERO
+var _yo_y_max := 0.0
+var _yo_x0 := 0.0
+
+
+## --autotest-yeoyo: the visual is built, the cord follows the body, and the pose sequence (run, jump, curl, roll) works.
+func _yeoyo_checks() -> void:
+	var yarn := player.get("_yarn") as Node3D
+	var tail: PackedVector3Array = yarn.get("_tail")
+	_yo_y_max = maxf(_yo_y_max, player.global_position.y)
+	if _tick == 5:
+		check(player.character == "yeoyo" and player.can("swing") and player.can("pins") and player.can("charge"), "Yeo-Yo has Knit's moves")
+		check(player.get("_yo_wheel") != null and (player.get("_shoulders") as Array).size() == 2 and player.get("_tool_holder") != null, "Yeo-Yo body, mitts and tool holder built")
+		check(yarn.visible and (player.get("_hand") as Node).is_inside_tree(), "cord shown, hand attach point in the tree")
+	elif _tick == 30:
+		_yo_cord_a = tail[tail.size() - 1] - player.global_position
+	elif _tick == 80:
+		var d := (tail[tail.size() - 1] - player.global_position).distance_to(_yo_cord_a)
+		check(tail.size() > 5 and float(yarn.get("tail_seg")) > 0.06 and d > 0.4, "cord trails the running body (end moved %.2f m relative to it)" % d)
+	elif _tick == 130:
+		check(_yo_y_max > 1.5, "jumped (max y=%.2f)" % _yo_y_max)
+	elif _tick == 250:
+		_yo_x0 = player.global_position.x
+		check(player.form == Player.Form.MARBLE and float(player.get("_limb_out")) < 0.05, "curled into the wheel (limb_out=%.2f)" % float(player.get("_limb_out")))
+	elif _tick == 340:
+		check(player.global_position.x - _yo_x0 > 2.0, "rolled right (dx=%.2f)" % (player.global_position.x - _yo_x0))
+
+
 func _autotest_tick() -> void:
 	_tick += 1
 	if _tick % 30 == 0:
@@ -779,6 +824,8 @@ func _autotest_tick() -> void:
 			check(dx > 1.2, "pawn en passant side-hop dx=%.2f" % dx)
 		elif _tick == 245:
 			check(player.stamping and player.velocity.y < -20.0, "pawn tap-down stamp vy=%.1f stamping=%s" % [player.velocity.y, player.stamping])
+	if "--autotest-yeoyo" in OS.get_cmdline_user_args():
+		_yeoyo_checks()
 	if _tick == 590 and "--autotest-fall" in OS.get_cmdline_user_args():  # respawned and standing: must face away from the camera
 		var km := player.get("_knit_model") as Node3D
 		var fwd: Vector3 = km.global_basis.z if km != null else Vector3.ZERO

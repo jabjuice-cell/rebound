@@ -1,0 +1,68 @@
+Round 4 checks
+Mode: built-in image generation. No pixel editing applied.
+Metric: mean absolute RGB difference (0-255). Lower is better. Boundary differences are diagnostics, not proof of seamless tiling.
+LR = opposite left/right edge columns, TB = opposite top/bottom rows; interior metrics compare adjacent centre columns/rows.
+
+01-pink-jelly-v1.png: 1254x1254
+Intended repeat: both axes
+  LR seam: mean=4.476; RGB=2.639,6.144,4.645
+  TB seam: mean=4.728; RGB=1.864,6.860,5.461
+  Interior LR: mean=3.252; RGB=1.561,5.032,3.163
+  Interior TB: mean=3.306; RGB=1.356,5.176,3.388
+Visual: Glossy pink jelly, bubbles and glitter. No lettering or perspective.
+
+02-acrylic-glass-v1.png: 1254x1254
+Intended repeat: both axes
+  LR seam: mean=1.614; RGB=2.459,1.284,1.098
+  TB seam: mean=1.418; RGB=1.686,1.530,1.040
+  Interior LR: mean=0.806; RGB=0.907,0.867,0.644
+  Interior TB: mean=1.013; RGB=1.123,1.051,0.866
+Visual: Pale blue acrylic appearance with faint scratches. Opaque RGB depiction of transparent material; actual transparency is not supplied.
+
+03-drawing-pin-hazard-v1.png: 1254x1254
+Intended repeat: both axes
+  LR seam: mean=29.546; RGB=64.091,12.619,11.927
+  TB seam: mean=46.944; RGB=101.341,18.984,20.506
+  Interior LR: mean=7.201; RGB=10.267,6.680,4.656
+  Interior TB: mean=17.284; RGB=14.250,19.360,18.243
+Visual: Red/black pin-head diagonal stripes. Local gloss/dark gaps remain baked in; stripe and pin continuity not certified.
+
+04-varnished-ruler-wood-v1.png: 1254x1254
+Intended repeat: both axes
+  LR seam: mean=6.200; RGB=3.640,6.356,8.605
+  TB seam: mean=9.929; RGB=3.841,10.265,15.681
+  Interior LR: mean=3.621; RGB=2.704,4.577,3.583
+  Interior TB: mean=9.776; RGB=5.219,10.659,13.451
+Visual: Pale varnished wood with ruler ticks and no numbering.
+
+05-felt-chequerboard-v1.png: 1254x1254
+Intended repeat: both axes
+  LR seam: mean=22.366; RGB=16.415,24.667,26.015
+  TB seam: mean=30.074; RGB=17.713,36.570,35.940
+  Interior LR: mean=12.682; RGB=5.845,17.673,14.527
+  Interior TB: mean=17.324; RGB=5.817,25.041,21.113
+Visual: 4x4 teal/cream felt chequerboard with coral blanket stitching. Grid and stitch edge continuity not certified.
+
+06-cardboard-castle-wall-v1.png: 1254x1254
+Intended repeat: both axes
+  LR seam: mean=13.158; RGB=11.998,14.053,13.422
+  TB seam: mean=18.374; RGB=16.593,19.243,19.285
+  Interior LR: mean=9.728; RGB=9.210,11.494,8.481
+  Interior TB: mean=10.822; RGB=10.351,12.493,9.624
+Visual: Kraft cardboard, painted cream stone outlines, sparse flower embroidery. Edge alignment not certified.
+
+07-felt-banners-v1.png: 1536x1024
+Background corner RGB: [(253, 253, 253), (255, 255, 254), (254, 254, 254), (253, 253, 253)]. Near-white; exact pure white not guaranteed.
+Visual: Six separate front-view banners; requested colours and different flower motifs present.
+
+08-collectible-patches-v1.png: 1254x1254
+Background corner RGB: [(253, 253, 253), (255, 255, 255), (254, 253, 254), (253, 253, 253)]. Near-white; exact pure white not guaranteed.
+Visual: Four separate collectibles: star, keyhole token, heart, rosette ribbon.
+
+09-workbench-panorama-v1.png: 2172x724
+Intended repeat: left-to-right only; TB is diagnostic only
+  LR seam: mean=12.655; RGB=13.206,11.941,12.818
+  TB seam: mean=43.049; RGB=24.399,30.516,74.231
+  Interior LR: mean=2.025; RGB=1.778,2.323,1.974
+  Interior TB: mean=24.949; RGB=21.919,28.092,24.835
+Visual: Wide workbench, pencil pots, thread spools, cutting mat, sleeping cat; lower area fades to plain cream. Foreground props are sharper than requested soft focus, and cutting mat retains perspective despite orthographic prompt. Horizontal repeat not certified.

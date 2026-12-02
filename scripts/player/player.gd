@@ -37,10 +37,11 @@ const KNIT_YARN := Color(1.0, 0.5, 0.78)  # the glowing glass thread
 ## What each character can do. Knit: fast and far. Dama: careful and precise. Taw: the old all-rounder.
 const CHARACTER_MOVES := {
 	"knit": ["charge", "swing", "pins"],
+	"yeoyo": ["charge", "swing", "pins"],  # Yeo-Yo: Knit's exact moveset (and tuning), a yo-yo to look at
 	"button": ["blink", "checker", "charge"],
 	"taw": ["blink", "checker", "charge"],
 }
-const CHARACTER_COLORS := {"knit": Color(1.0, 0.55, 0.82), "button": Color(0.2, 0.75, 0.75), "taw": Color(0.4, 0.6, 1.0)}
+const CHARACTER_COLORS := {"knit": Color(1.0, 0.55, 0.82), "yeoyo": Color("e8408a"), "button": Color(0.2, 0.75, 0.75), "taw": Color(0.4, 0.6, 1.0)}
 ## Knit's craft tools (X uses the selected one; B always blinks). Paint is shown but not built yet.
 const TOOLS := ["pins", "buttons", "tape", "scissors", "paint"]
 const TOOL_NAMES := {"pins": "Pins", "buttons": "Spare buttons", "tape": "Sticky tape", "scissors": "Scissors", "paint": "Paint brush"}
@@ -379,7 +380,7 @@ func can(move: String) -> bool:
 func _apply_character_tuning() -> void:
 	if _base_tuning.is_empty():
 		return
-	var c: Dictionary = Rules.physics.get("characters", {}).get(character, {})
+	var c: Dictionary = Rules.physics.get("characters", {}).get("knit" if character == "yeoyo" else character, {})
 	roll_max_speed = _base_tuning["roll_max_speed"] * float(c.get("roll_speed_mult", 1.0))
 	roll_accel = _base_tuning["roll_accel"] * float(c.get("roll_accel_mult", 1.0))
 	turn_rate = _base_tuning["turn_rate"] * float(c.get("turn_mult", 1.0))
@@ -797,7 +798,10 @@ func _release_latch() -> void:
 func _update_yarn(delta: float) -> void:
 	if _yarn == null:
 		return
-	_yarn.visible = character == "knit"
+	_yarn.visible = character == "knit" or character == "yeoyo"
+	if character == "yeoyo":
+		_update_cord(delta)
+		return
 	if character != "knit":
 		return
 	var body := _body.global_position
@@ -817,6 +821,17 @@ func _update_yarn(delta: float) -> void:
 	_yarn.update(delta, anchor, form == Form.MARBLE, bottom, charging, charge_dir, k, latched, global_position, attach, _charge_path)
 
 
+## Yeo-Yo's cord: tied at the axle, trails behind (never aims a charge, never lays a strand); taut to the pin while swinging.
+func _update_cord(delta: float) -> void:
+	var fwd := _visual.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.01 else facing
+	var anchor := _body.global_position - fwd * 0.4 + Vector3.DOWN * 0.2
+	var bottom := global_position - Vector3.UP * _half_height()
+	var attach := pin_pos if latch_mode != "orbit" else Vector3(pin_pos.x, global_position.y, pin_pos.z)
+	_yarn.update(delta, anchor, false, bottom, false, charge_dir, 0.0, latched, global_position, attach, _charge_path)
+
+
 ## Switch between Knit (yarn creature) and Taw (glass marble).
 func set_character(id: String) -> void:
 	if id == character:
@@ -834,6 +849,9 @@ func set_character(id: String) -> void:
 	_apply_piece_color()
 	_animate_form(true)
 	if _yarn != null:
+		var cord := character == "yeoyo"
+		_yarn.set_cord(cord)
+		_yarn.set_color(Color(0.96, 0.9, 0.74) if cord else yarn_col)
 		_yarn.reset()
 	_say("Now playing: %s" % character.capitalize(), CHARACTER_COLORS.get(character, Color.WHITE))
 	status_changed.emit()
@@ -2216,6 +2234,8 @@ func _build_visuals() -> void:
 func _build_character() -> void:
 	if character == "knit":
 		_build_knit()
+	elif character == "yeoyo":
+		_build_yeoyo()
 	elif character == "button":
 		_build_button()
 	else:
@@ -2579,7 +2599,7 @@ var _knit_names: Dictionary = {}  # clip -> animation name in the imported playe
 var _knit_clip := ""
 var _tool_holder: Node3D
 var _tool_models: Dictionary = {}  # tool -> Node3D
-var _hand: BoneAttachment3D
+var _hand: Node3D  # Knit: a BoneAttachment3D on the right hand; Yeo-Yo: a node on the right mitt
 var _blades: Array = []
 var _confetti: Array = []
 var _curls: YarnCurls
@@ -2669,7 +2689,10 @@ func _apply_knit_model() -> void:
 	_curls = null
 	var skel := inst.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skel != null:
-		_build_tool_holder(skel)
+		var hand := BoneAttachment3D.new()
+		hand.bone_name = "hand_1"
+		skel.add_child(hand)
+		_build_tool_holder(hand, inst)
 		var hair := StandardMaterial3D.new()  # thick soft yarn strands, the same colour as Knit
 		hair.albedo_color = yarn_col
 		hair.roughness = 0.9
@@ -2718,10 +2741,8 @@ func _tool_part(mesh: Mesh, mat: Material, parent: Node3D, pos: Vector3, rot := 
 
 
 ## A BoneAttachment3D on the right hand holds one small procedural model per tool; only the selected one shows.
-func _build_tool_holder(skel: Skeleton3D) -> void:
-	_hand = BoneAttachment3D.new()
-	_hand.bone_name = "hand_1"
-	skel.add_child(_hand)
+func _build_tool_holder(hand: Node3D, confetti_parent: Node3D) -> void:
+	_hand = hand
 	_tool_holder = Node3D.new()
 	_hand.add_child(_tool_holder)
 	_tool_models.clear()
@@ -2858,7 +2879,7 @@ func _build_tool_holder(skel: Skeleton3D) -> void:
 	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	cm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	for i in 8:
-		var q := _tool_part(quad, cm, _knit_model, Vector3.ZERO)
+		var q := _tool_part(quad, cm, confetti_parent, Vector3.ZERO)
 		q.top_level = true
 		q.visible = false
 		_confetti.append(q)
@@ -2890,7 +2911,7 @@ static func _scissors_halves() -> Array:
 
 ## Every tick: the held tool (follows the hand, stays upright), the scissors snip and the head curls.
 func _knit_extras(delta: float) -> void:
-	if not is_instance_valid(_knit_anim) or _visual == null:
+	if (not is_instance_valid(_knit_anim) and character != "yeoyo") or _visual == null:
 		return
 	var out := _limb_out >= 0.6
 	_btn_hide = maxf(_btn_hide - delta, 0.0)
@@ -3029,6 +3050,207 @@ func _knit_animate(delta: float) -> void:
 	else:
 		_knit_play("idle", 0.2)
 	_knit_anim.advance(delta * rate)
+
+
+## Yeo-Yo: a candy-pink felt yo-yo. Two chunky domed halves stand on edge (discs left and right) round a dark axle,
+## with a big cartoon face on the front of the rim, floating white felt mitts and chunky felt shoes (no limbs).
+## Same moveset as Knit; the same limbs / tools machinery drives it. Its cord is the YarnFx tail (cream, longer).
+var _yo_wheel: Node3D  # halves, face and axle: spins about the axle (local X) as the body rolls
+var _yo_eyes: Node3D
+var _yo_spin := 0.0
+var _yo_flourish := -1.0  # seconds/0.9 into the idle "sleeper" spin, -1 = none
+var _yo_idle := 0.0
+
+
+func _yo_mat(base: StandardMaterial3D, coat := 0.0) -> StandardMaterial3D:
+	var m := base.duplicate() as StandardMaterial3D  # the shared craft material is cached: never edit it
+	m.uv1_world_triplanar = false  # the felt travels with the body instead of swimming past it
+	m.uv1_scale = Vector3.ONE * 3.0
+	if coat > 0.0:
+		m.clearcoat_enabled = true
+		m.clearcoat = coat
+		m.clearcoat_roughness = 0.2
+	return m
+
+
+func _build_yeoyo() -> void:
+	_knit_model = null
+	_knit_anim = null
+	_knit_clip = ""
+	_tool_holder = null
+	_curls = null
+	_tail_attach = null
+	_visual = Node3D.new()
+	add_child(_visual)
+	_body = Node3D.new()
+	_visual.add_child(_body)
+	_body.position.y = 0.25
+	_spin = Node3D.new()
+	_body.add_child(_spin)
+	_yo_wheel = Node3D.new()
+	_spin.add_child(_yo_wheel)
+	var pink := Color("e8408a")
+	var teal := Color("3cc8c8")
+	_glass_mat = _yo_mat(CraftMat.felt(pink.lightened(0.25)), 0.8)  # glossy clearcoat on the halves; glows while charging
+	_glass_mat.emission_enabled = true
+	_glass_mat.emission = pink
+	_glass_mat.emission_energy_multiplier = 0.0
+	var band_mat := _yo_mat(CraftMat.wool(teal.lightened(0.3)))
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.09, 0.05, 0.14)
+	dark.roughness = 0.35
+	var r := 0.45
+	var rim := CylinderMesh.new()
+	rim.top_radius = r
+	rim.bottom_radius = r
+	rim.height = 0.16
+	rim.radial_segments = 40
+	var dome := SphereMesh.new()
+	dome.radius = r
+	dome.height = r * 2.0
+	dome.radial_segments = 40
+	dome.rings = 20
+	var band := CylinderMesh.new()  # the turquoise rim band
+	band.top_radius = r + 0.012
+	band.bottom_radius = r + 0.012
+	band.height = 0.04
+	band.radial_segments = 40
+	var cap := SphereMesh.new()
+	cap.radius = 0.1
+	cap.height = 0.2
+	for side in [-1.0, 1.0]:
+		_mesh(rim, _glass_mat, _yo_wheel, Vector3(0.1 * side, 0, 0)).rotation.z = PI * 0.5
+		_mesh(dome, _glass_mat, _yo_wheel, Vector3(0.18 * side, 0, 0)).scale = Vector3(0.31, 1.0, 1.0)
+		_mesh(band, band_mat, _yo_wheel, Vector3(0.055 * side, 0, 0)).rotation.z = PI * 0.5
+		_mesh(cap, band_mat, _yo_wheel, Vector3(0.31 * side, 0, 0)).scale = Vector3(0.4, 1.0, 1.0)
+	var axle := CylinderMesh.new()  # the thin dark gap between the halves
+	axle.top_radius = r - 0.01
+	axle.bottom_radius = r - 0.01
+	axle.height = 0.05
+	axle.radial_segments = 40
+	_mesh(axle, dark, _yo_wheel, Vector3.ZERO).rotation.z = PI * 0.5
+	# the face, as decals on the front of the rim
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color.WHITE
+	white.roughness = 0.15
+	var shine := _unshaded(Color.WHITE)
+	_yo_eyes = Node3D.new()
+	_yo_wheel.add_child(_yo_eyes)
+	_yo_eyes.position = Vector3(0, 0.09, 0.44)
+	var eye_m := SphereMesh.new()
+	eye_m.radius = 0.13
+	eye_m.height = 0.26
+	var pupil_m := SphereMesh.new()
+	pupil_m.radius = 0.075
+	pupil_m.height = 0.15
+	var shine_m := SphereMesh.new()
+	shine_m.radius = 0.034
+	shine_m.height = 0.068
+	for side in [-1.0, 1.0]:
+		_mesh(eye_m, white, _yo_eyes, Vector3(0.18 * side, 0, 0)).scale = Vector3(0.75, 1.3, 0.4)
+		_mesh(pupil_m, dark, _yo_eyes, Vector3(0.185 * side, -0.015, 0.03)).scale = Vector3(0.9, 1.25, 0.4)
+		_mesh(shine_m, shine, _yo_eyes, Vector3(0.18 * side + 0.03, 0.06, 0.068))
+		_mesh(shine_m, shine, _yo_eyes, Vector3(0.18 * side - 0.02, -0.06, 0.064)).scale = Vector3.ONE * 0.55
+	var mouth_m := SphereMesh.new()
+	mouth_m.radius = 0.07
+	mouth_m.height = 0.14
+	_mesh(mouth_m, dark, _yo_wheel, Vector3(0, -0.14, 0.435)).scale = Vector3(2.5, 0.75, 0.35)
+	_mesh(mouth_m, _unshaded(Color(1.0, 0.45, 0.55)), _yo_wheel, Vector3(0, -0.16, 0.45)).scale = Vector3(1.2, 0.3, 0.25)
+	_iris = Node3D.new()  # the shared eye code squashes these; Yeo-Yo's eyes are animated in _yeoyo_animate
+	_yo_wheel.add_child(_iris)
+	_pupil = Node3D.new()
+	_yo_wheel.add_child(_pupil)
+
+	# floating felt shoes and mitts (no limbs): same rig as Knit's, so they swing, bob and tuck the same way
+	_iris_mat = _yo_mat(CraftMat.felt(Color.WHITE))  # mitts
+	var shoe_mat := _yo_mat(CraftMat.felt(teal.darkened(0.2)))
+	_limbs_root = Node3D.new()
+	_body.add_child(_limbs_root)
+	var shoe := SphereMesh.new()
+	shoe.radius = 0.19
+	shoe.height = 0.38
+	for side in [-1.0, 1.0]:
+		var hip := Node3D.new()
+		_limbs_root.add_child(hip)
+		hip.position = Vector3(0.2 * side, -0.33, 0.0)
+		var knee := Node3D.new()
+		hip.add_child(knee)
+		knee.position = Vector3(0, -0.28, 0)
+		_mesh(shoe, shoe_mat, knee, Vector3(0, -0.29, 0.06)).scale = Vector3(1.0, 0.75, 1.4)
+		_hips.append(hip)
+		_knees.append(knee)
+	var mitt := SphereMesh.new()
+	mitt.radius = 0.13
+	mitt.height = 0.26
+	var thumb := SphereMesh.new()
+	thumb.radius = 0.045
+	thumb.height = 0.09
+	var hand: Node3D = null
+	for side in [-1.0, 1.0]:
+		var sh := Node3D.new()
+		_limbs_root.add_child(sh)
+		sh.position = Vector3(0.47 * side, -0.02, 0.0)
+		_mesh(mitt, _iris_mat, sh, Vector3(0.0, -0.22, 0.0))
+		_mesh(thumb, _iris_mat, sh, Vector3(0.0, -0.16, 0.08))
+		sh.rotation.z = 0.5 * side
+		_shoulders.append(sh)
+		if side < 0.0:  # the right hand (screen right, seen from behind) holds the tools
+			hand = Node3D.new()
+			sh.add_child(hand)
+			hand.position = Vector3(0.0, -0.22, 0.0)
+	_build_crown()
+	_build_tool_holder(hand, _visual)
+
+
+## Visual layer on top of the shared limb rig (runs at the end of _update_visuals; time only, never gameplay).
+func _yeoyo_animate(delta: float, speed: float, on_floor: bool, flat: Vector3) -> void:
+	var marble := form == Form.MARBLE
+	var swing := clampf(speed / run_speed, 0.0, 1.0)
+	var ck := clampf(charge_t / ac_full, 0.0, 1.0) if charging else 0.0
+	var lid := 1.0 - 0.9 * sin(_eye_blink * PI) if _eye_blink > 0.0 else 1.0
+	var wide := 1.0 + 0.35 * _eye_wide
+	_yo_eyes.scale = Vector3(wide, wide * lid * (1.0 - 0.35 * ck), 1.0)
+	_yo_wheel.scale = Vector3.ONE * (1.0 + 0.11 * clampf(1.0 - _limb_out, 0.0, 1.0))  # the ball fills its collision sphere
+	_yo_wheel.position.y = -0.18 * clampf(_limb_out, 0.0, 1.0)  # the discs sit low, close over the shoes
+	_spin.basis = Basis.IDENTITY
+	var flourish := 0.0
+	if marble:
+		# a wheel: the discs face sideways to the heading and spin about the axle, rate = speed / radius
+		if speed > 0.5:
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(flat.x, flat.z), 1.0 - exp(-12.0 * delta))
+		var rate := speed / MARBLE_RADIUS
+		if charging:
+			rate = 10.0 + 40.0 * ck
+		_yo_spin = wrapf(_yo_spin + rate * delta, -PI, PI)
+		_yo_idle = 0.0
+	else:
+		_yo_spin = lerpf(wrapf(_yo_spin, -PI, PI), 0.0, 1.0 - exp(-10.0 * delta))
+		if on_floor and speed < 0.3 and not charging:
+			_yo_idle += delta
+			if _yo_flourish < 0.0 and _yo_idle >= 8.0:
+				_yo_flourish = 0.0  # the "sleeper": a quick spin in place, every ~8 s of standing
+		else:
+			_yo_idle = 0.0
+		# bouncy hop gait, a bigger lean and tilt, gentle bob when still, stretch in the air
+		_body.position.y += (absf(sin(_walk_phase)) * 0.1 * swing if on_floor else 0.0) + sin(_idle_t * 2.4) * 0.02 * (1.0 - swing)
+		if _flip_t < 0.0:
+			_body.rotation = Vector3(_lean * 1.4, 0.0, sin(_walk_phase) * 0.14 * swing + _turn_tilt)
+		if not on_floor:
+			var st := absf(clampf(velocity.y / 12.0, -1.0, 1.0))
+			_body.scale *= Vector3(1.0 - 0.06 * st, 1.0 + 0.12 * st, 1.0 - 0.06 * st)
+			if velocity.y < -1.0 and not latched:  # falling: both hands up
+				for i in _shoulders.size():
+					var sd := -1.0 if i == 0 else 1.0
+					_shoulders[i].rotation.z = lerp_angle(_shoulders[i].rotation.z, 2.4 * sd, 1.0 - exp(-18.0 * delta))
+	if _yo_flourish >= 0.0:
+		_yo_flourish += delta / 0.9
+		var e := 1.0 - pow(1.0 - minf(_yo_flourish, 1.0), 3.0)
+		flourish = TAU * 3.0 * e
+		_body.position.y += sin(PI * minf(_yo_flourish, 1.0)) * 0.1
+		if _yo_flourish >= 1.0:
+			_yo_flourish = -1.0
+			_yo_idle = 0.0
+	_yo_wheel.rotation.x = _yo_spin + flourish
 
 
 ## Button: a big glossy sewing button with a raised rim and four thread holes. Its top two holes are its eyes,
@@ -3238,6 +3460,8 @@ func _apply_piece_color() -> void:
 		eye = Color(0.3, 0.88, 0.92)  # aqua glass mitts until promoted
 	elif character == "button" and last == "":
 		eye = Color(1.0, 0.85, 0.5)  # cream mitts
+	elif character == "yeoyo":
+		eye = Color.WHITE  # white felt mitts, whatever the piece
 	_iris_mat.albedo_color = eye
 	_iris_mat.emission = eye * 0.5
 
@@ -3404,7 +3628,7 @@ func _update_visuals(delta: float) -> void:
 	var out_e := _ease_out_back(_limb_out) if form == Form.FOOT else _limb_out
 	_limbs_root.visible = _limb_out > 0.02
 	_limbs_root.scale = Vector3.ONE * maxf(out_e, 0.01)
-	_crown_top.visible = has_piece("king") and _limb_out > 0.6 and not is_instance_valid(_knit_anim)
+	_crown_top.visible = has_piece("king") and _limb_out > 0.6 and not is_instance_valid(_knit_anim) and character != "yeoyo"
 	if is_instance_valid(_knit_anim):
 		_knit_animate(delta)
 
@@ -3507,6 +3731,8 @@ func _update_visuals(delta: float) -> void:
 		_disc_orient.rotation.z = wob
 		if form == Form.MARBLE and speed > 0.5:
 			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(flat.x, flat.z), 1.0 - exp(-12.0 * delta))
+	if character == "yeoyo":
+		_yeoyo_animate(delta, speed, on_floor, flat)
 	# lean into turns
 	var yaw_rate := wrapf(_visual.rotation.y - _last_yaw, -PI, PI) / maxf(delta, 0.001)
 	_last_yaw = _visual.rotation.y

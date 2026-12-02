@@ -11,6 +11,8 @@ const MAX_TRAIL := 320
 
 var trail_life: float = 6.0
 var trail_spacing: float = 0.22
+var tail_seg: float = TAIL_SEG  # Yeo-Yo's cord is longer and thinner (set_cord)
+var tail_r: float = 0.028
 
 var _tail := PackedVector3Array()
 var _tail_prev := PackedVector3Array()
@@ -70,6 +72,30 @@ func set_color(color: Color) -> void:
 	_mat.emission = color * 0.35  # a soft glow; it reads as yarn, not neon
 
 
+## Yeo-Yo's cord: cream, thin, 1.6x longer, ending in a small finger loop instead of a knot.
+func set_cord(on: bool) -> void:
+	tail_seg = TAIL_SEG * (1.6 if on else 1.0)
+	tail_r = 0.014 if on else 0.028
+	if _knot == null:
+		return
+	if on:
+		var loop := TorusMesh.new()
+		loop.inner_radius = 0.06
+		loop.outer_radius = 0.09
+		loop.rings = 16
+		loop.ring_segments = 6
+		loop.material = _mat
+		_knot.mesh = loop
+	else:
+		var knot_m := SphereMesh.new()
+		knot_m.radius = 0.07
+		knot_m.height = 0.14
+		knot_m.material = _mat
+		_knot.mesh = knot_m
+	_tail.clear()
+	_tail_prev.clear()
+
+
 func reset() -> void:
 	_tail.clear()
 	_tail_prev.clear()
@@ -111,11 +137,11 @@ func _update_tail(delta: float, anchor: Vector3, charging: bool, aim: Vector3, k
 		_tail.resize(TAIL_N)
 		_tail_prev.resize(TAIL_N)
 		for i in TAIL_N:
-			_tail[i] = anchor + Vector3.DOWN * TAIL_SEG * float(i)
+			_tail[i] = anchor + Vector3.DOWN * tail_seg * float(i)
 			_tail_prev[i] = _tail[i]
 	# while charging, the yarn lays itself along the predicted arc: 2 m at the start of a charge, 5 m at full
 	var length := 2.0 + 3.0 * k
-	var seg := length / float(TAIL_N - 1) if charging else TAIL_SEG
+	var seg := length / float(TAIL_N - 1) if charging else tail_seg
 	_tail[0] = anchor
 	_tail_prev[0] = anchor
 	var side := aim.cross(Vector3.UP).normalized() if aim.length() > 0.01 else Vector3.RIGHT
@@ -145,7 +171,7 @@ func _update_tail(delta: float, anchor: Vector3, charging: bool, aim: Vector3, k
 					_tail[i - 1] = a + d * diff * 0.5
 					_tail[i] = b - d * diff * 0.5
 		_tail[0] = anchor
-	var r := 0.016 + 0.004 * k if charging else 0.028  # thin and taut when pointing
+	var r := 0.016 + 0.004 * k if charging else tail_r  # thin and taut when pointing
 	for i in range(1, TAIL_N):
 		_mm_tail.set_instance_transform(i - 1, _seg_xf(_tail[i - 1], _tail[i], r))
 	_mm_tail.visible_instance_count = TAIL_N - 1

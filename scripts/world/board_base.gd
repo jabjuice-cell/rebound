@@ -53,6 +53,10 @@ func setup_world() -> void:
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
+	var cargs := OS.get_cmdline_user_args()
+	var ci := cargs.find("--character")  # `-- --character yeoyo`
+	if ci >= 0 and ci + 1 < cargs.size():
+		player.set_character(cargs[ci + 1])
 	rig = CameraRig.new()
 	add_child(rig)
 	rig.target = player

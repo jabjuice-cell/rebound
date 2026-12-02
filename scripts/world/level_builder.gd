@@ -72,12 +72,21 @@ func mat(color: Color, kind: String = "plastic") -> StandardMaterial3D:
 		"jelly":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.albedo_color = Color(color, 0.78)
+			m.albedo_texture = load("res://art/textures/Embroidery/jelly.jpg")  # luminance detail only; colour/alpha unchanged
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.5
 			m.roughness = 0.05
 			m.emission_enabled = true
 			m.emission = color * 0.35
 		"glass":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.albedo_color = Color(0.75, 0.95, 1.0, 0.32)
+			m.albedo_texture = load("res://art/textures/Embroidery/glass.jpg")  # faint scratches
+			m.roughness_texture = m.albedo_texture
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.5
 			m.roughness = 0.02
 			m.metallic_specular = 1.0
 		"glow":
@@ -243,7 +252,7 @@ static func embroidery_backdrop(parent: Node3D, center: Vector3, radius: float, 
 
 
 ## A tall unshaded sky band just behind the wall (radius + 2 m, same ellipse shape), from the wall top to top_y.
-static func sky_band(parent: Node3D, center: Vector3, radius: float, stretch_z: float, bottom_y: float, top_y: float) -> void:
+static func sky_band(parent: Node3D, center: Vector3, radius: float, stretch_z: float, bottom_y: float, top_y: float, tex: String = "sky", fade: float = 0.2) -> void:
 	var r := radius + 2.0
 	var bz := radius * stretch_z + 2.0
 	var h := top_y - bottom_y
@@ -259,18 +268,19 @@ static func sky_band(parent: Node3D, center: Vector3, radius: float, stretch_z: 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in n:
-		var q := []
-		for c in [[i, 0.0], [i + 1, 0.0], [i + 1, 1.0], [i, 1.0]]:
-			var pp: Vector2 = pts[c[0]]
-			q.append([Vector3(center.x + pp.x, bottom_y + h * c[1], center.z + pp.y), Vector2(cum[c[0]] / cum[n] * reps, 1.0 - c[1]), clampf((1.0 - c[1]) / 0.2, 0.0, 1.0)])
-		for o in [0, 1, 2, 0, 2, 3]:
-			st.set_color(Color(1, 1, 1, q[o][2]))  # top 20% fades to transparent
-			st.set_uv(q[o][1])
-			st.add_vertex(q[o][0])
+		for row in [[0.0, 1.0 - fade], [1.0 - fade, 1.0]]:  # two rows so only the top `fade` fraction fades
+			var q := []
+			for c in [[i, row[0]], [i + 1, row[0]], [i + 1, row[1]], [i, row[1]]]:
+				var pp: Vector2 = pts[c[0]]
+				q.append([Vector3(center.x + pp.x, bottom_y + h * c[1], center.z + pp.y), Vector2(cum[c[0]] / cum[n] * reps, 1.0 - c[1]), clampf((1.0 - c[1]) / fade, 0.0, 1.0)])
+			for o in [0, 1, 2, 0, 2, 3]:
+				st.set_color(Color(1, 1, 1, q[o][2]))
+				st.set_uv(q[o][1])
+				st.add_vertex(q[o][0])
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = load("res://art/textures/Embroidery/sky.jpg")
+	m.albedo_texture = load("res://art/textures/Embroidery/%s.jpg" % tex)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var mi := MeshInstance3D.new()
@@ -636,7 +646,7 @@ func hazard(x0: float, x1: float, z0: float, z1: float, floor_y: float) -> void:
 	var bm := BoxMesh.new()
 	bm.size = Vector3(hi.x - lo.x, 0.08, hi.z - lo.z)
 	base.mesh = bm
-	base.material_override = mat(Color(0.1, 0.05, 0.05))
+	base.material_override = CraftMat.hazard_pins()
 	root.add_child(base)
 	base.position = Vector3((lo.x + hi.x) * 0.5, floor_y + 0.04, (lo.z + hi.z) * 0.5)
 	var pin := CylinderMesh.new()
@@ -649,7 +659,7 @@ func hazard(x0: float, x1: float, z0: float, z1: float, floor_y: float) -> void:
 		while z < hi.z:
 			var mi := MeshInstance3D.new()
 			mi.mesh = pin
-			mi.material_override = mat(HAZARD, "glow")
+			mi.material_override = CraftMat.hazard_pins()
 			root.add_child(mi)
 			mi.position = Vector3(x, floor_y + 0.3, z)
 			z += 0.4
@@ -672,17 +682,39 @@ func checker_pickup(pos: Vector3) -> void:
 	a.visual = mi
 
 
+static var _patch_mats := {}
+
+
+## Thin embroidered patch: an alpha-cut double-sided quad that keeps a glow so pickups still read.
+func _patch_mat(file: String, glow: float) -> StandardMaterial3D:
+	if _patch_mats.has(file):
+		return _patch_mats[file]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://art/textures/Embroidery/" + file)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.8
+	m.emission_enabled = true
+	m.emission_texture = m.albedo_texture
+	m.emission_energy_multiplier = glow
+	_patch_mats[file] = m
+	return m
+
+
+func _patch_mesh(size: float) -> QuadMesh:
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	return q
+
+
 func token(pos: Vector3, level: Node) -> Token:
 	var t := _area(Token.new(), pos, Vector3(1.4, 1.4, 1.4)) as Token
 	t.level = level
 	t.add_to_group("resettable")
 	var mi := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.25
-	tm.outer_radius = 0.45
-	mi.mesh = tm
-	mi.material_override = mat(GOLD, "glow")
-	mi.rotation_degrees.x = 90.0
+	mi.mesh = _patch_mesh(0.9)
+	mi.material_override = _patch_mat("token_keyhole.png", 0.8)
 	t.add_child(mi)
 	t.visual = mi
 	return t
@@ -695,12 +727,10 @@ func pip(pos: Vector3, level: Node) -> void:
 	p.add_to_group("resettable")
 	p.add_to_group("pip")
 	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.2
-	sm.height = 0.4
-	mi.mesh = sm
-	mi.material_override = mat(GOLD, "glow")
+	mi.mesh = _patch_mesh(0.7)
+	mi.material_override = _patch_mat("pip_star.png", 1.0)
 	p.add_child(mi)
+	mi.ready.connect(func() -> void: mi.create_tween().set_loops().tween_property(mi, "rotation:y", TAU, 4.0).as_relative())
 
 
 ## A doorway to another board: a pinned card names it, walk in to load it.

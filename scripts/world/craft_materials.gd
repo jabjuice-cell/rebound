@@ -115,7 +115,51 @@ static func cardboard() -> StandardMaterial3D:
 
 
 static func wood(tint: Color = Color.WHITE) -> StandardMaterial3D:
-	return _make("wood_" + tint.to_html(), "Wood096", 0.4, tint)
+	var key := "wood_" + tint.to_html()
+	if _cache.has(key):
+		return _cache[key]
+	var m := _tex_mat(key, "wood_ruler.jpg", 0.5, tint)  # varnished ruler wood
+	m.roughness = 0.65
+	m.set_meta("craft", "wood")
+	return m
+
+
+## World-triplanar material from art/textures/Embroidery/<file>, cached by key.
+static func _tex_mat(key: String, file: String, scale: float, tint: Color = Color.WHITE) -> StandardMaterial3D:
+	if _cache.has(key):
+		return _cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://art/textures/Embroidery/" + file)
+	m.albedo_color = tint
+	m.roughness = 1.0
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * scale
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_cache[key] = m
+	return m
+
+
+## Drawing-pin hazard: red/black pin heads (1 m tile, heads about 6 cm), with a little emission so it still reads as danger.
+static func hazard_pins() -> StandardMaterial3D:
+	var fresh := not _cache.has("hazard_pins")
+	var m := _tex_mat("hazard_pins", "hazard_pins.png", 1.0)
+	if fresh:
+		m.roughness = 0.35
+		m.emission_enabled = true
+		m.emission_texture = m.albedo_texture
+		m.emission_energy_multiplier = 0.5
+	return m
+
+
+## Felt chequerboard (Chequered Keep floors). Unused for now.
+static func chequer_felt() -> StandardMaterial3D:
+	return _tex_mat("chequer", "chequer.jpg", 0.25)
+
+
+## Cardboard castle wall (Chequered Keep). Unused for now.
+static func castle_card() -> StandardMaterial3D:
+	return _tex_mat("castle_card", "castle_wall.jpg", 0.25)
 
 
 static func wool(color: Color) -> StandardMaterial3D:
