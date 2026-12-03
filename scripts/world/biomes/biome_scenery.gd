@@ -184,7 +184,7 @@ func backdrop(center: Vector3, extent: float) -> void:
 		mat.set_shader_parameter("artwork", load(path))
 		var q := QuadMesh.new()
 		q.size = Vector2(20, 20)
-		var cutout := mesh(center + Vector3(float(spec[1]), 15, 0), q, mat)
+		var cutout := mesh(center + Vector3(float(spec[1]), 15, -extent + 1), q, mat)
 		cutout.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func prop(at: Vector3, index: int) -> void:
@@ -207,6 +207,48 @@ func prop(at: Vector3, index: int) -> void:
 			rod(at, at + Vector3(0, 4, 0), 0.18, palette[2])
 			cube(at + Vector3(0, 4, 0), Vector3(0.6, 0.8, 0.4), Color("c7d3dc"))
 			fold(at + Vector3(0, 5, 0), Vector3(0.7, 1.2, 0.5), color)
+
+func hub_details() -> void:
+	match cfg.biome:
+		"paper-skies":
+			# The page stack and binding are visible from all four sides of the open book.
+			for layer in 7:
+				cube(Vector3(0, -1.0 - layer * 0.17, 0), Vector3(101 + layer * 0.12, 0.12, 101), palette[2] if layer == 6 else Color("f1e6ce"))
+			cube(Vector3(0, 0.025, 0), Vector3(0.22, 0.025, 100), palette[2])
+			for side in [-1, 1]: fold(Vector3(side * 43, -0.4, -38), Vector3(11, 7, 14), palette[0])
+		"bead-reef":
+			for ring in 3:
+				for i in 20:
+					var angle := float(i) * TAU / 20.0 + ring * 0.2
+					var p := Vector3(sin(angle) * (43 + ring * 2), -0.8, cos(angle) * (43 + ring * 2))
+					orb(p, Vector3(2.4, 1.6, 2.4), palette[(i + ring) % 3])
+			for i in 5:
+				var angle := float(i) * TAU / 5.0
+				var ribbon := cube(Vector3(sin(angle) * 24, 0.025, cos(angle) * 24), Vector3(5, 0.025, 28), palette[1])
+				ribbon.rotation.y = angle
+		"lantern-quilt":
+			for x in [-30, -15, 15, 30]:
+				for z in [-12, 7]:
+					var p := Vector3(x, 3, z)
+					cube(p, Vector3(8, 6, 8), palette[posmod(x + z, 3)], true)
+					fold(p + Vector3(0, 4.1, 0), Vector3(10, 3, 10), palette[1])
+					for side in [-1, 1]: cube(p + Vector3(side * 2, 0, 4.05), Vector3(1.5, 2, 0.08), palette[2])
+			for x in [-40, 0, 40]:
+				for z in [-35, 20, 43]: prop(Vector3(x, 0, z), posmod(x + z, 3))
+		"woolly-winter":
+			for side in [-1, 1]:
+				var slope: StaticBody3D = level.b.ramp(Vector3(side * 43, 0, 30), Vector3(side * 43, 4, 5), 8, palette[0])
+				for child in slope.get_children():
+					if child is MeshInstance3D: child.material_override = craft(palette[0])
+				orb(Vector3(side * 43, -1.5, 3), Vector3(13, 9, 13), palette[1])
+			for i in 9: orb(Vector3(-38 + i * 9, -0.5, -43), Vector3(7, 3, 7), palette[i % 3])
+		"paintbox-falls":
+			for i in 8:
+				var angle := float(i) * TAU / 8.0
+				var p := Vector3(sin(angle) * 25, 0.03, cos(angle) * 25)
+				orb(p, Vector3(10, 0.035, 7), palette[i % 3])
+				rod(p + Vector3(0, 0.1, 0), p + Vector3(5, 0.1, 3), 0.25, palette[i % 3])
+			for side in [-1, 1]: prop(Vector3(side * 42, 0, 20), 1)
 
 func landmark(at: Vector3, kind: String, scale_: float = 1.0) -> void:
 	# Miniatures are built into their own transformed subtree, including their collision.

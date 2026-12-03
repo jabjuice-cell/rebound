@@ -17,3 +17,4 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | Embroidery (round 3) | wool/garden/celestial/sky/pattern | Made from ChatGPT concept images (design/ref/scenery/round3/, prompts alongside), project-owned |
 | Embroidery (round 4) | jelly/glass/hazard_pins/wood_ruler/chequer/castle_wall/workbench/pip_star/token_keyhole/ui_* | Made from ChatGPT concept images (design/ref/scenery/round4/, prompts alongside), project-owned |
 | ../biomes/paper-skies | Open Book and Crane Peaks | Built-in ChatGPT imagegen, project-owned; original images and exact prompts in output/imagegen/biomes/paper-skies; resized and tile-prepared with tools/biome_art.py |
+| ../biomes/paper-skies | Paper Plane Harbour and Confetti Canyon | Built-in ChatGPT imagegen, project-owned; exact prompts beside originals in output/imagegen/biomes/paper-skies |

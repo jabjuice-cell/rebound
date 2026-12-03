@@ -32,9 +32,16 @@ func _ready() -> void:
 	rig.snap_to_target()
 	start_ms = Time.get_ticks_msec()
 	var args := OS.get_cmdline_user_args()
+	var review_index := args.find("--review-section")
+	if review_index >= 0 and review_index + 1 < args.size() and not "--autotest-level" in args:
+		var review_section := clampi(int(args[review_index + 1]) - 1, 0, sections.size() - 1)
+		enter_section(review_section, true)
+		player.respawn(sections[review_section].spawn, 0)
+		rig.snap_to_target()
 	if "--no-ui" in args: hud.visible = false
 	_autotest = "--autotest-level" in args
 	_trace = "--trace" in args
+	if _trace: player.feedback.connect(func(message: String, _color: Color) -> void: print("FEEDBACK t=%d: %s" % [_tick, message]))
 	var oi := args.find("--only")
 	if oi >= 0 and oi + 1 < args.size(): _only = int(args[oi + 1]) - 1
 
@@ -73,6 +80,7 @@ func _build() -> void:
 			var center_distance := (float(previous.width) + width) / 2.0 + gap
 			var dy := rise * float(step[1])
 			if layout in ["ring", "spiral"]: dy = maxf(dy, rise * 0.22)
+			if mode in ["cut", "tape", "swing", "thread"]: dy = 0.0
 			if mode in ["cut", "walk"]: center_distance = 7.0
 			if mode == "tape": center_distance = (float(previous.width) + width) / 2.0 + float(Rules.physics.tape.bridge_range) * float(step[2])
 			if mode == "swing": center_distance = (float(previous.width) + width) / 2.0 + jump_range * 1.6
@@ -86,7 +94,7 @@ func _build() -> void:
 			scenery.platform(cursor, width, depth, config.get("round", false))
 			if mode in ["walk", "cut"]:
 				var bridge_width := minf(float(previous.width), width) * (0.3 if config.landmark == "crane" else 0.6)
-				b.ramp(source, cursor, bridge_width, scenery.palette[0])
+				b.ramp(source, cursor - heading * (width * 0.5 - 0.05), bridge_width, scenery.palette[0])
 			if mode == "cut":
 				var mid := source.lerp(cursor, 0.5)
 				var wall := b.paper_wall(mid.x - 3, mid.x + 3, mid.y, mid.y + rise * 2.5, mid.z - 0.1, mid.z + 0.1)
