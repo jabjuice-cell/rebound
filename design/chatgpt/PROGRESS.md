@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Save Coral Towers (21), then Sequin Shallows (22), Sunken Jewellery Box (23), Kelp Thread Forest (24), Pearl Throne (25). Finish Bead Reef before Lantern Quilt.
+**Next:** Sequin Shallows (22), then Sunken Jewellery Box (23), Kelp Thread Forest (24), Pearl Throne (25). Finish Bead Reef before Lantern Quilt.
 
 ## Done
 
@@ -19,6 +19,7 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - Crane Peaks was improved with narrow connecting fold ridges and retested fully; all routes remain death-free. A Paper Skies portal now connects from the Move Lab arena.
 - Bead Reef shared kit: key art, six-place map, materials and prop sheet saved with prompts.
 - 20 Ribbon Lagoon: all seven images saved and deployed. Open ribbon paths, a climbable bead-spiral shell, stage miniatures, two hidden nooks and three raised secret routes. Full hub checks passed (15 checks with the first stage door present, failed=0; the deliberate fall verifies local recovery). The new onward door from Paper Skies also passed in the 25-check hub run. Rendered and inspected.
+- 21 Coral Towers: all seven images saved and deployed. Six sections climb round bead towers in a spiral, with two pin-swing chasms. All sections, three secrets and continuous run passed: 18 checks, failed=0, zero deaths (8,020 continuous ticks); tests also verify a real latch and swing. Render inspection caught a decorative bead protruding through the opening floor; moved every support below its landing before saving.
 
 ## Choices made
 
@@ -33,4 +34,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- Remaining 23 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 22 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
