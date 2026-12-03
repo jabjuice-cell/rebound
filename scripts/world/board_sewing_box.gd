@@ -179,7 +179,7 @@ func _refresh_hud() -> void:
 	hud.set_status("Knit, %s\nTool: %s    Blink: %s\nPips: %d (+%d held) / %d\nTokens: %d / 3 (+%d held)\nDeaths: %d\nSection %d / %d" % [
 		form, Player.TOOL_NAMES[player.tool], blink, pips_banked, pips_pending.size(), pips_total,
 		tokens_banked, tokens_pending.size(), player.deaths, current + 1, sections.size()])
-	hud.set_checkers("PIN" if not player.pin_out else "out", player.tool == "pins", "PIN")
+	hud.set_checkers(str(player.checker_stack), player.tool == "buttons", "BUTTONS")
 	var unlocked: Array = []
 	for t in Player.TOOLS:
 		unlocked.append(player.tool_unlocked(t))
@@ -398,6 +398,7 @@ func _build_s1() -> void:
 	_plat(0, 3.2, -53.5, -57.1, 6.0, LevelBuilder.FELT, ["felt"])  # grey felt: no bounce, charge on it
 	# 7 m ground-charge gap onto the pin cushion shelf, 3.6 m lower (a flat launch at 22 m/s falls 2.7 m over 7 m, and it must clear the shelf corner)
 	_plat(0, -0.4, -64.1, -72.1, 6.0, CUSHION_RED)
+	b.net(Vector3(0, 4.3, -68.6), Vector2(6.0, 4.6), Vector3.BACK)  # catches a full charge; walk under it
 	for p in [Vector3(-3.3, -0.8, -66.0), Vector3(-3.3, -0.8, -68.5), Vector3(3.3, -0.8, -67.0), Vector3(3.3, -0.8, -70.0)]:
 		_deco_pin(p, Vector3(signf(p.x), 0, 0) * 0.8 + Vector3.UP * 0.6)
 	_pips([Vector3(0, 0.9, -1), Vector3(0, 0.9, -4), Vector3(0, 3.0, -7.4), Vector3(0, 2.4, -10.5), Vector3(0, 4.0, -13.2),
@@ -410,7 +411,7 @@ func _build_s1() -> void:
 
 func _build_s2() -> void:
 	_section("2 - PIN CUSHION",
-		"X = fire your pin at the cork beam (the green ring shows the target).\n"
+		"X = aim your pin, RT / Shift = fire it at the cork beam.\n"
 		+ "Jump off the edge, hold X to hang and swing, let go to fling across. X on the far side pulls the pin home.",
 		Vector3(0, -0.4, -68.1), Vector2(6, 8), Vector3(0, 0.45, -66.5), "pins")
 	# 9 m chasm. The cork beam hangs from a pole beside it; the pin lands under its near end.
@@ -537,7 +538,7 @@ func _solve_steps(i: int) -> Array:
 			]
 		1:
 			return [
-				{"from": 40, "to": 45, "input": "fire"},                        # fire the pin at the beam
+				{"from": 40, "to": 45, "input": "fire", "value": Vector3(0.0, 8.0, -76.38)},                        # fire the pin at the beam
 				{"from": 80, "to": 1500, "input": "move", "value": Vector2(0, -1)},
 				{"from": 150, "to": 190, "input": "jump"},
 				{"from": 175, "to": 300, "input": "x"},                      # hang
@@ -545,9 +546,9 @@ func _solve_steps(i: int) -> Array:
 		2:
 			return [
 				{"from": 5, "to": 270, "input": "move", "value": Vector2(0, -1)},   # to the foot of the ledge
-				{"from": 275, "to": 280, "input": "fire"}, {"from": 305, "to": 306, "input": "x"},   # pin the crate, pull
-				{"from": 335, "to": 340, "input": "fire"}, {"from": 365, "to": 366, "input": "x"},
-				{"from": 395, "to": 400, "input": "fire"}, {"from": 425, "to": 426, "input": "x"},
+				{"from": 275, "to": 280, "input": "fire", "value": Vector3(5.2, 0.68, -101.78)}, {"from": 305, "to": 306, "input": "x"},   # pin the crate, pull
+				{"from": 335, "to": 340, "input": "fire", "value": Vector3(3.2, 0.81, -101.91)}, {"from": 365, "to": 366, "input": "x"},
+				{"from": 395, "to": 400, "input": "fire", "value": Vector3(1.34, 1.06, -100.66)}, {"from": 425, "to": 426, "input": "x"},
 				{"from": 445, "to": 480, "input": "move", "value": Vector2(1, 0)},   # beside the crate, hop on
 				{"from": 450, "to": 470, "input": "jump"},
 				{"from": 515, "to": 575, "input": "jump"},
@@ -575,14 +576,14 @@ func _solve_steps(i: int) -> Array:
 		5:
 			return [
 				{"from": 5, "to": 58, "input": "move", "value": Vector2(0, -1)},        # to the trench edge
-				{"from": 80, "to": 85, "input": "fire"}, {"from": 125, "to": 126, "input": "x"},   # pin plank 1, pull: it falls
+				{"from": 80, "to": 85, "input": "fire", "value": Vector3(1.44, 9.23, -178.0)}, {"from": 125, "to": 126, "input": "x"},   # pin plank 1, pull: it falls
 				{"from": 140, "to": 156, "input": "move", "value": Vector2(1, 0)},       # over to the plank's lane
 				{"from": 235, "to": 285, "input": "jump"},
 				{"from": 235, "to": 300, "input": "move", "value": Vector2(0, -1)},
-				{"from": 340, "to": 345, "input": "fire"}, {"from": 385, "to": 386, "input": "x"},   # plank 2
+				{"from": 340, "to": 345, "input": "fire", "value": Vector3(1.07, 9.22, -183.5)}, {"from": 385, "to": 386, "input": "x"},   # plank 2
 				{"from": 500, "to": 545, "input": "jump"},
 				{"from": 490, "to": 562, "input": "move", "value": Vector2(0, -1)},
-				{"from": 580, "to": 585, "input": "fire"}, {"from": 625, "to": 626, "input": "x"},   # plank 3
+				{"from": 580, "to": 585, "input": "fire", "value": Vector3(1.07, 10.02, -189.0)}, {"from": 625, "to": 626, "input": "x"},   # plank 3
 				{"from": 745, "to": 790, "input": "jump"},
 				{"from": 735, "to": 815, "input": "move", "value": Vector2(0, -1)},
 				{"from": 850, "to": 895, "input": "jump"},

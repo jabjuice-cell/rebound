@@ -8,6 +8,10 @@
   "rhythm": { "pattern": "tension_release", "release_beats_min_per_section": 1 },
   "verb_use": { "min_uses_per_required_verb_per_section": 1, "combo_simultaneous_beats_min": 2 },
   "novelty": { "same_beat_consecutive": false, "max_same_beat_per_node": 3 },
+  "bullets": {
+    "_doc": "Two turrets' bullet patterns must never touch: at least this many metres between the areas they cover.",
+    "min_pattern_gap": 2.0
+  },
   "sightline_start_to_end": true,
   "landmark_per_section": 1,
   "pips": { "per_section": [10, 30], "trace_precision_beats": true },

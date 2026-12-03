@@ -526,7 +526,7 @@ func glass(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> 
 	return box((lo + hi) * 0.5, hi - lo, Color.WHITE, ["glass", "resettable"], LAYER_WORLD, GlassPane.new())
 
 
-func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
+func placed_checker(center: Vector3, kinged: bool, style: Dictionary = {}) -> StaticBody3D:
 	var body := PlacedChecker.new()
 	body.collision_layer = LAYER_WORLD
 	body.collision_mask = 0
@@ -537,7 +537,7 @@ func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
 	cs.shape = sh
 	body.add_child(cs)
 	var mi := MeshInstance3D.new()  # a real sewing button (art/blender/build_button.py), in one of six styles
-	var bst := button_style(true)
+	var bst := style if not style.is_empty() else button_style(true)
 	mi.mesh = bst["mesh"]
 	mi.material_override = button_material(bst["color"])
 	body.add_child(mi)
@@ -670,12 +670,13 @@ func checker_pickup(pos: Vector3) -> void:
 	var a := _area(CheckerPickup.new(), pos, Vector3(1.2, 1.2, 1.2)) as CheckerPickup
 	a.add_to_group("resettable")
 	var mi := MeshInstance3D.new()
-	mi.mesh = button_meshes()[_pickup_n % button_meshes().size()]
+	a.style = {"mesh": button_meshes()[_pickup_n % button_meshes().size()], "color": BUTTON_COLORS[_pickup_n % BUTTON_COLORS.size()]}
+	mi.mesh = a.style["mesh"]
 	mi.scale = Vector3.ONE * 0.5
-	var pm := button_material(BUTTON_COLORS[_pickup_n % BUTTON_COLORS.size()]).duplicate() as StandardMaterial3D
+	var pm := button_material(a.style["color"]).duplicate() as StandardMaterial3D
 	_pickup_n += 3
 	pm.emission_enabled = true  # loose buttons glow a little so they read as pickups
-	pm.emission = pm.albedo_color * 0.45
+	pm.emission = pm.albedo_color * 0.15
 	mi.material_override = pm
 	mi.rotation_degrees.x = 70.0
 	a.add_child(mi)
@@ -834,6 +835,69 @@ func signpost(pos: Vector3, text: String) -> Label3D:
 	return l
 
 
+## A knotted yarn safety net: `size` is its width and height, facing along `normal`. It catches the ball softly
+## (felt) and sits on the thin layer, so the camera sees through it and a blink slips through it.
+func net(center: Vector3, size: Vector2, normal: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = LAYER_THIN
+	body.collision_mask = 0
+	body.add_to_group("felt")
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(size.x, size.y, 0.12)
+	cs.shape = sh
+	body.add_child(cs)
+	var qm := QuadMesh.new()
+	qm.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = qm
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _net_texture()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.4
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.uv1_scale = Vector3(size.x / 0.9, size.y / 0.9, 1.0)
+	m.roughness = 0.95
+	mi.material_override = m
+	body.add_child(mi)
+	for e in 4:  # rope round the edge
+		var across := e < 2
+		var rope := CylinderMesh.new()
+		rope.top_radius = 0.06
+		rope.bottom_radius = 0.06
+		rope.height = size.x if across else size.y
+		var ro := MeshInstance3D.new()
+		ro.mesh = rope
+		ro.material_override = mat(Color(0.98, 0.5, 0.42), "felt")
+		ro.position = Vector3(0, size.y * (0.5 if e == 0 else -0.5), 0) if across else Vector3(size.x * (0.5 if e == 2 else -0.5), 0, 0)
+		ro.rotation.z = PI * 0.5 if across else 0.0
+		body.add_child(ro)
+	root.add_child(body)
+	body.global_transform = Transform3D(Basis.looking_at(normal, Vector3.UP if absf(normal.y) < 0.9 else Vector3.FORWARD), center)
+
+
+static var _net_tex: ImageTexture
+
+
+static func _net_texture() -> ImageTexture:
+	if _net_tex == null:
+		var w := 128
+		var img := Image.create(w, w, false, Image.FORMAT_RGBA8)
+		for y in w:
+			for x in w:
+				var u := float(x) / w
+				var v := float(y) / w
+				var d := minf(absf(fposmod(u + v, 1.0) - 0.5), absf(fposmod(u - v, 1.0) - 0.5))
+				var knot := Vector2(absf(fposmod(u, 1.0) - 0.5), fposmod(v, 1.0)).length() < 0.09 or Vector2(fposmod(u, 1.0), absf(fposmod(v, 1.0) - 0.5)).length() < 0.09
+				var on := d < 0.055 or knot
+				var shade := 0.82 + 0.18 * sin((u + v) * 90.0)
+				img.set_pixel(x, y, Color(shade, shade * 0.95, shade * 0.82, 1.0 if on else 0.0))
+		img.generate_mipmaps()
+		_net_tex = ImageTexture.create_from_image(img)
+	return _net_tex
+
+
 ## A rook turret (bullet emitter) with a castle-tower body. `opts` sets BulletEmitter fields.
 func rook_turret(pos: Vector3, opts: Dictionary) -> BulletEmitter:
 	block(pos.x - 0.7, pos.x + 0.7, pos.y, pos.y + 2.6, pos.z - 0.7, pos.z + 0.7, Color(0.35, 0.1, 0.14))
@@ -846,11 +910,20 @@ func rook_turret(pos: Vector3, opts: Dictionary) -> BulletEmitter:
 		e.set(k, opts[k])
 	root.add_child(e)
 	e.global_position = pos
+	var gap := float(Rules.design.get("bullets", {}).get("min_pattern_gap", 2.0))
+	for o in root.get_tree().get_nodes_in_group("emitter") if root.is_inside_tree() else []:
+		if o == e:
+			continue
+		var short := gap - BulletEmitter.pattern_gap(e, o)
+		if short > 0.0:  # design rule: two turrets' bullets never touch
+			push_warning("Bullet patterns at %s and %s are too close: pulling one in by %.1f m" % [e.global_position, o.global_position, short])
+			var spiral: BulletEmitter = e if e.pattern == "spiral" else o
+			spiral.max_distance = maxf(spiral.max_distance - short, 1.0)
 	return e
 
 
 ## A checker tossed from the ground: flies in an arc and becomes a placed checker where it lands.
-func tossed_checker(pos: Vector3, vel: Vector3, level: Node) -> void:
+func tossed_checker(pos: Vector3, vel: Vector3, level: Node, style: Dictionary = {}) -> void:
 	var t := TossedChecker.new()
 	t.vel = vel
 	t.level = level
@@ -858,7 +931,8 @@ func tossed_checker(pos: Vector3, vel: Vector3, level: Node) -> void:
 	t.g_down = Rules.gravity_down
 	t.add_to_group("resettable")
 	var mi := MeshInstance3D.new()
-	var bst := button_style(false)  # the style and colour it will have once it lands
+	var bst := style if not style.is_empty() else button_style(false)  # it lands looking the same
+	t.style = bst
 	mi.mesh = bst["mesh"]
 	mi.material_override = button_material(bst["color"])
 	t.add_child(mi)
@@ -922,6 +996,54 @@ func thrown_pin(origin: Vector3, vel: Vector3, level: Node) -> void:
 	t.add_child(mi)
 
 
+## Visual yank: whatever the pin was stuck in strains towards you, then springs back as the pin pops out.
+func yank(body: Node, toward: Vector3) -> void:
+	var n3 := body as Node3D
+	if n3 == null or toward.length() < 0.01:
+		return
+	var pull := n3.global_basis.inverse() * toward.normalized()
+	for c in n3.get_children():
+		var v := c as VisualInstance3D
+		if v == null:
+			continue
+		var base: Vector3 = v.get_meta("yank_base", v.position)
+		v.set_meta("yank_base", base)
+		if v.has_meta("yank_tween"):
+			(v.get_meta("yank_tween") as Tween).kill()
+		var tw := v.create_tween()
+		v.set_meta("yank_tween", tw)
+		tw.tween_property(v, "position", base + pull * 0.07, 0.05)
+		tw.tween_property(v, "position", base + pull * 0.03, 0.04)
+		tw.tween_property(v, "position", base + pull * 0.28, 0.09).set_ease(Tween.EASE_IN)
+		tw.tween_property(v, "position", base, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## The pin comes home: the yarn goes taut, the pin wiggles loose and pops, then whips back to the hand. Visual only.
+func return_pin(pos: Vector3, normal: Vector3, player: Player) -> void:
+	var r := ReturnPin.new()
+	r.player = player
+	r.from = pos
+	r.normal = normal
+	r.add_to_group("resettable")
+	root.add_child(r)
+	r.global_position = pos
+	_pin_mesh(pos, Vector3.UP if normal == Vector3.ZERO else normal, 0.6, r)
+	if normal == Vector3.ZERO:
+		r.t = ReturnPin.STRAIN  # it was still flying: nothing to pull it out of
+		r.popped = true
+	var cord := CylinderMesh.new()
+	cord.top_radius = 0.03
+	cord.bottom_radius = 0.03
+	cord.height = 1.0
+	cord.radial_segments = 6
+	r.cord = MeshInstance3D.new()
+	r.cord.mesh = cord
+	r.cord.material_override = mat(player.yarn_col, "felt")
+	r.add_child(r.cord)
+	r.cord.top_level = true
+	player.pin_back_t = ReturnPin.STRAIN + ReturnPin.FLY - r.t
+
+
 ## A taut strand of yarn between two pins: a tightrope you can walk.
 func tightrope(a: Vector3, b: Vector3, color: Color) -> StaticBody3D:
 	var fwd := (b - a).normalized()
@@ -942,9 +1064,10 @@ func tightrope(a: Vector3, b: Vector3, color: Color) -> StaticBody3D:
 
 ## Sticky tape laid along a path: a walkable strip.
 func tape_strip(points: Array) -> void:
+	var first: Node3D = null
 	for i in range(1, points.size()):
-		var a: Vector3 = points[i - 1] - Vector3.UP * 0.05
-		var b: Vector3 = points[i] - Vector3.UP * 0.05
+		var a: Vector3 = points[i - 1]
+		var b: Vector3 = points[i]
 		if a.distance_to(b) < 0.01:
 			continue
 		var fwd := (b - a).normalized()
@@ -953,16 +1076,106 @@ func tape_strip(points: Array) -> void:
 		var body := TempBody.new()
 		body.collision_layer = LAYER_WORLD
 		body.collision_mask = 0
-		_fill_box(body, Vector3(0.95, 0.06, a.distance_to(b) + 0.06), Color(1.0, 0.82, 0.4), "tape")
-		(body.get_child(1) as MeshInstance3D).material_override = tape_material()
-		(body.get_child(1) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = Vector3(0.95, 0.06, a.distance_to(b) + 0.03)
+		cs.shape = sh
+		body.add_child(cs)
 		body.add_to_group("resettable")
 		body.add_to_group("tape")
 		root.add_child(body)
-		body.global_transform = Transform3D(Basis(right, up, -fwd), (a + b) * 0.5)
+		body.global_transform = Transform3D(Basis(right, up, -fwd), (a + b) * 0.5 - up * 0.03)  # the top is the tape itself
+		if first == null:
+			first = body
+	if first == null:
+		return
+	var mi := MeshInstance3D.new()  # one continuous strip
+	mi.mesh = tape_ribbon(points)
+	mi.material_override = tape_material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	first.add_child(mi)
+	mi.top_level = true
+	mi.global_transform = Transform3D.IDENTITY
+
+
+## A flat strip of sticky tape along the points, with the zigzag ends the dispenser's teeth leave.
+static func tape_ribbon(points: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var hw := 0.47
+	var dist := 0.0
+	var pts: Array = []
+	for p in points:
+		if pts.is_empty() or (pts.back() as Vector3).distance_to(p) > 0.01:
+			pts.append(p)
+	if pts.size() < 2:
+		return null
+	var n := pts.size()
+	var rights: Array = []
+	for i in n:
+		var f: Vector3 = (pts[mini(i + 1, n - 1)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)
+		f.y = 0.0
+		rights.append(f.normalized().cross(Vector3.UP) if f.length() > 0.001 else Vector3.RIGHT)
+	var lift := Vector3.UP * 0.006
+	for i in n - 1:
+		var p0: Vector3 = pts[i] + lift
+		var p1: Vector3 = pts[i + 1] + lift
+		var v0 := dist
+		dist += p0.distance_to(p1)
+		var q := [[p0 - rights[i] * hw, Vector2(0, v0)], [p1 - rights[i + 1] * hw, Vector2(0, dist)],
+			[p1 + rights[i + 1] * hw, Vector2(1, dist)], [p0 + rights[i] * hw, Vector2(1, v0)]]
+		for k in [0, 1, 2, 0, 2, 3]:
+			st.set_uv(q[k][1])
+			st.add_vertex(q[k][0])
+	for e in 2:  # the torn zigzag ends
+		var at: Vector3 = (pts[0] if e == 0 else pts[n - 1]) + lift
+		var r: Vector3 = rights[0] if e == 0 else rights[n - 1]
+		var out := r.cross(Vector3.UP) * (1.0 if e == 0 else -1.0)
+		for k in 11:
+			var u0 := float(k) / 11.0
+			var u1 := float(k + 1) / 11.0
+			var vv := 0.0 if e == 0 else dist
+			for c in [[at + r * hw * (2.0 * u0 - 1.0), Vector2(u0, vv)], [at + r * hw * (u0 + u1 - 1.0) + out * 0.07, Vector2((u0 + u1) * 0.5, vv)],
+					[at + r * hw * (2.0 * u1 - 1.0), Vector2(u1, vv)]]:
+				st.set_uv(c[1])
+				st.add_vertex(c[0])
+	return st.commit()
 
 
 static var _tape_mat: StandardMaterial3D
+
+
+## Sticky-tape look, drawn once: lengthwise stretch marks, a few trapped air bubbles, denser cut edges.
+static func _tape_texture() -> ImageTexture:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var w := 128
+	var img := Image.create(w, w, false, Image.FORMAT_RGBA8)
+	var streak := PackedFloat32Array()
+	for x in w:
+		streak.append(rng.randf_range(-0.05, 0.05) + (0.09 if rng.randf() < 0.08 else 0.0))
+	var bubbles: Array = []
+	for i in 12:
+		bubbles.append(Vector3(rng.randf_range(12, w - 12), rng.randf_range(8, w - 8), rng.randf_range(2.0, 5.5)))
+	for y in w:
+		for x in w:
+			var a := 0.56 + streak[x]
+			var c := Color(1.0, 0.84, 0.46)
+			var edge := minf(x, w - 1 - x)
+			if edge < 5.0:
+				a += 0.26
+				c = Color(0.93, 0.68, 0.28)
+			for b in bubbles:
+				var d := Vector2(x - b.x, y - b.y).length()
+				if d < b.z:
+					a -= 0.14
+					if d > b.z - 1.4:
+						c = Color(1.0, 0.97, 0.85)
+						a += 0.3
+			img.set_pixel(x, y, Color(c.r, c.g, c.b, clampf(a, 0.0, 1.0)))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 ## Clear sticky tape: see-through with a glossy sheen and a faint warm tint, so it still reads.
@@ -970,7 +1183,7 @@ static func tape_material() -> StandardMaterial3D:
 	if _tape_mat == null:
 		var m := StandardMaterial3D.new()
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = Color(1.0, 0.9, 0.62, 0.55)  # amber like real sticky tape: see-through, but easy to spot
+		m.albedo_texture = _tape_texture()  # amber, see-through, with stretch marks, air bubbles and thicker edges
 		m.roughness = 0.06
 		m.metallic_specular = 1.0
 		m.clearcoat_enabled = true
@@ -981,7 +1194,7 @@ static func tape_material() -> StandardMaterial3D:
 		m.rim_tint = 0.4
 		m.emission_enabled = true  # a faint glow so it reads against pale paper
 		m.emission = Color(1.0, 0.8, 0.4)
-		m.emission_energy_multiplier = 0.25
+		m.emission_energy_multiplier = 0.12
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_tape_mat = m
 	return _tape_mat
@@ -1324,6 +1537,7 @@ class Hazard extends Area3D:
 
 
 class CheckerPickup extends Area3D:
+	var style := {}  # {mesh, color}: goes into Knit's hand and comes back out the same
 	var visual: Node3D
 	var taken := false
 
@@ -1337,7 +1551,7 @@ class CheckerPickup extends Area3D:
 	func _on_body(body: Node3D) -> void:
 		if taken or not (body is Player):
 			return
-		if body.add_checker():
+		if body.add_checker(style):
 			taken = true
 			visible = false
 			set_deferred("monitoring", false)
@@ -1454,6 +1668,46 @@ class CharacterPedestal extends Area3D:
 	func _on_body(body: Node3D) -> void:
 		if body is Player:
 			body.call_deferred("set_character", char_id)
+
+
+class ReturnPin extends Node3D:
+	const STRAIN := 0.18
+	const FLY := 0.36
+	var player: Player
+	var from := Vector3.ZERO
+	var normal := Vector3.ZERO
+	var cord: MeshInstance3D
+	var popped := false
+	var t := 0.0
+
+	func _physics_process(delta: float) -> void:
+		t += delta
+		if not is_instance_valid(player) or t >= STRAIN + FLY:
+			queue_free()
+			return
+		var hand := player.pin_hand()
+		if t < STRAIN:  # straining: wiggles and creeps out
+			var k := t / STRAIN
+			global_position = from + normal * 0.16 * k * k
+			rotation = Vector3(sin(t * 110.0), 0.0, cos(t * 90.0)) * 0.14 * k
+		else:
+			if not popped:
+				popped = true
+				player.pin_popped(from, normal)
+			var k := (t - STRAIN) / FLY
+			k = k * k * (3.0 - 2.0 * k)
+			var mid := from.lerp(hand, 0.35) + normal * 1.2 + Vector3.UP * 1.1  # kicks out, then whips in
+			global_position = from.lerp(mid, k).lerp(mid.lerp(hand, k), k)
+			rotation = Vector3(TAU * 2.0 * k, 0.0, TAU * k)
+			scale = Vector3.ONE * lerpf(1.0, 0.7, k)
+		var d := global_position - hand
+		if cord != null and d.length() > 0.05:
+			var y := d.normalized()
+			var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+			cord.global_transform = Transform3D(Basis(x, y * d.length(), x.cross(y)), hand + d * 0.5)
+
+	func reset() -> void:
+		queue_free()
 
 
 class PlayerPin extends Node3D:
@@ -1730,6 +1984,7 @@ class TapeDispenser extends Area3D:
 
 
 class TossedChecker extends Node3D:
+	var style := {}
 	var vel := Vector3.ZERO
 	var level: Node
 	var visual: Node3D
@@ -1753,7 +2008,7 @@ class TossedChecker extends Node3D:
 				var n: Vector3 = hit["normal"]
 				if n.y > 0.6:
 					var hp: Vector3 = hit["position"]
-					level.call("place_checker", hp + Vector3.UP * 0.15)
+					level.call("place_checker", hp + Vector3.UP * 0.15, style)
 					queue_free()
 					return
 				vel = vel.bounce(n) * 0.4  # glance off walls

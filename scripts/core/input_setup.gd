@@ -14,6 +14,7 @@ func _ready() -> void:
 	_axis("cam_down", JOY_AXIS_RIGHT_Y, 1.0, [KEY_DOWN], 0.2)
 	_axis("curl", JOY_AXIS_TRIGGER_RIGHT, 1.0, [KEY_SHIFT], 0.4)
 	_axis("curl", JOY_AXIS_TRIGGER_LEFT, 1.0, [KEY_CTRL], 0.4)  # LT curls too
+	_axis("fire", JOY_AXIS_TRIGGER_RIGHT, 1.0, [KEY_SHIFT], 0.4)  # RT only: fires the pin while aiming
 	_button("jump", JOY_BUTTON_A, [KEY_SPACE])
 	_button("checker", JOY_BUTTON_X, [KEY_E])  # Pawn: use the selected tool / hang from a pin. Marble: latch the yarn
 	_button("b_action", JOY_BUTTON_B, [KEY_Q])  # Pawn: blink (the snap), always. Marble: charge

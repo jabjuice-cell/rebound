@@ -24,3 +24,5 @@ var tool_cycle: int = 0  # D-pad left / right: previous / next tool
 var tool_direct: String = ""  # keyboard 1-4 / D-pad: pick a tool directly
 var select_tool: String = ""  # scripted tests: pick a tool by name
 var restart: bool = false
+var fire_pressed: bool = false  # RT: fires the pin while aiming (RT is also the curl, which waits while you aim)
+var aim_at: Vector3 = Vector3.INF  # scripts and the playtester only: the point they aim a pin at (people aim with the camera)

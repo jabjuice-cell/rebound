@@ -9,6 +9,7 @@ const TAIL_N := 22
 const TAIL_SEG := 0.04  # resting segment: a short tail (about 0.85 m)
 const MAX_TRAIL := 320
 
+var lay: bool = true  # false while the ball is charging or dashing: no strand behind a smash
 var trail_life: float = 6.0
 var trail_spacing: float = 0.22
 var tail_seg: float = TAIL_SEG  # Yeo-Yo's cord is longer and thinner (set_cord)
@@ -125,7 +126,7 @@ func update(delta: float, anchor: Vector3, rolling: bool, ball_bottom: Vector3, 
 	else:
 		_knot.visible = true
 		_update_tail(delta, anchor, charging, aim, charge_k, ball_bottom.y, path)
-	_update_trail(delta, rolling, ball_bottom)
+	_update_trail(delta, rolling and lay, ball_bottom)
 	_thread.visible = latched
 	if latched:
 		_thread.global_transform = _seg_xf(ball_center, pin, 0.035)

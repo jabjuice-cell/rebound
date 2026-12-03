@@ -49,34 +49,37 @@ func _ready() -> void:
 	mmi.global_transform = Transform3D.IDENTITY
 
 
-## A steel ball bearing: polished chrome, with a thin glowing ring in the bullet's colour so it still reads as a hazard.
-static func _ball_bearing_mesh() -> ArrayMesh:
-	var am := ArrayMesh.new()
+## A polished steel ball bearing: mirrors the scene round it (shaders/chrome.gdshader), with a red hazard edge.
+static func _ball_bearing_mesh() -> Mesh:
 	var sm := SphereMesh.new()
 	sm.radius = BULLET_RADIUS
 	sm.height = BULLET_RADIUS * 2.0
 	sm.radial_segments = 24
 	sm.rings = 12
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sm.get_mesh_arrays())
-	var chrome := StandardMaterial3D.new()
-	chrome.albedo_color = Color(0.86, 0.88, 0.92)
-	chrome.metallic = 1.0
-	chrome.roughness = 0.1
-	chrome.rim_enabled = true
-	chrome.rim = 0.4
-	am.surface_set_material(0, chrome)
-	var tm := TorusMesh.new()
-	tm.inner_radius = BULLET_RADIUS * 0.98
-	tm.outer_radius = BULLET_RADIUS * 1.12
-	tm.rings = 24
-	tm.ring_segments = 6
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tm.get_mesh_arrays())
-	var glint := StandardMaterial3D.new()
-	glint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glint.vertex_color_use_as_albedo = true  # the per-bullet colour (hazard red) lights the ring
-	glint.albedo_color = Color(1.0, 1.0, 1.0)
-	am.surface_set_material(1, glint)
-	return am
+	var chrome := ShaderMaterial.new()
+	chrome.shader = load("res://shaders/chrome.gdshader")
+	sm.material = chrome
+	return sm
+
+
+## The flat (x, z) area this turret's bullets ever cover: {"c": centre, "half": Vector2, "r": rounding}.
+func cover() -> Dictionary:
+	var c := Vector2(global_position.x, global_position.z)
+	if pattern == "spiral":
+		return {"c": c, "half": Vector2.ZERO, "r": 0.8 + max_distance + BULLET_RADIUS}
+	var d := Vector2(direction.x, direction.z).normalized()
+	var half := Vector2(absf(d.x), absf(d.y)) * max_distance * 0.5 + Vector2(absf(d.y), absf(d.x)) * width * 0.5
+	return {"c": c + d * max_distance * 0.5, "half": half, "r": BULLET_RADIUS}
+
+
+## Clear space between two turrets' bullet areas (negative = they overlap).
+static func pattern_gap(a: BulletEmitter, b: BulletEmitter) -> float:
+	if absf(a.global_position.y - b.global_position.y) > 4.0:
+		return INF
+	var ca := a.cover()
+	var cb := b.cover()
+	var d: Vector2 = ((ca["c"] as Vector2) - (cb["c"] as Vector2)).abs() - (ca["half"] as Vector2) - (cb["half"] as Vector2)
+	return Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length() + minf(maxf(d.x, d.y), 0.0) - float(ca["r"]) - float(cb["r"])
 
 
 func reset() -> void:

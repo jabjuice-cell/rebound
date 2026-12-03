@@ -21,7 +21,8 @@ Castle-tower pieces that fire patterns of glowing red marbles. In the story, the
 5. **Never unbeatable on rhythm.** The time between walls reaching you must exceed the blink cooldown (0.3 s on the ground) by at least the tier's timing window. The playtester measures this.
 6. **Safe start.** Bullets never reach a section's start pad (rule 6 of the playtester: safe respawn).
 7. **Short.** A bullet-hell stretch lasts 10–20 s; then the board goes back to platforming.
-8. **Density cap.** At most ~400 live bullets per section, for performance on Steam Deck-class hardware later.
+8. **Patterns never touch.** Two turrets' bullet areas stay at least 2 m apart (`data/rules/design.json`, `bullets.min_pattern_gap`), so one threat is read at a time.
+9. **Density cap.** At most ~400 live bullets per section, for performance on Steam Deck-class hardware later.
 
 ## How it's built
 `scripts/world/bullet_emitter.gd`: bullets are positions on a fixed tick, drawn with one MultiMesh and hit-tested against the player's body shape directly. They are not physics bodies, so they are cheap and exact. The King's blink asks every emitter whether its landing spot is clear.

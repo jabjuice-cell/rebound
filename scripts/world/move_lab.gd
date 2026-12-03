@@ -101,6 +101,28 @@ func _ready() -> void:
 			{"from": 200, "to": 240, "input": "jump"},
 			{"from": 240, "to": 241, "input": "y"},
 		])
+	elif "--autotest-aim" in args:  # free pin aim (look straight up, X stops, RT fires, yank it back), then a dash into a wall
+		_autotest = true
+		_enter_arena()
+		player.global_position = Vector3(-12.0, 0.85, 59.0)
+		rig.yaw = PI * 0.5
+		player.input_source = ScriptedInputSource.new([
+			{"from": 20, "to": 21, "input": "x"},   # aim
+			{"from": 90, "to": 91, "input": "x"},   # X again: stop, don't fire
+			{"from": 110, "to": 111, "input": "x"},
+			{"from": 140, "to": 141, "input": "rt"},  # fire at the cork ceiling
+			{"from": 200, "to": 201, "input": "x"},  # yank it back
+			{"from": 310, "to": 700, "input": "curl"},
+			{"from": 320, "to": 420, "input": "b"},
+			{"from": 320, "to": 425, "input": "move", "value": Vector2(1, 0)},
+		])
+	elif "--autotest-gaps" in args:  # a FULL charge over each charge gap must end up on its landing pad
+		_autotest = true
+		player.input_source = ScriptedInputSource.new([
+			{"from": 5, "to": 890, "input": "curl"},
+			{"from": 10, "to": 110, "input": "b"}, {"from": 10, "to": 112, "input": "move", "value": Vector2(0, -1)},
+			{"from": 410, "to": 510, "input": "b"}, {"from": 410, "to": 512, "input": "move", "value": Vector2(0, -1)},
+		])
 	elif "--autotest-pose" in args:  # stands facing the camera, jumps, curls: for checking the look
 		_autotest = true
 		player.grant_piece("king")
@@ -145,11 +167,11 @@ func _ready() -> void:
 		rig.yaw = PI * 0.5  # face the cork wall (-X)
 		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
 		player.input_source = ScriptedInputSource.new([
-			{"from": 10, "to": 15, "input": "fire"},     # auto-aim and fire the pin into the cork wall
+			{"from": 10, "to": 15, "input": "fire", "value": Vector3(-16.0, 0.79, 58.92)},     # auto-aim and fire the pin into the cork wall
 			{"from": 50, "to": 51, "input": "x"},     # pull it back
-			{"from": 70, "to": 75, "input": "fire"},     # fire again
+			{"from": 70, "to": 75, "input": "fire", "value": Vector3(-16.0, 0.76, 58.9)},     # fire again
 			{"from": 90, "to": 91, "input": "x"},     # pull again
-			{"from": 150, "to": 155, "input": "fire"},   # (teleported to the droppable panel) fire into the cork plank
+			{"from": 150, "to": 155, "input": "fire", "value": Vector3(11.6, 5.3, 51.2)},   # (teleported to the droppable panel) fire into the cork plank
 			{"from": 190, "to": 191, "input": "x"},   # pull: the plank falls
 			{"from": 240, "to": 241, "input": "color"},
 		])
@@ -338,8 +360,6 @@ func _refresh_hud() -> void:
 		form, pieces, "ready" if player.charge_ready else "used", blink,
 		player.perfect_chain, player.deaths, tokens_banked, tokens_pending.size(), where])
 	match player.tool:
-		"pins":
-			hud.set_checkers("out" if player.pin_out else "in hand", true, "PIN")
 		"buttons":
 			hud.set_checkers("INF" if player.infinite_checkers else str(player.checker_stack), true, "BUTTONS")
 		_:
@@ -391,11 +411,12 @@ func _build() -> void:
 	_section("3 - CHARGE LAUNCH",
 		"As the Marble ON THE GROUND: hold B / Q to charge, release when you're ready to launch.\n"
 		+ "The big arrow shows exactly where you'll go: aim it with the stick (charges only go flat).\n"
-		+ "Too little charge falls short of the gap, so charge most of the way.\n"
+		+ "Too little charge falls short of the gap, so charge most of the way. The net catches you.\n"
 		+ "The grey felt pad kills all bounce, so you stop dead on it.",
 		Vector3(0, -2.5, -56.6), Vector2(6, 6), Vector3(0, -1.65, -54.6))
 	b.ramp(Vector3(0, -2.5, -59.6), Vector3(0, -1.3, -62.1), 4.0, C_ORG, 0.5)
 	b.plat(0, -4.0, -68.6, -74.6, 6.0, LevelBuilder.FELT, ["felt"])
+	b.net(Vector3(0, 5.2, -74.2), Vector2(6.0, 14.0), Vector3.BACK)  # catches a full charge; walk under it
 
 	# ---- 4: Tap, slam & rebound -------------------------------------------
 	b.plat(0, -4.0, -74.6, -78.6, 6.0, C_PAD)
@@ -433,18 +454,24 @@ func _build() -> void:
 		b.block(1.5, 1.6, band[0], band[1], -88.6, -91.6, LevelBuilder.JELLY, ["jelly"])
 	b.camera_zone(Vector3(0, 2.5, -90.1), Vector3(5.0, 14.0, 4.0), 0.0, -0.12, 11.0, true, rig)
 	b.token(Vector3(0, 10.0, -90.1), self)
+	# yarn safety nets: the top only opens forward, onto the ledge
+	b.net(Vector3(0, 6.75, -88.5), Vector2(5.0, 9.5), Vector3.BACK)
+	b.net(Vector3(-2.5, 9.25, -90.55), Vector2(4.1, 4.5), Vector3.LEFT)
+	b.net(Vector3(2.5, 9.25, -90.55), Vector2(4.1, 4.5), Vector3.RIGHT)
+	b.net(Vector3(0, 11.5, -90.55), Vector2(5.0, 4.1), Vector3.UP)
 
 	# ---- 6: Air charge -----------------------------------------------------
 	b.plat(0, 7.0, -92.6, -98.6, 6.0, C_PAD)
 	_section("6 - CHARGE & JELLY",
 		"As the Marble ON THE GROUND, hold B / Q to charge, aim with the stick, and let go to launch.\n"
-		+ "The yarn shows your line. Charges only work from the ground, and only go flat (horizontal).\n"
+		+ "The arrow and dots show your line. Charges only work from the ground, and only go flat (horizontal).\n"
 		+ "Stronger the longer you hold (full at 0.5 s). It never fires by itself.\n"
 		+ "One per jump. It refills when you land OR on any PERFECT rebound.\n"
 		+ "Part 1: charge on the ledge and launch across the gap.\n"
 		+ "Part 2: roll off fast onto the pink jelly: it bounces you high and your rolling speed carries you across.",
 		Vector3(0, 7.0, -95.6), Vector2(6, 6), Vector3(0, 7.85, -94.0))
 	b.plat(0, 4.5, -105.6, -111.6, 4.0, C_GRN)  # 7 m gap: a full ground charge clears it
+	b.net(Vector3(0, 8.9, -109.6), Vector2(4.4, 4.4), Vector3.BACK)  # catches a full charge; roll under it
 	b.plat(0, 0.0, -113.6, -117.6, 4.0, LevelBuilder.JELLY, ["jelly"])
 
 	# ---- 7: King -----------------------------------------------------------
@@ -507,13 +534,13 @@ func _build() -> void:
 		+ "Then cross the spinning turret's platform: slip between the arms, blink across one when you're trapped.",
 		Vector3(0, 6.5, -198.1), Vector2(5, 4), Vector3(0, 7.35, -197.0), "pins")
 	b.plat(0, 6.5, -200.1, -224.1, 6.0, C_IVORY)
-	b.plat(0, 6.5, -224.1, -236.1, 9.0, C_WALL)
+	b.plat(0, 6.5, -224.1, -239.6, 9.0, C_WALL)
 	b.rook_turret(Vector3(0, 6.5, -225.0), {"pattern": "wall", "direction": Vector3.BACK, "width": 6.0,
 		"rows": [0.4, 1.3, 2.2], "speed": 4.5, "period": 1.6, "phase": 0.5, "max_distance": 24.8})
-	b.rook_turret(Vector3(0, 6.5, -231.1), {"pattern": "spiral", "rows": [0.6, 1.5], "speed": 5.0,
+	b.rook_turret(Vector3(0, 6.5, -234.4), {"pattern": "spiral", "rows": [0.6, 1.5], "speed": 5.0,
 		"period": 0.08, "arms": 3, "spin": 1.3, "max_distance": 5.2})
-	b.plat(0, 6.5, -236.1, -240.1, 6.0, LevelBuilder.GOLD)
-	b.finish(Vector3(0, 6.5, -238.6), self)
+	b.plat(0, 6.5, -239.6, -243.6, 6.0, LevelBuilder.GOLD)
+	b.finish(Vector3(0, 6.5, -242.1), self)
 
 
 # ---------------------------------------------------------------- the practice arena (behind the start)
@@ -622,6 +649,8 @@ func _build_arena() -> void:
 	for band in [[2.0, 3.5], [6.0, 7.5]]:
 		b.block(-17.0, -16.9, band[0], band[1], 38.0, 41.0, LevelBuilder.JELLY, ["jelly"])
 		b.block(-14.1, -14.0, band[0], band[1], 38.0, 41.0, LevelBuilder.JELLY, ["jelly"])
+	b.net(Vector3(-15.5, 7.0, 38.0), Vector2(5.0, 6.0), Vector3.FORWARD)
+	b.net(Vector3(-15.5, 10.1, 40.0), Vector2(5.0, 4.0), Vector3.UP)
 	b.label(Vector3(-15.5, 11.5, 39.5), "WALL REBOUND CHIMNEY\nTap A / Space on each wall")
 
 	# blink lane: fences, a pin strip and a check zone (centre)
@@ -677,8 +706,8 @@ func _build_arena() -> void:
 	b.label(Vector3(0.0, 3.0, 13.5), "BUTTON\nslow and precise: snap + spare buttons")
 	b.character_pedestal(Vector3(6.0, 0.0, 13.0), "knit", Color(1.0, 0.55, 0.82))
 	b.label(Vector3(6.0, 3.0, 13.0), "KNIT\nfast: charge + pin swing")
-	b.character_pedestal(Vector3(12.0, 0.0, 13.0), "yeoyo", Color("e8408a"))
-	b.label(Vector3(12.0, 3.0, 13.0), "YEO-YO\nKnit's moves, a yo-yo")
+	b.character_pedestal(Vector3(-12.0, 0.0, 13.0), "yeoyo", Color("e8408a"))
+	b.label(Vector3(-12.0, 3.0, 13.0), "YEO-YO\nKnit's moves, a yo-yo")
 
 	# pivot pins for Knit's swing (right middle)
 	for pp in [Vector3(8.0, 0.0, 15.0), Vector3(12.5, 0.0, 21.0), Vector3(7.5, 0.0, 25.0), Vector3(12.0, 0.0, 27.5)]:
@@ -717,7 +746,7 @@ func _start_autotest() -> void:
 		{"from": 195, "to": 196, "input": "select", "value": "buttons"},
 		{"from": 200, "to": 201, "input": "x"},              # none yet: "out of buttons"
 		{"from": 260, "to": 700, "input": "curl"},           # Marble
-		{"from": 300, "to": 372, "input": "b"},              # ground charge 0.6 s, launch forward
+		{"from": 346, "to": 372, "input": "b"},              # a short ground charge, launch forward
 		{"from": 399, "to": 400, "input": "jump"},           # tap at impact
 		{"from": 430, "to": 490, "input": "b"},              # charge in the air (hold B), flat dash
 		{"from": 600, "to": 601, "input": "jump"},           # the Marble jumps
@@ -793,7 +822,52 @@ func _yeoyo_checks() -> void:
 		check(player.global_position.x - _yo_x0 > 2.0, "rolled right (dx=%.2f)" % (player.global_position.x - _yo_x0))
 
 
+var _dash_top := 0.0
+var _dash_back := 0.0
+
+
+func _aim_test_tick() -> void:
+	match _tick:
+		50, 120:
+			rig.pitch = 1.3
+		85:
+			check(player.pin_aiming and -player.camera_basis.z.y > 0.9, "free aim looks nearly straight up (y=%.2f)" % -player.camera_basis.z.y)
+			check(player.pin_target_ok, "the crosshair marks the cork ceiling")
+		100:
+			check(not player.pin_aiming and not player.pin_out, "X again stops aiming without firing")
+		150:
+			check(player.pin_out, "RT fires")
+		190:
+			check(player.call("_live_node", "player_pin") != null, "the pin stuck where the crosshair was")
+		210:
+			check(not player.pin_out and player.pin_back_t > 0.0, "the pin is yanked out and on its way back")
+		290:
+			check(player.pin_back_t <= 0.0, "the pin is back in the hand")
+		300:
+			player.global_position = Vector3(-1.0, 0.85, 51.0)
+			player.velocity = Vector3.ZERO
+			rig.yaw = 0.0
+	if _tick > 420 and _tick < 520:
+		_dash_top = maxf(_dash_top, player.velocity.x)
+		_dash_back = minf(_dash_back, player.velocity.x)
+	if _tick == 520:
+		check(_dash_top > 30.0, "ball dash speed %.1f m/s" % _dash_top)
+		check(_dash_back < -20.0, "springs back off the wall at %.1f m/s" % -_dash_back)
+
+
 func _autotest_tick() -> void:
+	if "--autotest-gaps" in OS.get_cmdline_user_args():
+		var pz := player.global_position
+		if _tick == 2:
+			player.global_position = Vector3(0, -1.65, -57.5)
+		elif _tick == 390:
+			check(player.deaths == 0 and pz.z < -68.6 and pz.z > -78.6 and pz.y > -4.0, "section 3: a full charge lands on the pad (%s)" % pz)
+			player.global_position = Vector3(0, 7.85, -96.0)
+			player.velocity = Vector3.ZERO
+		elif _tick == 800:
+			check(player.deaths == 0 and pz.z < -105.6 and pz.z > -111.6 and pz.y > 4.0, "section 6: a full charge lands on the pad (%s)" % pz)
+	if "--autotest-aim" in OS.get_cmdline_user_args():
+		_aim_test_tick()
 	_tick += 1
 	if _tick % 30 == 0:
 		var p := player.global_position

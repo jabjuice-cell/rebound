@@ -36,10 +36,14 @@ func sample() -> InputFrame:
 				f.b_pressed = f.b_pressed or tick == a
 				f.b_held = f.b_held or held
 				f.b_released = f.b_released or tick == b
-			"fire":  # X into firing mode, then X again to fire
-				f.checker_pressed = f.checker_pressed or tick == a or tick == a + 4
-				f.checker_held = f.checker_held or tick == a or tick == a + 4
-				f.checker_released = f.checker_released or tick == a + 1 or tick == a + 5
+			"fire":  # X to aim (at the point in "value"), then RT 4 ticks later
+				f.checker_pressed = f.checker_pressed or tick == a
+				f.checker_held = f.checker_held or tick == a
+				f.checker_released = f.checker_released or tick == a + 1
+				f.fire_pressed = f.fire_pressed or tick == a + 4
+				f.aim_at = s["value"]
+			"rt":
+				f.fire_pressed = f.fire_pressed or tick == a
 			"checker", "x":
 				f.checker_pressed = f.checker_pressed or tick == a
 				f.checker_held = f.checker_held or held

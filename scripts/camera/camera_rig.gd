@@ -14,13 +14,10 @@ var _focus: Vector3 = Vector3.ZERO
 var _marker: MeshInstance3D
 var _marker_mat: StandardMaterial3D
 var _aim_k: float = 0.0
-var _turn_to: Vector3 = Vector3.INF
-var _turn_t: float = 0.0
+var _tilt: ShaderMaterial
 var _was_aiming := false
-var _pre_yaw := 0.0  # the view before firing mode, eased back to afterwards (unless you turned the camera yourself)
-var _pre_pitch := 0.0
-var _aim_manual := false
-var _back_t := 0.0  # 0 = normal follow, 1 = over the shoulder (Knit holding X to aim a pin)
+var _pre_pitch := 0.0  # the height of the view before aiming: it settles back there afterwards
+var _settle := 0.0
 var _cross: Control
 
 
@@ -31,7 +28,7 @@ func _ready() -> void:
 	cam.far = 500.0
 	add_child(cam)
 	cam.make_current()
-	# where the pin will land: shown (green) on the auto-aim target
+	# where the pin will stick: a green ring, only while aiming at something it sticks in
 	_marker = MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.12
@@ -45,12 +42,22 @@ func _ready() -> void:
 	add_child(_marker)
 	_marker.top_level = true
 	_marker.visible = false
+	var lens := CanvasLayer.new()  # tilt-shift: the top and bottom of the picture go soft, like a photo of a tiny model
+	lens.layer = -1
+	add_child(lens)
+	var glass := ColorRect.new()
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tilt = ShaderMaterial.new()
+	_tilt.shader = load("res://shaders/tilt_shift.gdshader")
+	glass.material = _tilt
+	lens.add_child(glass)
+	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var layer := CanvasLayer.new()  # the aiming crosshair
 	add_child(layer)
 	_cross = Crosshair.new()
-	_cross.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_cross)
+	_cross.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cross.visible = false
 
 
@@ -93,51 +100,36 @@ func _physics_process(delta: float) -> void:
 	if aiming:
 		zone = null  # aiming always hands the camera to you
 	if aiming and not _was_aiming:
-		_pre_yaw = yaw
-		_pre_pitch = pitch
-		_aim_manual = false
-	elif _was_aiming and not aiming and not _aim_manual:
-		_back_t = 0.3
+		if _settle <= 0.0:
+			_pre_pitch = pitch
+		_settle = 0.0  # aiming again straight away: the view is yours at once
+	elif _was_aiming and not aiming:
+		_settle = 0.45
 	_was_aiming = aiming
-	if _back_t > 0.0:
-		_back_t -= delta
-		var kb := 1.0 - exp(-20.0 * delta)
-		yaw = lerp_angle(yaw, _pre_yaw, kb)
-		pitch = lerpf(pitch, _pre_pitch, kb)
-		if _back_t <= 0.0:
-			yaw = _pre_yaw
-			pitch = _pre_pitch
-	if target.aim_turn_to != Vector3.INF:
-		_turn_to = target.aim_turn_to
-		_turn_t = 0.3
-		target.aim_turn_to = Vector3.INF
-	if _turn_t > 0.0 and aiming:  # firing mode just started: swing onto the locked cork
-		_turn_t -= delta
-		var d := _turn_to - (target.global_position + Vector3.UP * 1.2)
-		if d.length() > 0.1:
-			var dn := d.normalized()
-			var k2 := 1.0 - exp(-22.0 * delta)
-			yaw = lerp_angle(yaw, atan2(-dn.x, -dn.z), k2)
-			pitch = lerpf(pitch, clampf(asin(dn.y), -1.1, 0.5), k2)
+	if _settle > 0.0:
+		_settle -= delta
+		pitch = lerpf(pitch, _pre_pitch, 1.0 - exp(-12.0 * delta))
 	if zone == null:
 		var inp := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 		var sens := lerpf(1.0, 0.6, _aim_k)  # finer control while aiming
-		if aiming and inp.length() > 0.1:
-			_aim_manual = true
 		yaw -= inp.x * 2.6 * sens * delta
-		pitch = clampf(pitch - inp.y * 1.8 * sens * delta, -1.1, 0.5)
+		pitch -= inp.y * 1.8 * sens * delta
+		if aiming:
+			pitch = clampf(pitch, -1.35, 1.4)  # free aim: nearly straight up and straight down
+		elif _settle <= 0.0:
+			pitch = clampf(pitch, -1.1, 0.5)
 	else:
 		var k := 1.0 - exp(-5.0 * delta)
 		yaw = lerp_angle(yaw, zone.get("yaw"), k)
 		pitch = lerpf(pitch, zone.get("pitch"), k)
 		want_dist = zone.get("distance")
-	want_dist = lerpf(want_dist, 2.1, _aim_k)  # firing mode: in close
+	want_dist = lerpf(want_dist, 2.5, _aim_k)  # firing mode: in close
 	distance = lerpf(distance, want_dist, 1.0 - exp(-(4.0 + 10.0 * _aim_k) * delta))
 
 	var goal: Vector3 = target.tape_head + Vector3(0, 0.6, 0) if target.taping else target.global_position + Vector3(0, 0.9, 0)
 	_focus = _focus.lerp(goal, 1.0 - exp(-12.0 * delta))
 	var b := Basis.from_euler(Vector3(pitch, yaw, 0.0))
-	_focus = _focus.lerp(goal + b.x * 0.7 * _aim_k + Vector3.UP * 0.3 * _aim_k, _aim_k)  # over the right shoulder
+	_focus = _focus.lerp(goal + b.x * (0.95 + 0.6 * maxf(sin(pitch), 0.0)) * _aim_k + Vector3.UP * 0.3 * _aim_k, _aim_k)  # over the right shoulder
 	var desired := _focus + b * Vector3(0, 0, distance)
 
 	# keep the camera out of solid walls (thin bars are ignored)
@@ -159,6 +151,7 @@ func _physics_process(delta: float) -> void:
 		target.fov_kick = 0.0
 	cam.fov = lerpf(cam.fov, lerpf(62.0, 55.0, _aim_k), 1.0 - exp(-10.0 * delta))
 	_cross.visible = _aim_k > 0.5
+	_tilt.set_shader_parameter("amount", 1.0 - 0.85 * _aim_k)  # clear view while aiming
 	(_cross as Crosshair).locked = target.pin_target_ok
 	cam.global_position = desired + off
 	if cam.global_position.distance_to(_focus) > 0.05:

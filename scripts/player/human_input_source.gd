@@ -34,5 +34,6 @@ func sample() -> InputFrame:
 		if Input.is_action_just_pressed("tool_%d" % (i + 1)):
 			f.tool_direct = keys[i]
 	f.wheel_held = Input.is_action_pressed("tool_wheel")  # LB / R: the same field the scripted tool-wheel test drives
+	f.fire_pressed = Input.is_action_just_pressed("fire")
 	f.restart = Input.is_action_just_pressed("restart")
 	return f

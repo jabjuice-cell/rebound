@@ -12,6 +12,7 @@ const CONTROLS := "CONTROLS   (gamepad  /  keyboard)
 " 	+ "ON FOOT:  B / Q = BLINK (the snap).   X / E = use the selected tool (or hang from an overhead pin in mid-air).
 " 	+ "              Y / F in the air = EN PASSANT side-hop (stick held) or TAP DOWN stamp (stick neutral).   Y / F at a dispenser = sticky tape
 " 	+ "AS THE BALL:  A = jump, tap on impact = PERFECT.   Hold B / Q on the ground = CHARGE.   Knit: hold X / E near a pin = swing (Taw / Button: X / E charges too)
+" 	+ "PINS:  X / E = aim,  RT / Shift = fire,  X / E again = stop.   With the pin out, X / E yanks it back
 " 	+ "TOOLS:  hold LB / R = tool wheel (point the stick).   D-pad up / 1 = pins,  right / 2 = spare buttons,  down / 3 = scissors,  left / 4 = tape,  5 = paint brush
 " 	+ "C = yarn colour.     Back / Backspace: restart section     Start / H: help on / off     Esc: quit     Debug menu: click both sticks / F2"
 
@@ -226,7 +227,7 @@ static func prompt_for(p: Player) -> String:
 		var use := ""
 		match p.tool:
 			"pins":
-				use = "pull your pin back" if p.pin_out else "fire your pin at the green target (hold to aim)"
+				use = "pull your pin back" if p.pin_out else ("stop aiming    RT / Shift FIRE" if p.pin_aiming else "aim your pin")
 			"buttons":
 				use = "drop a button (air) / toss one (ground)"
 			"tape":
