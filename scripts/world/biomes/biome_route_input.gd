@@ -60,6 +60,12 @@ func _next_frame() -> InputFrame:
 	var half_depth: float = float(prev.get("depth", 6.0)) / 2.0
 	var edge := minf(half_width / maxf(absf(travel.x), 0.001), half_depth / maxf(absf(travel.y), 0.001))
 	if mode == "walk": return f
+	if mode == "thread":
+		if action_age == 0 and from_center >= Vector2(pos.x - source.x, pos.z - source.z).length() * 0.5 - 1.0:
+			f.b_pressed = true
+			f.b_held = true
+			action_age = 1
+		return f
 	if mode == "cut":
 		f.select_tool = "scissors"
 		if action_age == 0 and from_center >= Vector2(pos.x - source.x, pos.z - source.z).length() * 0.5 - 1.25:

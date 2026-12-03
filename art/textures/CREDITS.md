@@ -19,3 +19,4 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | ../biomes/paper-skies | Open Book and Crane Peaks | Built-in ChatGPT imagegen, project-owned; original images and exact prompts in output/imagegen/biomes/paper-skies; resized and tile-prepared with tools/biome_art.py |
 | ../biomes/paper-skies | Paper Plane Harbour and Confetti Canyon | Built-in ChatGPT imagegen, project-owned; exact prompts beside originals in output/imagegen/biomes/paper-skies |
 | ../biomes/paper-skies | Letter Post Cliffs | Built-in ChatGPT imagegen, project-owned; exact prompts beside originals in output/imagegen/biomes/paper-skies/14-letter-post-cliffs |
+| ../biomes/paper-skies | The Great Pop-Up Castle; corrected blank floor swatches for Open Book, Harbour and Castle | Built-in ChatGPT imagegen, project-owned; exact prompts and versioned originals in output/imagegen/biomes/paper-skies |

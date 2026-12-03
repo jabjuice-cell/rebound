@@ -119,6 +119,11 @@ func _build() -> void:
 				pips_total += 1
 			if ei % 2 == 0: scenery.prop(cursor + Vector3(width / 2.0 + 2, -0.4, 0), ei + si)
 		routes.append(points)
+		var spawn_direction: Vector3 = points[1].pos - points[0].pos
+		spawn_direction.y = 0
+		var spawn_transform: Transform3D = sections[si].spawn
+		spawn_transform.basis = Basis(Vector3.UP, atan2(-spawn_direction.x, -spawn_direction.z))
+		sections[si].spawn = spawn_transform
 		# Optional secret: three independent out-and-back detours, always from a checkpoint.
 		if si in [0, section_count / 2, section_count - 1]:
 			var start: Dictionary = points[0]
@@ -136,8 +141,15 @@ func _build() -> void:
 	if config.get("layout", "") in ["ring", "spiral", "switchback"]:
 		landmark_pos = (route_min + route_max) * 0.5
 		landmark_pos.y = maxf(-3, cursor.y * 0.5 - 6)
-	if int(config.id) % 10 == 5: landmark_pos = cursor + Vector3(0, -0.6, -12)
-	scenery.landmark(landmark_pos, config.landmark)
+	var landmark_yaw := 0.0
+	if int(config.id) % 10 == 5:
+		var last_route: Array = routes.back()
+		var final_direction: Vector3 = last_route[-1].pos - last_route[-2].pos
+		final_direction.y = 0
+		final_direction = final_direction.normalized()
+		landmark_pos = cursor + final_direction * 12.0 + Vector3(0, -0.6, 0)
+		landmark_yaw = atan2(-final_direction.x, -final_direction.z)
+	scenery.landmark(landmark_pos, config.landmark, 1.0, landmark_yaw)
 	# A preview beside the opening checkpoint gives even a long course a landmark to aim for.
 	scenery.landmark(Vector3(-22, -2, -12), config.landmark, 0.5)
 	var center := (route_min + route_max) * 0.5

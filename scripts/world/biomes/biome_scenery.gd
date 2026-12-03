@@ -264,9 +264,9 @@ func hub_details() -> void:
 				rod(p + Vector3(0, 0.1, 0), p + Vector3(5, 0.1, 3), 0.25, palette[i % 3])
 			for side in [-1, 1]: prop(Vector3(side * 42, 0, 20), 1)
 
-func landmark(at: Vector3, kind: String, scale_: float = 1.0) -> void:
+func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0) -> void:
 	# Miniatures are built into their own transformed subtree, including their collision.
-	if scale_ != 1.0:
+	if scale_ != 1.0 or yaw_ != 0.0:
 		var saved := level
 		var miniature := Node3D.new()
 		saved.add_child(miniature)
@@ -281,9 +281,11 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0) -> void:
 		for child in children:
 			saved.remove_child(child)
 			miniature.add_child(child)
-			if child is CollisionObject3D: child.collision_layer = 0
-			for body in child.find_children("*", "CollisionObject3D", true, false): body.collision_layer = 0
+			if scale_ < 1.0:
+				if child is CollisionObject3D: child.collision_layer = 0
+				for body in child.find_children("*", "CollisionObject3D", true, false): body.collision_layer = 0
 		miniature.scale = Vector3.ONE * scale_
+		miniature.rotation.y = yaw_
 		return
 	var a := palette[0]
 	var c := palette[1]
