@@ -32,11 +32,13 @@ var _seen: Array[String] = []  # autotests: every feedback pop so far
 var _player_pins: Array = []  # [{node, time}]
 
 
-## Which board `--board N` (or `--autotest-board`) asks for; 0 = none.
+## Which board `--board N`, `--autotest-level N` (or `--autotest-board`, Board 1) asks for; 0 = none.
 static func board_arg(args: PackedStringArray) -> int:
 	if "--autotest-board" in args:
 		return 1
-	var i := args.find("--board")
+	var i := args.find("--autotest-level")
+	if i < 0:
+		i = args.find("--board")
 	if i >= 0 and i + 1 < args.size() and BOARDS.has(int(args[i + 1])):
 		return int(args[i + 1])
 	return 0
