@@ -98,7 +98,7 @@ func _next_frame() -> InputFrame:
 		return f
 	if mode == "swing":
 		f.select_tool = "pins"
-		if not player.is_on_floor() and player.global_position.z > (source.z + pos.z) / 2.0 - 1.0:
+		if not player.is_on_floor() and from_center < Vector2(pos.x - source.x, pos.z - source.z).length() / 2.0 + 1.0:
 			f.checker_pressed = not airborne
 			f.checker_held = true
 			airborne = true

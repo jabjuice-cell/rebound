@@ -43,6 +43,8 @@ func _build() -> void:
 	var jump_range := float(Rules.physics._derived_reference.flat_jump_max_distance)
 	var rise := float(foot.jump_height)
 	var cursor := Vector3.ZERO
+	var route_min := Vector3.ZERO
+	var route_max := Vector3.ZERO
 	var section_count: int = config.sections.size()
 	for si in section_count:
 		var desc: Dictionary = config.sections[si]
@@ -58,8 +60,19 @@ func _build() -> void:
 			var source := cursor
 			var gap := jump_range * float(step[2])
 			var heading := Vector3(float(step[0]), 0, -1).normalized()
+			var layout: String = config.get("layout", "ridge")
+			var angle := 0.0
+			match layout:
+				"ring": angle = TAU * float(si * desc.steps.size() + ei) / float(section_count * desc.steps.size())
+				"spiral": angle = TAU * 1.45 * float(si * desc.steps.size() + ei) / float(section_count * desc.steps.size())
+				"switchback": angle = [0.0, 2.1, -2.1][si % 3]
+				"harbour": angle = [-0.4, -0.9, 0.4, 0.9, 0.0, 0.0][si % 6]
+				"roofs", "market": angle = [-0.6, 0.6, -0.3, 0.3, 0.0, 0.0][si % 6]
+				"zigzag", "forest": angle = -0.5 if si % 2 else 0.5
+			heading = heading.rotated(Vector3.UP, angle)
 			var center_distance := (float(previous.width) + width) / 2.0 + gap
 			var dy := rise * float(step[1])
+			if layout in ["ring", "spiral"]: dy = maxf(dy, rise * 0.22)
 			if mode in ["cut", "walk"]: center_distance = 7.0
 			if mode == "tape": center_distance = (float(previous.width) + width) / 2.0 + float(Rules.physics.tape.bridge_range) * float(step[2])
 			if mode == "swing": center_distance = (float(previous.width) + width) / 2.0 + jump_range * 1.6
@@ -68,12 +81,16 @@ func _build() -> void:
 				dy = float(Rules.physics.surfaces.jelly.min_apex) * 0.7
 				b.paint_pad(source + Vector3(0, 0.04, 0), Vector3(3.2, 0.2, 3.2))
 			cursor += heading * center_distance + Vector3(0, dy, 0)
+			route_min = route_min.min(cursor)
+			route_max = route_max.max(cursor)
 			scenery.platform(cursor, width, depth, config.get("round", false))
 			if mode in ["walk", "cut"]:
-				b.ramp(source, cursor, minf(float(previous.width), width) * 0.6, scenery.palette[0])
+				var bridge_width := minf(float(previous.width), width) * (0.3 if config.landmark == "crane" else 0.6)
+				b.ramp(source, cursor, bridge_width, scenery.palette[0])
 			if mode == "cut":
 				var mid := source.lerp(cursor, 0.5)
-				b.paper_wall(mid.x - 3, mid.x + 3, mid.y, mid.y + rise * 2.5, mid.z - 0.1, mid.z + 0.1)
+				var wall := b.paper_wall(mid.x - 3, mid.x + 3, mid.y, mid.y + rise * 2.5, mid.z - 0.1, mid.z + 0.1)
+				wall.rotation.y = -atan2(heading.x, -heading.z)
 			if mode == "swing":
 				var head := source.lerp(cursor, 0.5) + Vector3(0, rise * 3.0, 0)
 				b.overhead_pin(head, Vector3.FORWARD)
@@ -101,9 +118,16 @@ func _build() -> void:
 			# The prop on the secret shelf is its clue; route pips stay at twenty per section.
 	# Last route ends on a broad rest pad and a flag; no invisible exit conditions.
 	b.finish(cursor, self)
-	scenery.landmark(cursor + Vector3(14, -3, -7), config.landmark)
-	var center := Vector3(0, -14, cursor.z * 0.5)
-	scenery.backdrop(center, maxf(100.0, absf(cursor.z) * 0.65))
+	var landmark_pos := cursor + Vector3(14, -3, -7)
+	if config.get("layout", "") in ["ring", "spiral", "switchback"]:
+		landmark_pos = (route_min + route_max) * 0.5
+		landmark_pos.y = -3
+	scenery.landmark(landmark_pos, config.landmark)
+	# A preview beside the opening checkpoint gives even a long course a landmark to aim for.
+	scenery.landmark(Vector3(-22, -2, -12), config.landmark, 0.5)
+	var center := (route_min + route_max) * 0.5
+	center.y = -14
+	scenery.backdrop(center, maxf(100.0, maxf(route_max.x - route_min.x, route_max.z - route_min.z) * 0.65))
 	kill_y = minf(-15, cursor.y - 24)
 
 func _physics_process(delta: float) -> void:

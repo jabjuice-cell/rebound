@@ -12,6 +12,7 @@ PALETTES=[
 [['f5eedc','64b6cf','dfc465'],['6d98d2','70cbcf','f7edda'],['87ae73','c5a460','eee6cb'],['e4c2ab','c2b2d6','a1cbb6'],['a2b0bd','e5d18c','9fcbd9'],['f3e9d0','6cabc4','d6bb75']]]
 SKIES=[['80c9ec','9cd6d4','8cb9dd','78b7c8','b6d4e4','a6cde0'],['6dc9d2','78cbd0','b3d7d4','52678a','72b29f','97d6d1'],['242c55','2d395f','3d2c52','4a5477','202e4c','333057'],['acd4df','b7dcdb','8aabc5','91bbbf','34496f','a1cfd6'],['b8d9df','a2c8e1','c9d8ae','d6d3db','adc6d0','bccfdf']]
 TOOLS=['scissors','pins','tape','pins','paint']
+LAYOUTS=[['open','ridge','harbour','ring','switchback','spiral'],['lagoon','spiral','swingline','switchback','ascent','ring'],['streets','roofs','market','zigzag','canal','spiral'],['hills','descent','ridge','railway','ascent','spiral'],['pools','ascent','forest','islands','switchback','spiral']]
 
 # Every row has six named sections, each with its own route shape and escalation.
 SECTIONS=[
@@ -55,10 +56,11 @@ def make_steps(bi,stage,si,finale=False):
     for ei,d in enumerate(dirs):
         d=d if si%2==0 else -d
         width=7.0 if ei==len(dirs)-1 else [4.8,4.4,4.2,4.0,3.8][stage-1]
-        gap=.30+.035*stage+.012*min(si,5)
+        gap=(.30+.035*stage+.012*min(si,5)) if bi==0 and stage<3 else (.34+.045*stage+.025*min(si,5)+.015*bi)
         height=([.25,.12,.0,.4,.22][stage-1] if bi!=3 else .15)
         if ei%3==2:height=-.12
         mode='jump'
+        if bi==0 and stage==1 and ei in [1,5,8]:mode='walk'
         if bi==0 and ei==2 and (stage in [3,5] or si in [1,4]):mode='cut';d=0;height=0
         if bi==0 and stage==2 and ei==3:mode='walk';height=-.2
         if bi==1 and ei==2 and (stage in [2,4,5] or si in [2,4]):mode='swing';d=0;height=0
@@ -83,7 +85,7 @@ def main():
         n=int(number);bi=n//10-1;stage=n%10
         title=re.sub(r'\*\*|Hub: |Finale: ','',title)
         slug=re.sub('[^a-z0-9]+','-',title.lower()).strip('-')
-        cfg=dict(id=n,title=title,biome=BIOMES[bi],slug=slug,hub=(bi+1)*10,hub_title=re.sub(r'\*\*|Hub: ','',rows[bi*6][1]),colors=PALETTES[bi][stage],sky=SKIES[bi][stage],landmark=LANDMARKS[bi][stage],tool=TOOLS[bi],round=bi==1 or (bi==0 and stage==3))
+        cfg=dict(id=n,title=title,biome=BIOMES[bi],slug=slug,hub=(bi+1)*10,hub_title=re.sub(r'\*\*|Hub: ','',rows[bi*6][1]),colors=PALETTES[bi][stage],sky=SKIES[bi][stage],landmark=LANDMARKS[bi][stage],tool=TOOLS[bi],layout=LAYOUTS[bi][stage],round=bi==1 or (bi==0 and stage==3))
         if stage==0:cfg['preview']=LANDMARKS[bi][1:]
         else:
             cfg['sections']=[dict(title=s,hint=('X cuts dotted paper. ' if bi==0 else 'Jump, hold X to swing; release past the pin. ' if bi==1 else 'At the edge, X lays a tape bridge. ' if bi==2 else 'Roll with Shift; hold Q to charge and release to launch. ' if bi==3 else 'X paints the primed pad. Jump and curl to spring upward. ')+idea,steps=make_steps(bi,stage,si,stage==5)) for si,s in enumerate(SECTIONS[bi*5+stage-1])]

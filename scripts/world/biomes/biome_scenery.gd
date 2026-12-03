@@ -225,6 +225,8 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0) -> void:
 		for child in children:
 			saved.remove_child(child)
 			miniature.add_child(child)
+			if child is CollisionObject3D: child.collision_layer = 0
+			for body in child.find_children("*", "CollisionObject3D", true, false): body.collision_layer = 0
 		miniature.scale = Vector3.ONE * scale_
 		return
 	var a := palette[0]

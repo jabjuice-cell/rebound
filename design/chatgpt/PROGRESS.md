@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Paper Plane Harbour (12): art, playable course, movement and visual checks, save. Continue through Paper Skies, then the other four biomes.
+**Next:** Confetti Canyon (13): art, circular course, movement and visual checks, save. Continue through Paper Skies, then the other four biomes.
 
 ## Done
 
@@ -10,6 +10,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 10 The Open Book: all seven images saved; 100 m open hub with miniature stage previews, five secrets, local fall recovery and only currently existing stage doors. `--autotest-level 10`: 15 checks, failed=0 (the one deliberate fall verifies recovery). Rendered and inspected.
 - 11 Crane Peaks: all seven images saved and deployed. Six checkpoint sections, fold ridges over paper mountains, dotted cut gates, twenty route pips per section, three optional out-and-back secret routes, finish card returning to The Open Book. `--autotest-level 11`: 15 checks, failed=0, no deaths; includes all six sections, actual secret collection and a continuous start-to-finish run (8,318 physics ticks). Rendered and inspected.
 - Shared biome scenery, hub and level classes; route test driver sends ordinary controller input and records it under `output/biome-route-*.json`. F2 level list now scrolls and follows gamepad focus.
+- 12 Paper Plane Harbour: seven images saved and deployed; six sections turn across wing-shaped platforms, descending folds, cut gates and a final runway. All six section routes, three secrets and the continuous run passed: 15 checks, failed=0, zero deaths (continuous run 8,193 ticks). Rendered and inspected.
+- Existing regressions after shared framework: `--autotest-board` 10 checks, `--autotest` 1 check, `--autotest-debug` passed every menu/character/level switch; all failed=0, no script errors. Existing shutdown resource warnings remain.
 
 ## Choices made
 
@@ -21,4 +23,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- Remaining 28 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 27 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
