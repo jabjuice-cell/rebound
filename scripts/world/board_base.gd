@@ -6,6 +6,10 @@ extends Node3D
 
 const BOARDS := {1: "res://scenes/levels/board_01_sewing_box.tscn"}
 const MOVE_LAB := "res://scenes/levels/tl00_move_lab.tscn"
+const LEVEL_NAMES := {0: "Move Lab", 1: "Board 1: The Sewing Box"}  # 0 = the Move Lab, the rest match BOARDS
+
+static var carried_character: String = ""  # set by the debug menu, so a level change keeps the character
+static var _menu_done: bool = false  # the opening choice shows once per run (not again after changing level)
 
 var kill_y: float = -22.0
 var b: LevelBuilder
@@ -38,11 +42,21 @@ static func board_arg(args: PackedStringArray) -> int:
 	return 0
 
 
+## 0 = the Move Lab, otherwise the board number.
+func level_id() -> int:
+	for n: int in BOARDS:
+		if scene_file_path == BOARDS[n]:
+			return n
+	return 0
+
+
 func load_board(n: int) -> void:
+	_menu_done = true
 	get_tree().change_scene_to_file.call_deferred(BOARDS[n])
 
 
 func load_move_lab() -> void:
+	_menu_done = true
 	get_tree().change_scene_to_file.call_deferred(MOVE_LAB)
 
 
@@ -55,13 +69,20 @@ func setup_world() -> void:
 	add_child(player)
 	var cargs := OS.get_cmdline_user_args()
 	var ci := cargs.find("--character")  # `-- --character yeoyo`
-	if ci >= 0 and ci + 1 < cargs.size():
+	if carried_character != "":
+		player.set_character(carried_character)
+	elif ci >= 0 and ci + 1 < cargs.size():
 		player.set_character(cargs[ci + 1])
 	rig = CameraRig.new()
 	add_child(rig)
 	rig.target = player
 	hud = Hud.new()
 	add_child(hud)
+	if OS.is_debug_build():
+		var debug_menu := DebugMenu.new(self)
+		add_child(debug_menu)
+		if "--autotest-debug" in cargs:
+			debug_menu.autotest.call_deferred()
 	player.died.connect(_on_player_died)
 	player.feedback.connect(hud.flash)
 	player.feedback.connect(func(text: String, _c: Color) -> void:

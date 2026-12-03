@@ -25,7 +25,6 @@ const ARENA_HINT := "Every move is unlocked and buttons are infinite. The SEWING
 	+ "Walk back onto the start pad to return to the course. Die and you respawn in the arena."
 
 var in_arena: bool = false
-static var _menu_done: bool = false  # the opening choice shows once per run (not again after returning from a board)
 var _menu_open: bool = false
 var arena_spawn := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.85, 10.5))
 var _pieces_before_arena: Array[String] = []
@@ -34,7 +33,7 @@ var _pieces_before_arena: Array[String] = []
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var board := BoardBase.board_arg(args)
-	if board > 0:  # `-- --board 1` / `-- --autotest-board`: straight into the board
+	if board > 0 and not _menu_done:  # `-- --board 1` / `-- --autotest-board`: straight into the board
 		set_physics_process(false)
 		load_board(board)
 		return

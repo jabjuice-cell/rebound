@@ -13,7 +13,7 @@ const CONTROLS := "CONTROLS   (gamepad  /  keyboard)
 " 	+ "              Y / F in the air = EN PASSANT side-hop (stick held) or TAP DOWN stamp (stick neutral).   Y / F at a dispenser = sticky tape
 " 	+ "AS THE BALL:  A = jump, tap on impact = PERFECT.   Hold B / Q on the ground = CHARGE.   Knit: hold X / E near a pin = swing (Taw / Button: X / E charges too)
 " 	+ "TOOLS:  hold LB / R = tool wheel (point the stick).   D-pad up / 1 = pins,  right / 2 = spare buttons,  down / 3 = scissors,  left / 4 = tape,  5 = paint brush
-" 	+ "C = yarn colour.     Back / Backspace: restart section     Start / H: help on / off     Esc: quit"
+" 	+ "C = yarn colour.     Back / Backspace: restart section     Start / H: help on / off     Esc: quit     Debug menu: click both sticks / F2"
 
 const C_PANEL := Color(0.08, 0.07, 0.12, 0.72)
 

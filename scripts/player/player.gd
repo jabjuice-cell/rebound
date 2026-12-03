@@ -41,6 +41,7 @@ const CHARACTER_MOVES := {
 	"button": ["blink", "checker", "charge"],
 	"taw": ["blink", "checker", "charge"],
 }
+const CHARACTER_NAMES := {"knit": "Knit", "yeoyo": "Yeo-Yo", "button": "Button", "taw": "Taw"}
 const CHARACTER_COLORS := {"knit": Color(1.0, 0.55, 0.82), "yeoyo": Color("e8408a"), "button": Color(0.2, 0.75, 0.75), "taw": Color(0.4, 0.6, 1.0)}
 ## Knit's craft tools (X uses the selected one; B always blinks). Paint is shown but not built yet.
 const TOOLS := ["pins", "buttons", "tape", "scissors", "paint"]
@@ -853,7 +854,7 @@ func set_character(id: String) -> void:
 		_yarn.set_cord(cord)
 		_yarn.set_color(Color(0.96, 0.9, 0.74) if cord else yarn_col)
 		_yarn.reset()
-	_say("Now playing: %s" % character.capitalize(), CHARACTER_COLORS.get(character, Color.WHITE))
+	_say("Now playing: %s" % CHARACTER_NAMES.get(character, character), CHARACTER_COLORS.get(character, Color.WHITE))
 	status_changed.emit()
 
 

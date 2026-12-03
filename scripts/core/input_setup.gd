@@ -30,6 +30,8 @@ func _ready() -> void:
 	_button("tool_wheel", JOY_BUTTON_LEFT_SHOULDER, [KEY_R])  # hold LB: the tool wheel, point the stick
 	_button("restart", JOY_BUTTON_BACK, [KEY_BACKSPACE])
 	_button("help", JOY_BUTTON_START, [KEY_H, KEY_F1])  # full section explanation + controls card
+	_button("ui_accept", JOY_BUTTON_A, [])  # Godot's menu actions have no A / B by default
+	_button("ui_cancel", JOY_BUTTON_B, [])
 
 
 func _ensure(action: String, deadzone: float) -> void:
