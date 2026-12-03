@@ -4,9 +4,9 @@ extends Node3D
 ## spawn/respawn, tokens, Knit's pin / tape / button callbacks, and the board scene list.
 ## Subclasses build their geometry, override _refresh_hud / _autotest_tick, and may override _respawn.
 
-const BOARDS := {1: "res://scenes/levels/board_01_sewing_box.tscn", 60: "res://scenes/levels/level_60_cotton_reel_run.tscn", 10: "res://scenes/levels/level_10_the_open_book.tscn", 11: "res://scenes/levels/level_11_crane_peaks.tscn", 12: "res://scenes/levels/level_12_paper_plane_harbour.tscn", 13: "res://scenes/levels/level_13_confetti_canyon.tscn", 14: "res://scenes/levels/level_14_letter_post_cliffs.tscn", 15: "res://scenes/levels/level_15_the_great_pop_up_castle.tscn"}
+const BOARDS := {1: "res://scenes/levels/board_01_sewing_box.tscn", 60: "res://scenes/levels/level_60_cotton_reel_run.tscn", 10: "res://scenes/levels/level_10_the_open_book.tscn", 11: "res://scenes/levels/level_11_crane_peaks.tscn", 12: "res://scenes/levels/level_12_paper_plane_harbour.tscn", 13: "res://scenes/levels/level_13_confetti_canyon.tscn", 14: "res://scenes/levels/level_14_letter_post_cliffs.tscn", 15: "res://scenes/levels/level_15_the_great_pop_up_castle.tscn", 20: "res://scenes/levels/level_20_ribbon_lagoon.tscn"}
 const MOVE_LAB := "res://scenes/levels/tl00_move_lab.tscn"
-const LEVEL_NAMES := {0: "Move Lab", 1: "Board 1: The Sewing Box", 60: "Cotton Reel Run", 10: "The Open Book", 11: "Crane Peaks", 12: "Paper Plane Harbour", 13: "Confetti Canyon", 14: "Letter Post Cliffs", 15: "The Great Pop-Up Castle"}
+const LEVEL_NAMES := {0: "Move Lab", 1: "Board 1: The Sewing Box", 60: "Cotton Reel Run", 10: "The Open Book", 11: "Crane Peaks", 12: "Paper Plane Harbour", 13: "Confetti Canyon", 14: "Letter Post Cliffs", 15: "The Great Pop-Up Castle", 20: "Ribbon Lagoon"}
 
 static var carried_character: String = ""  # set by the debug menu, so a level change keeps the character
 static var _menu_done: bool = false  # the opening choice shows once per run (not again after changing level)

@@ -117,7 +117,9 @@ func _build() -> void:
 			for pi in 2:
 				b.pip(source.lerp(cursor, float(pi + 1) / 3.0) + Vector3(0, 1.15, 0), self)
 				pips_total += 1
-			if ei % 2 == 0: scenery.prop(cursor + Vector3(width / 2.0 + 2, -0.4, 0), ei + si)
+			if ei % 2 == 0:
+				var side := Vector3(-heading.z, 0, heading.x)
+				scenery.prop(cursor + side * (width / 2.0 + 3.0) - Vector3(0, 0.4, 0), ei + si)
 		routes.append(points)
 		var spawn_direction: Vector3 = points[1].pos - points[0].pos
 		spawn_direction.y = 0
@@ -268,6 +270,11 @@ func _autotest_tick() -> void:
 	var timed_out := _tick - _test_start > 120 * (180 if _test_case == routes.size() + secret_routes.size() else 40)
 	if not _driver.done and not timed_out and player.deaths == _deaths_start: return
 	check(_driver.done and player.is_on_floor() and player.deaths == _deaths_start, "route %d arrived standing, no deaths (%d ticks)" % [_test_case + 1, _tick - _test_start])
+	var modes: Array = []
+	for point in _driver.route: modes.append(point.get("mode", "walk"))
+	if "swing" in modes: check(_driver.used_swing, "real pin latch and swing used")
+	if "roll" in modes or "charge" in modes: check(_driver.used_ball, "Marble used on the rolling route")
+	if "paint" in modes: check(_driver.used_paint and _driver.used_bounce, "painted primed pad and took a real jelly bounce")
 	if _test_case >= routes.size() and _test_case < routes.size() + secret_routes.size():
 		var secret: Node = secrets[_test_case - routes.size()]
 		check(secret.held or secret.banked, "secret collected by actual movement")

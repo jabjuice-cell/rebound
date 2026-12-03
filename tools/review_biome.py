@@ -11,11 +11,15 @@ def review(biome):
     folder=ROOT/'output/biome-review'/biome;folder.mkdir(parents=True,exist_ok=True)
     sheet=Image.new('RGB',(1400,len(places)*170),(242,239,228));draw=ImageDraw.Draw(sheet)
     issues=[];entries=[]
+    if len(places)!=6:issues.append(f'{len(places)}/6 places have art')
     for row,place in enumerate(places):
         active={}
         for p in sorted(place.glob('*.png')):active[p.name.split('-v')[0]]=p
         images=list(active.values())
         if len(images)!=7:issues.append(f'{place.name}: {len(images)}/7 originals')
+        game=ROOT/'art/biomes'/biome/place.name.split('-',1)[1]
+        for stem in ['02-wall','03-sky','04-top','05-side','06-props','07-landmark']:
+            if not (game/(stem+'.jpg')).exists():issues.append(f'{place.name}: missing deployed {stem}')
         for column,p in enumerate(images):
             im=Image.open(p).convert('RGB')
             preview=ImageOps.contain(im,(192,140))

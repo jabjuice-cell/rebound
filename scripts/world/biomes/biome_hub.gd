@@ -6,7 +6,7 @@ var config: Dictionary
 var scenery: BiomeScenery
 var doors: Array = []
 var secrets: Array = []
-var _safe := Vector3(0, 0.85, 12)
+var _safe := Vector3(0, 0.85, 24)
 var _driver: BiomeRouteInput
 var _case := -1
 var _case_start := 0
@@ -22,7 +22,7 @@ func _ready() -> void:
 	scenery = BiomeScenery.new(self, config)
 	kill_y = -8
 	_build()
-	_section(config.title, "Explore freely. Five stage doors surround the landmark.\nFollow gold pips to secret nooks. Backspace returns to your nearest safe spot.", Vector3(0, 0, 12), Vector2(8, 8), Vector3(0, 0.85, 12), config.tool)
+	_section(config.title, "Explore freely. Five stage doors surround the landmark.\nFollow gold pips to secret nooks. Backspace returns to your nearest safe spot.", Vector3(0, 0, 24), Vector2(8, 8), Vector3(0, 0.85, 24), config.tool)
 	enter_section(0, true)
 	for door in doors:
 		if int(door.id) == return_from: _safe = door.pos + Vector3(0, 0.85, 4)
@@ -36,6 +36,7 @@ func _build() -> void:
 	scenery.platform(Vector3.ZERO, 100, 100, config.biome in ["bead-reef", "paintbox-falls"])
 	scenery.landmark(Vector3(0, 0, -3), config.landmark)
 	scenery.hub_details()
+	b.camera_zone(Vector3(0, 2, 24), Vector3(18, 6, 16), 0, -0.05, 13, false, rig)
 	for i in 5:
 		var angle := -PI * 0.8 + float(i) * TAU / 5.0
 		var pos := Vector3(sin(angle) * 38, 0, cos(angle) * 38)
@@ -49,8 +50,19 @@ func _build() -> void:
 		# Physical miniature previews, offset from the door and its sightline.
 		scenery.landmark(pos + Vector3(8, 0, -7), config.preview[i], 0.3)
 		for pi in 5: b.pip(anchor.lerp(pos, float(pi + 1) / 6.0) + Vector3(0, 1, 0), self)
-		var secret := pos + Vector3(-6, 0, 6)
+		var height: float = [0.0, 1.1, 2.0, 0.0, 2.7][i]
+		var secret := pos + Vector3(-6, height, 6)
+		var steps: Array = []
+		if height > 0:
+			var step := pos + Vector3(-3, height * 0.4, 6)
+			scenery.platform(step, 3.0, 3.0)
+			steps.append({"pos": step, "width": 3.0, "depth": 3.0, "mode": "jump"})
+			scenery.platform(secret, 3.5, 4.0)
+		else:
+			scenery.cube(secret + Vector3(-2, 1.5, 0), Vector3(0.3, 3, 4), scenery.palette[1], true)
+			scenery.cube(secret + Vector3(0, 3, 0), Vector3(4.3, 0.2, 4), scenery.palette[2], true)
 		secrets.append({"pos": secret, "node": b.token(secret + Vector3(0, 1, 0), self), "via": anchor, "island": pos})
+		secrets.back()["steps"] = steps
 		scenery.prop(secret + Vector3(-2, 0, 0), i)
 	# Move Lab and onward travel are on the safe southern terrace.
 	scenery.platform(Vector3(0, 0, 32), 20, 14)
@@ -107,7 +119,8 @@ func _start_case(i: int) -> void:
 		var secret: Dictionary = secrets[i - doors.size()]
 		route.append({"pos": Vector3(secret.island.x, 0, 24), "mode": "walk"})
 		route.append({"pos": secret.island + Vector3(0, 0, 6), "mode": "walk"})
-		route.append({"pos": secret.pos, "mode": "walk"})
+		route.append_array(secret.steps)
+		route.append({"pos": secret.pos, "width": 3.5, "depth": 4.0, "mode": "jump" if secret.pos.y > 0 else "walk"})
 	player.respawn(Transform3D(Basis.IDENTITY, start + Vector3(0, 0.85, 0)), 0)
 	rig.yaw = 0
 	rig.snap_to_target()
