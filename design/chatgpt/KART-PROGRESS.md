@@ -1,35 +1,38 @@
-# Cotton Reel Run — level 60
+# Cotton Reel Run — marble-run revision
 
-Completed 2026-12-03. One track built; stop here for the user's driving feedback.
+Updated 2026-12-03 following the user's playtest direction. Only level 60 is built; further tracks await feedback.
 
 ## Play
 
-Open F2 → Cotton Reel Run, or use the Cotton Reel Run door in the Move Lab's practice arena. The existing Sewing Box door is retained. Direct launch: `Godot_v4.7.2-stable_win64.exe --path . -- --board 60`.
+F2 → Cotton Reel Run, or its door in the Move Lab practice arena. Direct launch: `Godot_v4.7.2-stable_win64.exe --path . -- --board 60`.
 
-Stick / A D steers; RT / W accelerates; LT / S brakes then reverses. Tap A / Space on a wall impact for a perfect rebound. Hold B / Q to drift, then release for a smaller boost. Back / Backspace recovers onto the road facing forward. F2 still changes character and level.
+- Left stick / WASD rolls the marble relative to the chase camera. Release to coast; pull in the opposite direction to brake.
+- A / Space jumps, using the existing Marble jump. Wall rebounds are automatic, with no tap mechanic or rebound boost.
+- Hold B / Q to drift: the rolling ball stretches into an oblong and draws paired skid streaks on the road. Release B to become round again; a held drift gives a small release burst.
+- Back / Backspace recovers facing forward. F2 changes level/character; the selected character is preserved when continuing on foot.
 
-Top two unlock Board 1. Results show place, time and best time, with Continue and Race Again. After three losses, Skip Race opens Board 1 and saves the same unlock. Returning after an unlock offers instant travel or a replay. Saves use `user://kart.json`; tests use a process-specific separate file, then delete it.
+## Track and implementation
 
-## Decisions
-
-- Point-to-point ruler road, approximately 2 km, four sections: a wide bend, ruler zigzags, narrow tape splits, then a fast home stretch. No compulsory jump: the split route is the first track's twist.
-- Needle's Eye is a visible 4 m tape shortcut around the first broad detour. Rebound Cut avoids the second detour, but its physical thread latch only opens for four seconds after a perfect rebound. It is blocked without one.
-- Existing craft materials and procedural 3D geometry supply the art: graph-paper table and pencils transition into felt, thread reels and buttons. A giant open sewing box is the finish landmark. No biome art or biome levels changed.
-- Gold runs fast on a wide line; violet keeps a steady centre line; green takes a slower inside line. All use the player's controller and can be bumped. No randomness or rubber-banding.
-- Every racer, timer and camera update uses the 120 Hz physics tick. Driver physics/collision and the on-foot camera are disabled while racing; the selected character sits in the kart. The on-foot yarn effect is hidden to avoid a stretched world-space tail.
-- Driving tuning is in `data/rules/kart.json`, loaded as `Rules.kart`. Perfect timing reads both 0.15 s windows directly from `Rules.physics.marble.rebound`. Existing actions and `physics.json` are unchanged.
-- Later tracks, bonus destinations, ghosts and split-screen wait until the user approves the driving feel.
+- Replaced the reel vehicles and seated drivers with coloured glass marbles using sphere collision, visible rolling bands and shared Marble movement tuning from `Rules.physics`.
+- Rebuilt the road as a 4.8 m-wide, winding, raised ruler coaster with repeated climbs and drops, wooden trestles and approximately 31 m of elevation range. Physics follows the real 3D road mesh, including gravity and slope momentum.
+- Needle's Eye and Sky Thread are unrailed 1.25 m sticky-tape shortcuts, with small tapered joins. Removed the old rebound-operated latch. Both remain visible alternatives to wider winding detours.
+- Camera follows the road through climbs and bends, with sampled road clearance. Drift deformation and ground streaks run on physics ticks; pure vertical jumping does not rotate the marble around a zero axis.
+- Kept graph-paper/pencil scenery transitioning into felt, buttons and thread, ending at a giant sewing box. No biome levels or art changed.
+- Three differently coloured rivals retain distinct speeds/lines, deterministic inputs and bumping. The same controller handles humans, rivals and tests.
+- Top two unlock Board 1; results, best times, three-loss skip and instant travel remain. Save version 2 preserves unlock/loss history while clearing obsolete flat-kart best times. Tests use a separate file.
+- Historical `kart` file/class names remain for internal compatibility. No RT/LT driving controls are needed. On-foot movement and `physics.json` are unchanged.
 
 ## Validation
 
-- Godot 4.7.2 headless import: passed, no script errors.
-- `--autotest-level 60`: **20 checks, failed=0**, no script errors. Real input frames drive the full route and each shortcut; there are no route-completion teleports.
-- Main road: **9961 ticks / 83.01 s**, zero recoveries; all three rivals finish. Replaying the first run's recorded input frames from the same grid produces exactly the same finish tick.
-- Needle's Eye: **9646 ticks / 80.38 s**, zero recoveries. Rebound Cut: **9602 ticks / 80.02 s**, zero recoveries and a real perfect rebound. An unboosted fixture is physically blocked by its latch.
-- Checks also cover early and late rebound taps, untapped collisions, felt absorption, jelly launch, drift-release boost, reverse, forward-facing fall recovery within one tick, save reload, top-two unlock, skip visibility after three losses, and actually loading Board 1 through the skip button.
-- `--autotest`, `--autotest-board`, `--autotest-debug`: **failed=0**. Movement and Board 1 emit the existing shutdown ObjectDB/resource warnings; no script errors.
-- Rendered four views across the track and an eight-second moving preview. Road and camera clearance inspected; fixed the driver's stretched yarn and the landmark's noisy embroidery. Captures/logs are in ignored `output/kart/`. Core APIs checked against the local engine source (4.8-dev); the implementation also imported and ran on the actual 4.7.2 executable.
+- `--autotest-level 60`: **23 checks, failed=0**, with no script errors.
+- Main run: **9674 ticks / 80.62 s**, zero recoveries, about **31.03 m** of actual height change. All three rivals finish.
+- Recorded-input replay: **9674 ticks**, exactly matching the first run. Reset clears CharacterBody floor state before each grid.
+- Needle's Eye: **9260 ticks / 77.17 s**, zero recoveries. Sky Thread: **9266 ticks / 77.22 s**, zero recoveries. Routes are driven end to end through real input; route tests never teleport past obstacles.
+- Tests also check automatic wall bounces, felt absorption, A jumping without boost, B deformation and real skid geometry, round-shape restoration, drift release, braking, jelly, fast forward-facing recovery, save reload, unlock/skip buttons and actually loading Board 1.
+- Rendered and inspected four positions along the revised coaster, including an active B drift with its oblong pose and skid streaks. Captures and logs are in ignored `output/kart/`.
+- Headless import and `--autotest`, `--autotest-board`, `--autotest-debug`: passed with **failed=0**, no script errors. The movement/Board 1 tests retain their existing shutdown ObjectDB/resource warnings.
+- Godot 4.7.2 is the runtime target. APIs checked in local 4.8-dev engine reference and exercised in the actual 4.7.2 runtime.
 
-## Needs the user's playtest
+## Next
 
-Speed, steering weight, rebound timing, drift usefulness, shortcut readability and rival difficulty. Automated completion and captured frames cannot establish human driving feel. Do not build track 61 until the user says this one is fun.
+Ready for the user to play through F2 → Cotton Reel Run. Stop for feedback on hills, steering, jumping, drift and tape balance. Do not build another track yet.

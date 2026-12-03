@@ -4,20 +4,21 @@ extends Node3D
 var curve: Curve3D
 var routes: Array[Curve3D] = []
 var branches: Array[Curve3D] = []
-var gate: StaticBody3D
-var gate_shape: CollisionShape3D
-var gate_timer: float = 0.0
 var length: float
 
 func _ready() -> void:
-	var points: Array[Vector3] = [Vector3(0,0,20), Vector3(0,0,-100), Vector3(35,0,-210), Vector3(0,0,-320),
-		Vector3(-32,0,-410), Vector3(0,0,-500), Vector3(85,0,-600), Vector3(0,0,-720),
-		Vector3(-25,0,-810), Vector3(0,0,-950), Vector3(-100,0,-1090), Vector3(-100,0,-1150),
-		Vector3(0,0,-1290), Vector3(35,0,-1420), Vector3(-35,0,-1550), Vector3(0,0,-1690), Vector3(0,0,-1790)]
+	var points: Array[Vector3] = [Vector3(0,12,20), Vector3(0,12,-45),
+		Vector3(24,26,-110),Vector3(-24,10,-180),Vector3(26,36,-250),Vector3(-24,12,-320),
+		Vector3(25,25,-390),Vector3(-24,8,-450),Vector3(0,18,-500),
+		Vector3(65,34,-550),Vector3(90,18,-610),Vector3(65,8,-670),Vector3(0,12,-720),
+		Vector3(-26,31,-780),Vector3(26,11,-840),Vector3(-24,27,-900),Vector3(0,22,-950),
+		Vector3(-65,38,-1010),Vector3(-100,19,-1080),Vector3(-100,9,-1150),Vector3(-65,29,-1220),Vector3(0,14,-1290),
+		Vector3(26,32,-1350),Vector3(-26,11,-1420),Vector3(26,27,-1490),Vector3(-26,7,-1560),
+		Vector3(26,22,-1630),Vector3(0,8,-1690),Vector3(0,8,-1790)]
 	curve = make_curve(points)
 	length = curve.get_baked_length()
-	branches.append(make_curve([Vector3(0,0,-500), Vector3(0,0,-720)]))
-	branches.append(make_curve([Vector3(0,0,-950), Vector3(0,0,-1290)]))
+	branches.append(make_curve([Vector3(0,18,-500), Vector3(0,12,-720)]))
+	branches.append(make_curve([Vector3(0,22,-950), Vector3(0,14,-1290)]))
 	for choice in 3:
 		var route_points: Array[Vector3] = []
 		for p in points:
@@ -31,11 +32,9 @@ func _ready() -> void:
 	for branch in branches:
 		_build_road(branch, float(Rules.kart.shortcut_width), true)
 	var b := LevelBuilder.new(self)
-	gate = b.box(Vector3(0, 1.5, -1055), Vector3(4.0, 3.0, 0.4), Color("25b9bd"))
-	gate_shape = gate.get_child(0) as CollisionShape3D
-	b.signpost(Vector3(5, 4, -985), "REBOUND CUT\nTap A / Space on the rail\nPerfect opens the thread latch")
-	b.signpost(Vector3(6, 3, -520), "NEEDLE'S EYE\nNarrow straight shortcut")
-	for mark in [[-80.0, "1  /  THE WIDE BEND"], [-360.0, "2  /  RULER ZIGZAG"], [-780.0, "3  /  THREAD THE NEEDLE"], [-1360.0, "4  /  THE HOME STITCH"]]:
+	b.signpost(Vector3(4,26,-970), "SKY THREAD\nVery narrow tape shortcut\nStick / WASD to roll · A / Space to jump")
+	b.signpost(Vector3(4,22,-520), "NEEDLE'S EYE\nBalance on the sticky tape")
+	for mark in [[-80.0, "1  /  ROLLER RISE"], [-360.0, "2  /  THE SWITCHBACKS"], [-780.0, "3  /  THREAD THE NEEDLE"], [-1360.0, "4  /  THE HOME STITCH"]]:
 		var s := curve.get_closest_offset(Vector3(0, 0, mark[0]))
 		b.signpost(curve.sample_baked(s) + Vector3(-10, 4, 0), mark[1])
 	_scenery(b)
@@ -81,31 +80,64 @@ func _build_road(c: Curve3D, width: float, branch: bool) -> void:
 		for fork in [-500.0, -720.0, -950.0, -1290.0]:
 			if absf(p.z - fork) < (24.0 if not branch else 20.0):
 				open = true
-		if open or i == n:
+		if open or i == n or branch:
 			if wall_path.size() > 1:
 				for side in [-1.0, 1.0]:
 					b._sweep_body(wall_path, [Vector2(side*half, 0), Vector2(side*half, float(Rules.kart.wall_height)), Vector2(side*(half+0.25), float(Rules.kart.wall_height)), Vector2(side*(half+0.25), 0)], wall_mat, ["kart_wall"])
 			wall_path = []
 		else:
 			wall_path.append(p)
-	b._sweep_body(path, [Vector2(-half,0), Vector2(half,0)], floor_mat, [])
+	if branch:
+		_tape_deck(c,path,floor_mat)
+	else:
+		b._sweep_body(path, [Vector2(-half,0), Vector2(half,0)], floor_mat, [])
 	# A single red strand follows the designer's pinboard route.
 	var string_mat := CraftMat.felt(Color("ac4543"))
 	b._sweep_body(path, [Vector2(-0.035,0.012), Vector2(0.035,0.012)], string_mat, [])
+	# Raised ruler trestles make the climbs/drops readable from the chase camera.
+	if not branch:
+		for s in range(0,int(c.get_baked_length()),35):
+			var p := c.sample_baked(s)
+			for side in [-1.0,1.0]:
+				var foot: Vector3 = p+tangent(c,s).cross(Vector3.UP).normalized()*float(side)*(half-0.35)
+				var height: float = foot.y+6
+				b.box(Vector3(foot.x,height/2-6,foot.z),Vector3(0.4,height,0.4),Color("a88252"),[],0)
 	# Ruler ticks stay on the edge, leaving the driving line plain.
 	for s in range(0, int(c.get_baked_length()), 10):
 		var p := c.sample_baked(s)
 		var right := tangent(c,s).cross(Vector3.UP)
 		var tick := b.box(p + right*(half-0.6) + Vector3.UP*0.025, Vector3(0.65,0.025,0.07), Color("634b34"), [], 0)
-		tick.rotation.y = atan2(-right.z, right.x)
+		tick.basis = Basis(right.normalized(),right.normalized().cross(tangent(c,s)).normalized(),-tangent(c,s))
 
-func unlock_gate() -> void:
-	gate_timer = 4.0
-
-func step(dt: float) -> void:
-	gate_timer = maxf(0, gate_timer-dt)
-	gate_shape.disabled = gate_timer > 0
-	gate.position.y = 5.5 if gate_timer > 0 else 1.5
+func _tape_deck(c: Curve3D, path: Array, material: Material) -> void:
+	# Small tapered joins lead onto a long, unrailed 1.25 m balancing strip.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var total := c.get_baked_length()
+	for i in path.size():
+		var s := minf(i*3.0,total)
+		var right := tangent(c,s).cross(Vector3.UP).normalized()
+		var width := lerpf(float(Rules.kart.track_width),float(Rules.kart.shortcut_width),clampf(minf(s,total-s)/20.0,0,1))
+		for side in [-1.0,1.0]:
+			st.set_uv(Vector2(float(side)*width/2,s/5))
+			st.add_vertex(path[i]+right*float(side)*width/2)
+	for i in path.size()-1:
+		for index in [i*2,(i+1)*2,i*2+1,i*2+1,(i+1)*2,(i+1)*2+1]:
+			st.add_index(index)
+	st.generate_normals()
+	var mesh := st.commit()
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = material
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.add_child(mi)
+	var shape := CollisionShape3D.new()
+	shape.shape = mesh.create_trimesh_shape()
+	(shape.shape as ConcavePolygonShape3D).backface_collision = true
+	body.add_child(shape)
+	add_child(body)
 
 func _scenery(b: LevelBuilder) -> void:
 	# Workshop graph paper becomes a felt sewing table; all props sit outside the road.
@@ -143,6 +175,6 @@ func _scenery(b: LevelBuilder) -> void:
 		LevelBuilder.decor_spool(self,Vector3(x,24,-1850),6,16,Color("34b3bd"))
 	b.signpost(Vector3(0,11,-1800), "THE SEWING BOX")
 	for x in [-6,6]:
-		b.box(Vector3(x,5,-1765),Vector3(0.6,10,0.6),Color("e5c384"),[],0)
-	b.box(Vector3(0,9.5,-1765),Vector3(13,2,0.3),Color("30b6bb"),[],0)
-	b.signpost(Vector3(0,10,-1764),"FINISH")
+		b.box(Vector3(x,13,-1765),Vector3(0.6,10,0.6),Color("e5c384"),[],0)
+	b.box(Vector3(0,17.5,-1765),Vector3(13,2,0.3),Color("30b6bb"),[],0)
+	b.signpost(Vector3(0,18,-1764),"FINISH")
