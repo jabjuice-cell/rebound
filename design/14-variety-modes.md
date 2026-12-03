@@ -11,6 +11,7 @@ Different ways to play, between and inside the platforming boards. The overall p
 - **Scenery:** changes from the old biome to the new one as you drive.
 - **Secrets:** shortcuts can lead to hidden bonus levels.
 - **Never a blocker:** the race can be skipped after a few losses.
+- **Build instructions:** `chatgpt/KART-RACING.md`.
 
 ## Mini-games and bonus levels
 "Also suits" is a suggested home in the five newer biomes (`chatgpt/BIOMES.md`).
