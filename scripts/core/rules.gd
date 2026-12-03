@@ -5,6 +5,7 @@ extends Node
 var physics: Dictionary = {}
 var pieces: Dictionary = {}
 var design: Dictionary = {}
+var kart: Dictionary = {}
 
 var gravity_up: float = 0.0
 var gravity_down: float = 0.0
@@ -19,6 +20,7 @@ func load_all() -> void:
 	physics = _load_json("res://data/rules/physics.json")
 	pieces = _load_json("res://data/pieces/pieces.json")
 	design = _load_json("res://data/rules/design.json")
+	kart = _load_json("res://data/rules/kart.json")
 	var foot: Dictionary = physics.get("foot", {})
 	var h: float = foot.get("jump_height", 2.2)
 	var t: float = foot.get("jump_time_to_apex", 0.36)

@@ -1,0 +1,113 @@
+class_name BiomeRouteInput
+extends ScriptedInputSource
+## Deterministic route driver. Only emits normal InputFrames to the real controller.
+## Records its entire input stream so any route can be replayed and inspected.
+var player: Player
+var route: Array
+var index := 1
+var age := 0
+var action_age := 0
+var airborne := false
+var jumped := false
+var done := false
+var used_swing := false
+var used_ball := false
+var recording: Array = []
+var run: float
+
+func _init(p: Player, points: Array) -> void:
+	player = p
+	route = points
+	run = float(Rules.physics.foot.run_speed)
+
+func sample() -> InputFrame:
+	var f := _next_frame()
+	recording.append({"tick": age, "move": [f.move.x, f.move.y], "jump": f.jump_pressed, "curl": f.curl_held, "x": f.checker_pressed, "b": f.b_pressed})
+	age += 1
+	return f
+
+func _next_frame() -> InputFrame:
+	var f := InputFrame.new()
+	if done or route.size() < 2: return f
+	var target: Dictionary = route[index]
+	var prev: Dictionary = route[index - 1]
+	var pos: Vector3 = target.pos
+	var delta := Vector2(pos.x - player.global_position.x, pos.z - player.global_position.z)
+	var distance := delta.length()
+	var mode: String = target.get("mode", "jump")
+	if distance < 0.6 and absf(player.global_position.y - pos.y - 0.85) < 0.5 and player.is_on_floor():
+		index += 1
+		action_age = 0
+		jumped = false
+		airborne = false
+		if index >= route.size():
+			done = true
+			return f
+		return _next_frame()
+	var dir := delta.normalized()
+	f.move = dir * minf(1.0, distance * 3.0 / run)
+	var source: Vector3 = prev.pos
+	var travel := Vector2(pos.x - source.x, pos.z - source.z).normalized()
+	var from_center := Vector2(player.global_position.x - source.x, player.global_position.z - source.z).dot(travel)
+	var half_width: float = float(prev.get("width", 6.0)) / 2.0
+	var half_depth: float = float(prev.get("depth", 6.0)) / 2.0
+	var edge := minf(half_width / maxf(absf(travel.x), 0.001), half_depth / maxf(absf(travel.y), 0.001))
+	if mode == "walk": return f
+	if mode == "cut":
+		f.select_tool = "scissors"
+		if action_age == 0 and from_center >= Vector2(pos.x - source.x, pos.z - source.z).length() * 0.5 - 1.25:
+			action_age = 1
+		if action_age > 0 and action_age < 420:
+			f.move = Vector2.ZERO
+			f.checker_pressed = action_age == 8
+			f.checker_held = action_age == 8
+			action_age += 1
+		return f
+	if mode == "tape":
+		f.select_tool = "tape"
+		if action_age == 0 and from_center >= edge - 1.0: action_age = 1
+		if action_age > 0 and action_age < 420:
+			f.move = Vector2.ZERO
+			f.checker_pressed = action_age == 8
+			f.checker_held = action_age == 8
+			action_age += 1
+		return f
+	if mode == "paint":
+		f.select_tool = "paint"
+		action_age += 1
+		if action_age < 30:
+			f.move = Vector2.ZERO
+			f.checker_pressed = action_age == 8
+			return f
+		f.curl_held = true
+		used_ball = true
+		f.jump_pressed = action_age == 35
+		f.jump_held = action_age >= 35 and action_age < 100
+		if player.global_position.y < source.y + 3.8: f.move = Vector2.ZERO
+		return f
+	if mode == "roll" or mode == "charge":
+		f.curl_held = true
+		used_ball = true
+	if mode == "charge":
+		if from_center >= edge - 1.2 and action_age == 0: action_age = 1
+		if action_age > 0:
+			action_age += 1
+			f.b_pressed = action_age == 3
+			f.b_held = action_age >= 3 and action_age < 75
+			f.b_released = action_age == 75
+		return f
+	if mode == "swing":
+		f.select_tool = "pins"
+		if not player.is_on_floor() and from_center < Vector2(pos.x - source.x, pos.z - source.z).length() / 2.0 + 1.0:
+			f.checker_pressed = not airborne
+			f.checker_held = true
+			airborne = true
+		if player.latched: used_swing = true
+	if not jumped and player.is_on_floor() and from_center >= edge - 1.0:
+		f.jump_pressed = true
+		jumped = true
+		if mode == "swing":
+			f.checker_pressed = true
+			f.checker_held = true
+	f.jump_held = jumped and player.velocity.y >= 0.0
+	return f

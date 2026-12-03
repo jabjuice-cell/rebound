@@ -2,10 +2,25 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** shared level code, then Paper Skies.
+**Next:** Confetti Canyon (13): art, circular course, movement and visual checks, save. Continue through Paper Skies, then the other four biomes.
 
 ## Done
 
+- Paper Skies shared kit: key art, six-place map, material sheet and prop sheet saved with prompts under `output/imagegen/biomes/paper-skies/shared/` (built-in imagegen).
+- 10 The Open Book: all seven images saved; 100 m open hub with miniature stage previews, five secrets, local fall recovery and only currently existing stage doors. `--autotest-level 10`: 15 checks, failed=0 (the one deliberate fall verifies recovery). Rendered and inspected.
+- 11 Crane Peaks: all seven images saved and deployed. Six checkpoint sections, fold ridges over paper mountains, dotted cut gates, twenty route pips per section, three optional out-and-back secret routes, finish card returning to The Open Book. `--autotest-level 11`: 15 checks, failed=0, no deaths; includes all six sections, actual secret collection and a continuous start-to-finish run (8,318 physics ticks). Rendered and inspected.
+- Shared biome scenery, hub and level classes; route test driver sends ordinary controller input and records it under `output/biome-route-*.json`. F2 level list now scrolls and follows gamepad focus.
+- 12 Paper Plane Harbour: seven images saved and deployed; six sections turn across wing-shaped platforms, descending folds, cut gates and a final runway. All six section routes, three secrets and the continuous run passed: 15 checks, failed=0, zero deaths (continuous run 8,193 ticks). Rendered and inspected.
+- Existing regressions after shared framework: `--autotest-board` 10 checks, `--autotest` 1 check, `--autotest-debug` passed every menu/character/level switch; all failed=0, no script errors. Existing shutdown resource warnings remain.
+
 ## Choices made
 
+- 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
+- 2026-12-03: Ten route beats per section produce approximately 10–14 second sections in Crane Peaks. No physics, player controls, or reserved gameplay materials changed.
+- 2026-12-03: Hub doors are installed as their real scenes arrive. Final hub test will be rerun when all five courses and the next hub exist.
+- 2026-12-03: Original generated images and prompts remain in ignored `output/`; only deployed assets enter `art/biomes/`. Tile boundaries are blended into matching edges during import preparation, leaving originals intact.
+- 2026-12-03: Another task is editing kart racing in this shared checkout. Its files and staged changes are preserved; biome commits explicitly name their own files.
+
 ## Problems
+
+- Remaining 27 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

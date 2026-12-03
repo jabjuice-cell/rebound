@@ -4,6 +4,8 @@ extends Node
 
 
 func _ready() -> void:
+	_axis("kart_go", JOY_AXIS_TRIGGER_RIGHT, 1.0, [KEY_W], 0.1)
+	_axis("kart_brake", JOY_AXIS_TRIGGER_LEFT, 1.0, [KEY_S], 0.1)
 	_axis("move_left", JOY_AXIS_LEFT_X, -1.0, [KEY_A], 0.2)
 	_axis("move_right", JOY_AXIS_LEFT_X, 1.0, [KEY_D], 0.2)
 	_axis("move_forward", JOY_AXIS_LEFT_Y, -1.0, [KEY_W], 0.2)

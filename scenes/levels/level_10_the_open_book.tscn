@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biomes/paper-skies/level_10_the_open_book.gd" id="1"]
+
+[node name="Level10" type="Node3D"]
+script = ExtResource("1")
