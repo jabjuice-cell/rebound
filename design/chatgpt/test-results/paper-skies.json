@@ -1,0 +1,213 @@
+[
+  {
+    "label": "level-10",
+    "passed": true,
+    "seconds": 36.69,
+    "summaries": [
+      "AUTOTEST DONE deaths=1 checks=23 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: door 11 points to a real scene",
+      "CHECK OK: door 12 points to a real scene",
+      "CHECK OK: door 13 points to a real scene",
+      "CHECK OK: door 14 points to a real scene",
+      "CHECK OK: door 15 points to a real scene",
+      "CHECK OK: door 0 points to a real scene",
+      "CHECK OK: hub route 1 reached safely",
+      "CHECK OK: hub route 2 reached safely",
+      "CHECK OK: hub route 3 reached safely",
+      "CHECK OK: hub route 4 reached safely",
+      "CHECK OK: hub route 5 reached safely",
+      "CHECK OK: hub route 6 reached safely",
+      "CHECK OK: hub route 7 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 8 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 9 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 10 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 11 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: fall recovery stays local"
+    ]
+  },
+  {
+    "label": "level-11",
+    "passed": true,
+    "seconds": 81.32,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=15 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1241 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1675 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1254 ticks)",
+      "CHECK OK: route 4 arrived standing, no deaths (1260 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1691 ticks)",
+      "CHECK OK: route 6 arrived standing, no deaths (1273 ticks)",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (8411 ticks)",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-12",
+    "passed": true,
+    "seconds": 98.0,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=15 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1199 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1642 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1217 ticks)",
+      "CHECK OK: route 4 arrived standing, no deaths (1225 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1661 ticks)",
+      "CHECK OK: route 6 arrived standing, no deaths (1241 ticks)",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (8193 ticks)",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-13",
+    "passed": true,
+    "seconds": 104.07,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=15 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1668 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1686 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1703 ticks)",
+      "CHECK OK: route 4 arrived standing, no deaths (1720 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1737 ticks)",
+      "CHECK OK: route 6 arrived standing, no deaths (1755 ticks)",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (10286 ticks)",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-14",
+    "passed": true,
+    "seconds": 80.48,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=15 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1247 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1693 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1286 ticks)",
+      "CHECK OK: route 4 arrived standing, no deaths (1306 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1744 ticks)",
+      "CHECK OK: route 6 arrived standing, no deaths (1344 ticks)",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (8613 ticks)",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-15",
+    "passed": true,
+    "seconds": 152.6,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=17 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1684 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1702 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1718 ticks)",
+      "CHECK OK: route 4 arrived standing, no deaths (1739 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1753 ticks)",
+      "CHECK OK: route 6 arrived standing, no deaths (1771 ticks)",
+      "CHECK OK: route 7 arrived standing, no deaths (1771 ticks)",
+      "CHECK OK: route 8 arrived standing, no deaths (1771 ticks)",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 11 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 12 arrived standing, no deaths (13926 ticks)",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "autotest-board",
+    "passed": true,
+    "seconds": 27.48,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=10 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: S1 solved t=854",
+      "CHECK OK: S2 solved t=365",
+      "CHECK OK: S3 solved t=606",
+      "CHECK OK: S4 solved t=589",
+      "CHECK OK: S5 solved t=1424",
+      "CHECK OK: S6 solved t=1017",
+      "CHECK OK: board-clear card shown",
+      "CHECK OK: T1 notch reachable t=41",
+      "CHECK OK: T2 nook reachable t=315",
+      "CHECK OK: T3 skyline reachable t=168"
+    ]
+  },
+  {
+    "label": "autotest",
+    "passed": true,
+    "seconds": 2.89,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=1 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: move check: no deaths and a PERFECT tap (deaths=0)"
+    ]
+  },
+  {
+    "label": "autotest-debug",
+    "passed": true,
+    "seconds": 2.04,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=2 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: F2 opens the menu and pauses the game",
+      "CHECK OK: Esc closes it and the game carries on",
+      "CHECK OK: picking Yeo-Yo switches character",
+      "CHECK OK: gamepad: both sticks open the menu",
+      "CHECK OK: gamepad: B closes it",
+      "CHECK OK: gamepad: D-pad and A pick Knit",
+      "CHECK OK: picking Board 1 loads it",
+      "CHECK OK: still Yeo-Yo, not paused",
+      "CHECK OK: picking the Move Lab loads it",
+      "CHECK OK: still Yeo-Yo, straight into play (no opening menu)"
+    ]
+  }
+]

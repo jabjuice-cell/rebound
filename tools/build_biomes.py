@@ -88,6 +88,7 @@ def main():
         cfg=dict(id=n,title=title,biome=BIOMES[bi],slug=slug,hub=(bi+1)*10,hub_title=re.sub(r'\*\*|Hub: ','',rows[bi*6][1]),colors=PALETTES[bi][stage],sky=SKIES[bi][stage],landmark=LANDMARKS[bi][stage],tool=TOOLS[bi],layout=LAYOUTS[bi][stage],round=bi==1 or (bi==0 and stage==3))
         if stage==0:cfg['preview']=LANDMARKS[bi][1:]
         else:
+            if stage==5:cfg['mix']=LANDMARKS[bi][1:]
             cfg['sections']=[dict(title=s,hint=('X cuts dotted paper. ' if bi==0 else 'Jump, hold X to swing; release past the pin. ' if bi==1 else 'At the edge, X lays a tape bridge. ' if bi==2 else 'Roll with Shift; hold Q to charge and release to launch. ' if bi==3 else 'X paints the primed pad. Jump and curl to spring upward. ')+idea,steps=make_steps(bi,stage,si,stage==5)) for si,s in enumerate(SECTIONS[bi*5+stage-1])]
         definitions[n]=cfg
     (ROOT/'output/biome-definitions.json').write_text(json.dumps(definitions,indent=2),encoding='utf-8')

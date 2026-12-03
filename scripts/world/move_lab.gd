@@ -625,6 +625,7 @@ func _build_arena() -> void:
 	b.block(1.5, 20.6, 0.0, 0.6, 7.4, 8.0, C_WALL)
 	b.board_door(Vector3(-10.0, 0.0, 10.0), 1, "BOARD 1: THE SEWING BOX", self)
 	b.board_door(Vector3(10.0, 0.0, 10.0), 60, "COTTON REEL RUN", self)
+	b.board_door(Vector3(-12.0, 0.0, 43.0), 10, "PAPER SKIES: THE OPEN BOOK", self)
 	b.section_trigger(-1, Vector3(0, 6.0, 44.0), Vector3(40.0, 12.0, 72.0), self)
 	b.signpost(Vector3(-14.0, 5.0, 11.0), ARENA_TITLE + "\n" + ARENA_HINT.get_slice("\n", 0))
 

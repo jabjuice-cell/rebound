@@ -16,9 +16,10 @@ def manifest():
         title=re.sub(r'\*\*|Hub: |Finale: ', '',title)
         slug=re.sub('[^a-z0-9]+','-',title.lower()).strip('-')
         base=f'output/imagegen/biomes/{biome}/{n}-{slug}'
-        items=[('01-concept',f'Wide 16:9 miniature scene seen from a platformer camera: {title}. {landmark}. {idea}. Clear plain landings, warm light, tilt-shift miniature feel.'),('02-wall',f'16:9 straight-on backdrop wall for {title}, motif: {landmark}. Seamless horizontal repeat; matching left and right edges.'),('03-sky',f'Wide 3:1 distant sky panorama for {title}, craft clouds and distant {landmark}. Detail spread over full height. Matching left and right edges.'),('04-top',f'Square calm plain standing surface for {title}. Very subtle fibres, no objects, no borders, seamless on all four edges.'),('05-side',f'Square decorated platform side for {title}, small motifs evoking {landmark}. Seamless on all four edges; no diagonal stripes.'),('06-props',f'Prop sheet for {title}: eight separate craft props that suggest {idea}. Pure white background, not touching, clean outline, no cast shadows.'),('07-landmark',f'{landmark}, for {title}, entire landmark in frame, front view, pure white background, clean outline, no cast shadows.')]
+        items=[('01-concept',f'Wide 16:9 miniature scene seen from a platformer camera: {title}. {landmark}. {idea}. Clear plain landings, warm light, tilt-shift miniature feel.'),('02-wall',f'16:9 straight-on backdrop wall for {title}, motif: {landmark}. Seamless horizontal repeat; matching left and right edges.'),('03-sky',f'Wide 3:1 distant sky panorama for {title}, craft clouds and distant {landmark}. Detail spread over full height. Matching left and right edges.'),('04-top',f'Square macro photograph of ONE SINGLE UNIFORM BLANK SHEET of {materials[n//10-1]}. One flat calm colour, only fine material grain. This is a blank material swatch for a walkable floor. Absolutely NO objects, icons, clouds, stars, pictures, borders, motifs, frames, geometric designs, patches, grids, props or decorations. Seamless on all four edges.'),('05-side',f'Square decorated platform side for {title}, small motifs evoking {landmark}. Seamless on all four edges; no diagonal stripes.'),('06-props',f'Prop sheet for {title}: eight separate craft props that suggest {idea}. Pure white background, not touching, clean outline, no cast shadows.'),('07-landmark',f'{landmark}, for {title}, entire landmark in frame, front view, pure white background, clean outline, no cast shadows.')]
         for stem,desc in items:
-            prompt=STYLE+f'{materials[n//10-1]}. Palette: {colors}. '+desc+' No jelly pink or red-and-black decoration.'
+            palette=colors.split(',')[0] if stem=='04-top' else colors
+            prompt=STYLE+f'{materials[n//10-1]}. Palette: {palette}. '+desc+' No jelly pink or red-and-black decoration.'
             if stem in ['02-wall','03-sky','04-top','05-side']: prompt+=' Flat even lighting, no shadows, no perspective, fills the whole frame, seamless repeating pattern.'
             entries.append(dict(biome=biome,number=n,slug=slug,stem=stem,path=f'{base}/{stem}-v1.png',prompt=prompt))
     for i,biome in enumerate(names):
@@ -28,8 +29,8 @@ def manifest():
             entries.append(dict(biome=biome,number=i*10+10,slug='shared',stem=stem,path=f'output/imagegen/biomes/{biome}/shared/{stem}-v1.png',prompt=STYLE+materials[i]+'. '+desc+' Places: '+places+' No pink or red-and-black decoration.'))
     return entries
 
-def install(entry, source):
-    dest=ROOT/entry['path']; dest.parent.mkdir(parents=True,exist_ok=True)
+def install(entry, source, variant='v1'):
+    dest=ROOT/entry['path'].replace('-v1.png','-'+variant+'.png'); dest.parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(source,dest)
     dest.with_suffix('.prompt.txt').write_text(entry['prompt'],encoding='utf-8')
     if entry['stem'] not in ['02-wall','03-sky','04-top','05-side','06-props','07-landmark']: return
@@ -55,7 +56,7 @@ def install(entry, source):
 if __name__=='__main__':
     entries=manifest()
     if len(sys.argv)>1 and sys.argv[1]=='install':
-        install(entries[int(sys.argv[2])],sys.argv[3])
+        install(entries[int(sys.argv[2])],sys.argv[3],sys.argv[4] if len(sys.argv)>4 else 'v1')
     else:
         (ROOT/'output/biome-art-manifest.json').write_text(json.dumps(entries,indent=2),encoding='utf-8')
         print(f'{len(entries)} requested images')

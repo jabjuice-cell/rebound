@@ -1,122 +1,81 @@
-# Kart racing: instructions for ChatGPT
+# Marble-run racing: instructions for ChatGPT
 
-You are building kart racing for Rebound, a precise 3D platformer made of craft materials (Godot 4.7, code in `C:\GameDesign\rebound`). Races are how the player **travels from one biome to the next**.
+## Current direction — user revision, 2026-12-03
 
-**Build one track, then stop** so the user can play it. How driving feels can't be tested automatically, so don't build more tracks until the user says it's fun. Up to that point, don't pause for questions: pick the most fun option, note it in `KART-PROGRESS.md` (create it in this folder) and carry on.
+Travel races are **marble runs**, replacing the original cotton-reel kart prototype. The user asked for rollercoaster-like ups and downs, tight winding tracks, very narrow sticky-tape shortcuts, A to jump, and B to drift while the ball becomes oblong and leaves a visible skid effect. These instructions supersede the original kart controls and timed rebound mechanic.
+
+**Build and refine one track, then stop for the user's playtest.** Do not build track 61 until the user says the first is fun. Make routine choices without pausing, and record them in `KART-PROGRESS.md`. Later destinations must exist before adding their races.
 
 ## Read first
-- `CLAUDE.md`: project rules and tests.
-- [LEVEL-GUIDE.md](LEVEL-GUIDE.md): adding levels, testing and saving work. Its "Must", "Testing" and "Saving your work" parts apply here too.
-- [BIOMES.md](BIOMES.md): the biomes, art style and art rules.
-- `design/14-variety-modes.md`: where karts fit in the game.
-- `scripts/world/board_base.gd` and `scripts/world/board_sewing_box.gd`: what levels share, and a worked example with its test.
 
-## The idea (agreed with the user)
-- **Cotton-reel karts** on tracks made from rulers and sticky tape. The road follows the red string on the designer's pinboard.
-- **First trip:** a 1-2 minute race that opens the next place.
-- **After that:** travel instantly, or replay the race for a best time.
-- **Boost:** a perfect rebound off a wall.
-- **Scenery** changes from the old biome to the new one as you drive.
-- **Shortcuts** can lead to hidden bonus levels.
-- **Never a blocker:** the race can be skipped after a few losses.
+- `CLAUDE.md` and `C:/GameDesign/CLAUDE.md`: project rules, engine source and git workflow.
+- `LEVEL-GUIDE.md`: testing, saving work and readable craft geometry.
+- `BIOMES.md`: material language and art rules.
+- `design/14-variety-modes.md`: travel-race context.
+- `scripts/world/board_base.gd` and `scripts/world/board_sewing_box.gd`: shared level machinery.
 
-Everything below is a suggested starting point. Improve it if you find something more fun.
+## Controls and motion
 
-## Controls
 | Action | Gamepad | Keyboard |
 |---|---|---|
-| Steer | Left stick | A / D |
-| Go | RT | W |
-| Brake, then reverse | LT | S |
-| **Rebound tap** | A | Space |
-| Drift (hold) | B | Q |
-| Back to the track | Back | Backspace |
+| Roll / steer | Left stick | WASD |
+| Jump | A | Space |
+| Drift | Hold B | Hold Q |
+| Recover to track | Back | Backspace |
 
-The existing `curl` action joins RT and LT together, so add new `kart_go` and `kart_brake` actions in `scripts/core/input_setup.gd`. Don't change the existing ones.
+Use direct, camera-relative Marble movement, with momentum, slope acceleration and opposite-direction braking. Releasing the stick coasts. Read the game's existing Marble acceleration, steering, braking, slope gain, gravity and jump from `Rules.physics`; do not change `physics.json` or the on-foot controller to suit a race.
 
-## Driving
-- **Easy to drive, hard to master.** Full speed is comfortable on the main route. Rebounds and drifts are how you win.
-- **Perfect rebound:** tap A within 0.15 s either side of hitting a wall. The kart kicks off the wall with a burst of speed, the **crack** sound (`audio/sfx/crack.wav`) and a flash. This is the Marble's timing, so read `marble.rebound.tap_window_before` and `tap_window_after` from `Rules.physics`.
-- **Untapped wall hit:** a small bounce and some lost speed. Never a dead stop.
-- **Drift:** tighter turning. Holding it longer gives a small boost on release.
-- **Jelly** bounces the kart up and **felt** gives no rebound, the same as on foot.
-- **Falling off:** back on the track, facing forwards, in under 0.25 s, with a small speed penalty.
-- Suggested start: top speed 24 m/s, boosted 32 m/s, track 8-10 m wide. Tune from there.
-- Put every driving number in a new `data/rules/kart.json`, loaded by `scripts/core/rules.gd` as `Rules.kart`. Don't change `physics.json`.
+- A always means jump. There is no timed rebound button. Wall bounces happen automatically; they do not award a tap boost.
+- Holding B initiates drift, tightens turning, stretches the visible ball into an oblong, and leaves paired skid streaks at ground contact. Releasing B restores the round ball. A modest charged drift-release burst is retained.
+- Jelly bounces the marble upward and felt absorbs wall bounces, using the global surface rules.
+- Recover quickly onto the road, facing forward, after a fall.
+- Driving, camera, rivals, deformation and skid fade run on the 120 Hz physics tick. No randomness or frame-time-based gameplay.
+- Keep racing-specific tuning in `data/rules/kart.json` / `Rules.kart`. The historical file and class names remain internal compatibility details.
 
-## Rivals
-- Three rivals on the first track, each a different colour of reel with its own driving style.
-- They follow the track's centre line with an offset, and they can be bumped.
-- If they speed up or slow down to keep the race close, keep it slight. A good lap must always win.
-- No random numbers: the same inputs must give the same race.
-- No weapons or item boxes. The skill is in the rebounds. Don't copy any existing kart game's items, characters, tracks or names.
+## First track — Cotton Reel Run, level 60
 
-## The first track: Cotton Reel Run (level 60)
-It runs from the Move Lab to Board 1, the Sewing Box, because both exist already.
+Move Lab → Board 1, the Sewing Box. One point-to-point run, around 75–90 seconds at a decent pace.
 
-- **Point to point**, not laps. About 75-90 seconds for a decent run.
-- **Four parts:** show the rebound on a wide, safe bend; test it on a zigzag; twist it with a jump or a split route; finish with a fast run using everything.
-- **Scenery:** starts as graph paper, rulers and pencils, ends as felt, thread and giant buttons.
-- **One landmark** at the end, visible early: a giant sewing box.
-- **Two shortcuts**, both visible and harder than the main route. One needs a perfect rebound.
-- The road ahead is always readable. No blind drops.
-- **Finishing:** a top-two place wins. Then show the place, time and best time, with buttons to continue to Board 1 or race again.
-- **After 3 losses**, add a "Skip race" button. It opens Board 1 exactly as a win does.
+- A raised, tightly winding ruler road with repeated rollercoaster climbs and drops. The current road is 4.8 m wide, with about 31 m of elevation range and wooden trestles underneath.
+- Four parts: Roller Rise introduces the hills; switchbacks test steering and drift; elevated tape splits test balance; the home stretch combines turns and drops toward a giant open sewing box.
+- Two visible, unrailed, **1.25 m-wide** sticky-tape shortcuts: Needle's Eye and Sky Thread. Small tapered joins connect them to the road. Their challenge is balance; no rebound-operated gate.
+- Road and camera must make the route ahead readable. Keep scenery outside the racing line. Graph paper and pencils transition into felt, thread reels and giant buttons.
+- Three differently coloured marble rivals use the same controller, distinct speeds and offsets, and can be bumped. No weapons, items, random steering or rubber-banding. Good driving must win.
+- Top two win and unlock Board 1. Results show place, time, best time, Continue and Race Again. After three losses, Skip Race opens Board 1 exactly as a win does.
+- After unlocking, offer instant travel or a replay. Keep the original Move Lab door directly to Board 1 while this race is awaiting user acceptance.
 
-## Building it
-Suggested files:
+## Implementation and tests
 
-| File | Job |
-|---|---|
-| `scripts/kart/kart.gd` | Driving (`CharacterBody3D`), the same class for the player and rivals |
-| `scripts/kart/kart_input.gd` | One tick of driving input, from a person, a rival or a test |
-| `scripts/kart/kart_track.gd` | Builds the road, walls and progress line from one `Curve3D` |
-| `scripts/kart/kart_camera.gd` | Chase camera (`CameraRig` only follows the on-foot `Player`) |
-| `scripts/kart/kart_race.gd` | Countdown, places, finish, skip, results. Extends `BoardBase` |
-| `scripts/kart/kart_save.gd` | Races won, losses and best times, in `user://kart.json` |
-| `scenes/levels/level_60_cotton_reel_run.tscn` | The first track |
+The race is in `scripts/kart/`, with scene `scenes/levels/level_60_cotton_reel_run.tscn`. The legacy `ReelKart` class is now a rolling marble; `KartInput` contains a movement vector, jump, drift and recovery. `marble_skid.gd` builds the ground streaks. The on-foot player remains available to the debug menu and preserves the selected character for onward travel, but is hidden and disabled during the race.
 
-- `BoardBase` and the debug menu expect an on-foot `player`. The simplest approach to try first: call `setup_world()`, then switch the player's physics and collision off and sit them on the kart as the driver. That also shows whichever character was chosen.
-- Override `_physics_process` in the race, because the `BoardBase` version kills and prompts the on-foot player. Check `scripts/ui/debug_menu.gd` for anything else it needs.
-- `LevelBuilder.trough` shows how to build a smooth curved track with walls.
-- Run everything on the 120 Hz physics tick: no frame time and no randomness.
-- Add level 60 to **both** `BOARDS` and `LEVEL_NAMES` in `board_base.gd`.
-- Add a door to it in the Move Lab with `b.board_door`. Keep the Move Lab's existing door to Board 1 until the user approves the race.
-- The game has no save system yet, so keep this one small. Tests must use a different file, so they never touch the player's times.
+The small save is `user://kart.json`. Track version 2 preserves the old travel unlock/losses while discarding incomparable flat-kart best times. Automated tests use a separate process-specific file and delete it.
 
-## Testing
 ```powershell
-C:\GameDesign\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
-C:\GameDesign\Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --autotest-level 60
-C:\GameDesign\Godot_v4.7.2-stable_win64.exe --path . -- --board 60
+C:/GameDesign/Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
+C:/GameDesign/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 120 -- --autotest-level 60
+C:/GameDesign/Godot_v4.7.2-stable_win64.exe --path . -- --board 60
 ```
 
-The test drives a real kart through `kart_input.gd` and uses `check()` for each of these:
-1. The kart finishes the main route without falling off, in 60-120 seconds.
-2. A tapped wall hit gives a boost, and an untapped one doesn't.
-3. Both shortcuts can be driven, and are faster than the main route.
-4. Every rival finishes.
-5. Falling off puts the kart back on the track, facing forwards, in under 0.25 s.
-6. "Skip race" appears after 3 losses and opens Board 1.
-7. The same inputs twice give the same finishing time.
+The test must drive the real controller through input frames, without teleporting past route obstacles, and prove:
 
-Pass = `AUTOTEST DONE ... failed=0` and no script errors. Then run `--autotest`, `--autotest-board` and `--autotest-debug` to prove nothing else broke. Also save some frames and look at them: the road is clear, the camera isn't blocked and speed feels fast.
+1. The full main route finishes without recovery in 60–120 seconds, including its actual elevation change.
+2. Every rival finishes.
+3. Both narrow tape shortcuts are drivable, without recovery, and faster than the main road.
+4. Replaying recorded inputs from the same grid gives the same finish tick.
+5. A jumps, automatic wall bounces need no button, and felt absorbs them.
+6. Holding B visibly elongates the ball and builds actual skid geometry; releasing B restores its round shape.
+7. Opposite input brakes, jelly bounces upward, and falling recovers quickly facing forward.
+8. Save reload, top-two travel unlock, the skip button after three losses, and actually loading Board 1 all work.
 
-## Working alongside the biomes
-Another session may be building biomes in the same folder.
-- Don't touch biome levels, biome art or `PROGRESS.md`.
-- Shared files are `board_base.gd`, `rules.gd`, `input_setup.gd` and `move_lab.gd`. Keep those edits small.
-- Commit only your own files and lines, by name. Never `git add .`, reset or force-push.
+Pass means `AUTOTEST DONE ... failed=0` and no script errors. Also run `--autotest`, `--autotest-board` and `--autotest-debug`. Capture and inspect the hills, narrow tape, chase camera and oblong skid pose; automatic completion cannot prove human driving feel.
 
-## When track 1 is done
-Commit, push to `main`, and tell the user:
-- how to play it (debug menu F2, then Cotton Reel Run)
-- what you'd like their opinion on: speed, steering, rebound timing, rival difficulty
+## Working alongside biome development
 
-## Later, once the user says it's fun
-Build each track only when the place it leads to exists.
+Do not touch biome levels, biome art or `PROGRESS.md`. Keep shared edits small and stage only your own files and lines by name. Never `git add .`, reset or force-push. When the revised first track passes, pull, commit and push `main`, then tell the user how to try it through F2 → Cotton Reel Run.
 
-| No. | From | To |
+## Later — only after the user says the first run is fun
+
+| Level | From | To |
 |---|---|---|
 | 61 | Sewing Box | Paper Skies |
 | 62 | Paper Skies | Bead Reef |
@@ -124,4 +83,4 @@ Build each track only when the place it leads to exists.
 | 64 | Lantern Quilt | Woolly Winter |
 | 65 | Woolly Winter | Paintbox Falls |
 
-Each track needs its own main idea, such as ribbon currents, rooftop jumps or rolling snow. Split-screen, time-trial ghosts and kart paint jobs are for later too.
+Give each later marble run its own idea, building only when its destination exists. Split-screen, ghosts and cosmetic customisation remain later work.

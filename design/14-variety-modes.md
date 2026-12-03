@@ -1,17 +1,19 @@
-# 14 — Variety Modes: Karts, Mini-games and Bonus Levels
+# 14 — Variety Modes: Marble Runs, Mini-games and Bonus Levels
 
-Different ways to play, between and inside the platforming boards. The overall plan was agreed 2026-12-03. **Nothing here is built yet**, and the details are a starting point.
+Different ways to play, between and inside the platforming boards. The overall plan was agreed 2026-12-03. The first travel race is now built as a marble run; the other modes remain starting points.
 
-## Kart racing: travel between biomes
-**Cotton-reel karts** on ruler-and-tape tracks. The pinboard's **red string is the road** from one board to the next.
+## Marble-run racing: travel between biomes
 
-- **First trip:** a 1-2 minute race that unlocks the next board.
-- **After that:** travel instantly, or replay the race for a best time.
-- **Boost:** perfect rebounds off the walls.
-- **Scenery:** changes from the old biome to the new one as you drive.
-- **Secrets:** shortcuts can lead to hidden bonus levels.
+**Rolling marbles on ruler-and-tape rollercoasters.** The pinboard's red string is the road from one board to the next. Revised with the user on 2026-12-03 after the first kart prototype.
+
+- **Controls:** left stick / WASD rolls; A / Space jumps; hold B / Q to drift. Drift visibly stretches the ball into an oblong and leaves skid streaks. Wall bounces are automatic; there is no timed rebound button.
+- **Tracks:** tight winding roads with real climbs and drops, plus very narrow sticky-tape shortcuts.
+- **First trip:** a 1–2 minute race that unlocks the next board.
+- **After that:** travel instantly, or replay the run for a best time.
+- **Scenery:** changes from the old biome to the new one as you roll.
+- **Secrets:** shortcuts may lead to hidden bonus levels when those destinations exist.
 - **Never a blocker:** the race can be skipped after a few losses.
-- **Build instructions:** `chatgpt/KART-RACING.md`.
+- **Build instructions:** `chatgpt/KART-RACING.md` (historical filename). Level 60 is the first marble run; wait for driving feedback before building more.
 
 ## Mini-games and bonus levels
 "Also suits" is a suggested home in the five newer biomes (`chatgpt/BIOMES.md`).
@@ -38,7 +40,7 @@ Your Move is close to the **Dice Block** in `09-board-game-moves.md`: build that
 ## Suggested build order
 1. **Marble golf:** reuses the Marble's charge and rebound, so it's the cheapest test.
 2. **Your Move:** gives the boards the Dice Block too.
-3. **One kart track:** needs new driving controls and rival racers.
+3. **One marble-run track:** rollercoaster geometry, jumping, oblong drift and rival marbles.
 
 ## Open
 - Does every road have a race, or only the roads between chapters?

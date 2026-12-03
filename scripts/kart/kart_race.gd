@@ -34,6 +34,7 @@ func _ready() -> void:
 	rig.set_physics_process(false)
 	player.set_physics_process(false)
 	player.set_process(false)
+	player.visible = false
 	player.get("_yarn").visible = false
 	player.collision_layer = 0
 	player.collision_mask = 0
@@ -48,7 +49,6 @@ func _ready() -> void:
 		k.thread_color = colors[i]
 		add_child(k)
 		racers.append(k)
-		k.perfect.connect(track.unlock_gate)
 	player.reparent(racers[0])
 	player.position = Vector3(0,0.65,0)
 	player.scale = Vector3.ONE * 0.65
@@ -87,7 +87,7 @@ func _process(_dt: float) -> void:
 	if look_stage == 4:
 		get_tree().quit()
 		return
-	racers[0].reset_at([30.0,500.0,1150.0,1850.0][look_stage])
+	racers[0].reset_at([30.0,300.0,1150.0,1900.0][look_stage])
 	chase.initialized = false
 	chase.step(1.0/120)
 	_update_ui()
@@ -102,8 +102,7 @@ func _restart() -> void:
 	place = 0
 	countdown = int(float(Rules.kart.countdown_seconds) * Engine.physics_ticks_per_second)
 	for i in racers.size():
-		racers[i].reset_at(8.0 if i < 2 else 3.0, -1.8 if i%2 == 0 else 1.8)
-	track.gate_timer = 0
+		racers[i].reset_at(8.0 if i < 2 else 4.0, -0.8 if i%2 == 0 else 0.8)
 	chase.initialized = false
 	chase.step(1.0/120)
 	_update_ui()
@@ -111,20 +110,25 @@ func _restart() -> void:
 
 func _physics_process(dt: float) -> void:
 	if waiting:
+		if look_stage==1:
+			var f := _driver(racers[0],0)
+			f.drift = true
+			racers[0].step(f,dt)
+			chase.step(dt)
+			_update_ui()
 		return
 	if countdown > 0:
 		countdown -= 1
 		countdown_label.text = str(ceili(float(countdown) / Engine.physics_ticks_per_second)) if countdown > 0 else "GO!"
 	else:
 		race_ticks += 1
-		track.step(dt)
 		for i in racers.size():
 			var k := racers[i]
 			if k.finish_tick > 0 or (test_solo and i > 0):
 				continue
 			var f: KartInput
 			if i == 0:
-				f = _driver(k, test_route) if testing or preview else KartInput.human()
+				f = _driver(k, test_route) if testing or preview else KartInput.human(-chase.global_basis.z)
 				if testing and playback and race_ticks <= recorded.size():
 					f = recorded[race_ticks-1]
 				elif testing and not playback and test_route == 0:
@@ -166,12 +170,7 @@ func _bumps() -> void:
 				other.bump_wait = float(Rules.kart.bump_cooldown)
 
 func _driver(k: ReelKart, route: int) -> KartInput:
-	var f := KartInput.follow(k, track.routes[route])
-	if route == 2 and k.position.z < -980 and k.position.z > -1030 and k.perfects == 0:
-		# Aim at the narrow rail and tap on approach, just as a human must.
-		f.steer = 0.55
-		f.tap = race_ticks % 12 == 0
-	return f
+	return KartInput.follow(k,track.routes[route])
 
 func _finish() -> void:
 	finished = true
@@ -181,7 +180,7 @@ func _finish() -> void:
 			place += 1
 	if not preview:
 		save.result(place, racers[0].finish_tick)
-	_show_card("PLACE %d / 4" % place, "Time  %s     Best  %s\n%s" % [_time(racers[0].finish_tick),_time(int(save.data.best_ticks)),"Sewing Box unlocked!" if place <= 2 else "Top two win. Try the shortcuts or rebound boosts."], place <= 2)
+	_show_card("PLACE %d / 4" % place, "Time  %s     Best  %s\n%s" % [_time(racers[0].finish_tick),_time(int(save.data.best_ticks)),"Sewing Box unlocked!" if place <= 2 else "Top two win. Drift through the bends or balance on the tape."], place <= 2)
 
 func _continue(skip: bool = false) -> void:
 	if skip:
@@ -218,7 +217,7 @@ func _build_ui() -> void:
 	hint_label.add_theme_font_size_override("font_size",22)
 	hint_label.add_theme_color_override("font_outline_color",Color("172129"))
 	hint_label.add_theme_constant_override("outline_size",6)
-	hint_label.text = "STEER  Stick / A D     GO  RT / W     BRAKE / REVERSE  LT / S\nREBOUND  A / Space on impact     DRIFT  B / Q     RECOVER  Back / Backspace     F2  Debug"
+	hint_label.text = "ROLL  Left stick / WASD     JUMP  A / Space     DRIFT  Hold B / Q\nRelease the stick to coast · Pull back to brake     RECOVER  Back / Backspace     F2  Debug"
 	countdown_label = Label.new()
 	root.add_child(countdown_label)
 	countdown_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -237,7 +236,7 @@ func _update_ui() -> void:
 		if other.progress > k.progress:
 			rank += 1
 	var part := 1 if k.position.z > -320 else (2 if k.position.z > -780 else (3 if k.position.z > -1360 else 4))
-	status_label.text = "COTTON REEL RUN   •   %d / 4\n%s     %.0f m/s     %d%%\n%s" % [rank,_time(k.finish_tick if k.finish_tick>0 else race_ticks),absf(k.speed),clampi(int(k.progress/finish_s*100),0,100),["The wide bend — tap on a rail for a boost", "Ruler zigzag — hold drift for tighter turns", "Thread the needle — narrow shortcuts", "The home stitch — aim for the sewing box"][part-1]]
+	status_label.text = "MARBLE RUN - COTTON REEL RUN   |   %d / 4\n%s     %.0f m/s     %d%%\n%s" % [rank,_time(k.finish_tick if k.finish_tick>0 else race_ticks),absf(k.speed),clampi(int(k.progress/finish_s*100),0,100),["Roller Rise - roll up, race down, A to jump", "The switchbacks - hold B to drift", "Thread the needle - balance on narrow sticky tape", "The home stitch - aim for the sewing box"][part-1]]
 
 func _show_card(title: String, detail: String, won: bool) -> void:
 	card = CenterContainer.new()
@@ -288,7 +287,7 @@ func _race_test(route: int, solo: bool = false) -> Dictionary:
 		await get_tree().physics_frame
 		if racers[0].finish_tick > 0 and (solo or racers.all(func(k: ReelKart) -> bool: return k.finish_tick > 0)):
 			break
-	var result := {"ticks":racers[0].finish_tick,"falls":racers[0].recoveries,"perfects":racers[0].perfects,"rivals":racers.slice(1).all(func(k: ReelKart) -> bool: return k.finish_tick > 0)}
+	var result := {"ticks":racers[0].finish_tick,"falls":racers[0].recoveries,"height_range":racers[0].max_height-racers[0].min_height,"rivals":racers.slice(1).all(func(k: ReelKart) -> bool: return k.finish_tick > 0)}
 	print("KART ROUTE %d: %s pos=%s" % [route,result,racers[0].position])
 	return result
 
@@ -304,17 +303,19 @@ func _run_tests() -> void:
 	var cut1: Dictionary = await _race_test(1)
 	check(int(cut1.ticks)>0 and int(cut1.ticks)<int(main.ticks) and int(cut1.falls)==0,"Needle's Eye is drivable and faster than the main road")
 	var cut2: Dictionary = await _race_test(2)
-	check(int(cut2.ticks)>0 and int(cut2.ticks)<int(main.ticks) and int(cut2.falls)==0 and int(cut2.perfects)>0,"Rebound Cut requires a real perfect and saves time")
+	check(int(cut2.ticks)>0 and int(cut2.ticks)<int(main.ticks) and int(cut2.falls)==0,"Sky Thread narrow tape is drivable and saves time")
 	waiting = true
+	check(float(main.height_range)>20.0,"main route physically climbs and drops more than twenty metres")
+	check(float(Rules.kart.track_width)<5.0 and float(Rules.kart.shortcut_width)<1.5,"winding road is tight and tape shortcuts are very narrow")
 	await _wall_tests()
 	await _handling_tests()
 	var k := racers[0]
 	k.reset_at(80)
-	k.position.y = -3
+	k.position.y = track.curve.sample_baked(80).y-3
 	var recovery_start := Engine.get_physics_frames()
 	await get_tree().physics_frame
 	k.step(KartInput.new(),1.0/120)
-	check(k.recoveries==1 and k.position.y>0 and k.forward().dot(track.tangent(track.curve,k.progress))>0.99 and Engine.get_physics_frames()-recovery_start<30,"fall recovery is forward-facing within one physics tick")
+	check(k.recoveries==1 and k.position.y>track.curve.sample_baked(k.progress).y and k.forward().dot(Vector3(track.tangent(track.curve,k.progress).x,0,track.tangent(track.curve,k.progress).z).normalized())>0.99 and Engine.get_physics_frames()-recovery_start<30,"fall recovery is forward-facing within one physics tick")
 	save.data = {"won":false,"losses":0,"best_ticks":0}
 	save.result(4,12000)
 	save.result(3,11000)
@@ -335,94 +336,74 @@ func _run_tests() -> void:
 	verifier.test_path = save.path
 	get_tree().root.add_child(verifier)
 
+func _settle(k: ReelKart, s: float = 40.0) -> void:
+	k.reset_at(s)
+	for i in 20:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+
 func _wall_tests() -> void:
 	var k := racers[0]
-	for tapped in [false,true]:
-		k.reset_at(55,3.3)
-		k.heading = 0.6
-		k.speed = 24
-		k.velocity = k.forward()*24
-		for i in 50:
+	for felt in [false,true]:
+		for wall in get_tree().get_nodes_in_group("kart_wall"):
+			if felt:
+				wall.add_to_group("felt")
+		await _settle(k)
+		k.velocity = Vector3(12,0,-18)
+		for i in 100:
 			await get_tree().physics_frame
-			var f := KartInput.new()
-			f.go = 1
-			f.tap = tapped and i%12==0
-			k.step(f,1.0/120)
+			k.step(KartInput.new(),1.0/120)
 			if k.wall_hits>0:
 				break
-		check(k.wall_hits>0 and (k.boost_left>0 and k.perfects>0 if tapped else k.boost_left==0 and k.speed>0),"tapped collision boosts" if tapped else "untapped collision bounces without boost or dead stop")
-	# The late half of the same Marble timing window.
-	k.reset_at(55,3.3)
-	k.heading = 0.6
-	k.speed = 24
-	k.velocity = k.forward()*24
-	while k.wall_hits == 0:
-		await get_tree().physics_frame
-		k.step(KartInput.new(),1.0/120)
-	for i in 10:
-		await get_tree().physics_frame
-		k.step(KartInput.new(),1.0/120)
-	var late := KartInput.new()
-	late.tap = true
-	k.step(late,1.0/120)
-	check(k.perfects==1 and k.boost_left>0,"tap after impact within the Marble late window boosts")
-	# Felt must absorb an otherwise perfectly timed tap.
-	for wall in get_tree().get_nodes_in_group("kart_wall"):
-		wall.add_to_group("felt")
-	k.reset_at(55,3.3)
-	k.heading = 0.6
-	k.speed = 24
-	k.velocity = k.forward()*24
-	for i in 50:
-		await get_tree().physics_frame
-		var f := KartInput.new()
-		f.tap = i%12==0
-		k.step(f,1.0/120)
-		if k.wall_hits>0:
-			break
-	check(k.wall_hits>0 and k.perfects==0 and k.boost_left==0,"felt absorbs a tapped wall impact")
-	for wall in get_tree().get_nodes_in_group("kart_wall"):
-		wall.remove_from_group("felt")
+		check(k.wall_hits>0 and k.boost_left==0 and (absf(k.velocity.dot(k.last_wall_normal))<0.1 if felt else k.velocity.dot(k.last_wall_normal)>1.0),"felt absorbs wall contact" if felt else "wall rebounds automatically without pressing A or granting a boost")
+		for wall in get_tree().get_nodes_in_group("kart_wall"):
+			wall.remove_from_group("felt")
 
 func _handling_tests() -> void:
 	var k := racers[0]
-	k.reset_at(40)
-	k.speed = 24
-	for i in 100:
+	await _settle(k)
+	var start_y := k.position.y
+	var jump := KartInput.new()
+	jump.jump = true
+	k.step(jump,1.0/120)
+	var peak := k.position.y
+	for i in 80:
 		await get_tree().physics_frame
-		var f := KartInput.new()
-		f.go = 1
+		k.step(KartInput.new(),1.0/120)
+		peak = maxf(peak,k.position.y)
+	check(k.jumps==1 and peak>start_y+1.0 and k.boost_left==0,"A jumps using the shared Marble jump and never triggers a rebound boost")
+	await _settle(k)
+	for i in 80:
+		await get_tree().physics_frame
+		var f := KartInput.follow(k,track.curve)
 		f.drift = true
 		k.step(f,1.0/120)
+	check(k.drift_amount>0.9 and k.visual.scale.z>k.visual.scale.x*1.5,"holding B makes the rolling marble visibly oblong")
+	check(k.skid.samples.size()>2 and k.skid.mesh.get_surface_count()>0,"grounded B drift draws real skid streak geometry")
 	k.step(KartInput.new(),1.0/120)
-	check(k.boost_left>0 and k.speed>24 and k.speed<32,"charged drift releases a smaller boost")
-	for i in 240:
+	check(k.boost_left>0,"releasing a charged drift gives a small speed burst")
+	for i in 30:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+	check(k.visual.scale.distance_to(Vector3.ONE)<0.01,"releasing B restores the round marble")
+	await _settle(k)
+	k.velocity = Vector3(0,0,-20)
+	var initial_speed := k.velocity.length()
+	for i in 12:
 		await get_tree().physics_frame
 		var f := KartInput.new()
-		f.brake = 1
+		f.move = Vector2(0,1)
 		k.step(f,1.0/120)
-	check(k.speed<0,"brake slows through zero into reverse")
-	# Latch is real world collision: an unboosted kart cannot drive through it.
-	track.gate_timer = 0
-	track.step(1.0/120)
-	k.reset_at(track.curve.get_closest_offset(Vector3(0,0,-1040)))
-	k.position = Vector3(0,0.7,-1040)
-	k.heading = 0
-	k.speed = 24
-	for i in 120:
-		await get_tree().physics_frame
-		var f := KartInput.new()
-		f.go = 1
-		k.step(f,1.0/120)
-	check(k.position.z>-1055 and k.perfects==0 and not track.gate_shape.disabled,"Rebound Cut latch blocks a kart without a perfect")
-	var pad := b.box(Vector3(0,0.25,-35),Vector3(4,0.5,8),LevelBuilder.JELLY,["jelly"])
-	k.reset_at(55)
-	k.position = Vector3(0,1.4,-35)
+	check(k.velocity.length()<initial_speed*0.8,"opposite stick direction brakes like the existing Marble")
+	var surface := track.curve.sample_baked(45)
+	var pad := b.box(surface+Vector3(0,0.25,0),Vector3(4,0.5,8),LevelBuilder.JELLY,["jelly"])
+	k.reset_at(45)
+	k.position = surface+Vector3(0,1.6,0)
 	k.velocity = Vector3.DOWN*3
 	var bounced := false
 	for i in 45:
 		await get_tree().physics_frame
 		k.step(KartInput.new(),1.0/120)
 		bounced = bounced or k.velocity.y>10
-	check(bounced,"global pink jelly physically launches the kart upward")
+	check(bounced,"global pink jelly physically bounces the marble upward")
 	pad.queue_free()

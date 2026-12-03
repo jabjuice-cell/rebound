@@ -35,6 +35,7 @@ func _build() -> void:
 	# Broad safe pages / fabric islands, connected across an open 100 m footprint.
 	scenery.platform(Vector3.ZERO, 100, 100, config.biome in ["bead-reef", "paintbox-falls"])
 	scenery.landmark(Vector3(0, 0, -3), config.landmark)
+	scenery.hub_details()
 	for i in 5:
 		var angle := -PI * 0.8 + float(i) * TAU / 5.0
 		var pos := Vector3(sin(angle) * 38, 0, cos(angle) * 38)

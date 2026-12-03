@@ -22,7 +22,14 @@ func _init(p: Player, points: Array) -> void:
 
 func sample() -> InputFrame:
 	var f := _next_frame()
-	recording.append({"tick": age, "move": [f.move.x, f.move.y], "jump": f.jump_pressed, "curl": f.curl_held, "x": f.checker_pressed, "b": f.b_pressed})
+	# Route coordinates are world-space; the real controller still receives camera-relative stick input.
+	var world_move := Vector3(f.move.x, 0, f.move.y)
+	var right := player.camera_basis.x
+	right.y = 0
+	var forward := -player.camera_basis.z
+	forward.y = 0
+	f.move = Vector2(world_move.dot(right.normalized()), -world_move.dot(forward.normalized()))
+	recording.append({"tick": age, "move": [f.move.x, f.move.y], "jump_pressed": f.jump_pressed, "jump_held": f.jump_held, "jump_released": f.jump_released, "curl_held": f.curl_held, "checker_pressed": f.checker_pressed, "checker_held": f.checker_held, "checker_released": f.checker_released, "b_pressed": f.b_pressed, "b_held": f.b_held, "b_released": f.b_released, "select_tool": f.select_tool, "position": [player.position.x, player.position.y, player.position.z], "on_floor": player.is_on_floor()})
 	age += 1
 	return f
 
@@ -53,6 +60,12 @@ func _next_frame() -> InputFrame:
 	var half_depth: float = float(prev.get("depth", 6.0)) / 2.0
 	var edge := minf(half_width / maxf(absf(travel.x), 0.001), half_depth / maxf(absf(travel.y), 0.001))
 	if mode == "walk": return f
+	if mode == "thread":
+		if action_age == 0 and from_center >= Vector2(pos.x - source.x, pos.z - source.z).length() * 0.5 - 1.0:
+			f.b_pressed = true
+			f.b_held = true
+			action_age = 1
+		return f
 	if mode == "cut":
 		f.select_tool = "scissors"
 		if action_age == 0 and from_center >= Vector2(pos.x - source.x, pos.z - source.z).length() * 0.5 - 1.25:
