@@ -34,6 +34,9 @@ The world is a web of boards pinned to the designer's cork pinboard and joined b
 
 "Hard from the start": even the First Draft is tier 2. Ring 1 boards ramp from tier 2 in their first section to tier 3 in their last.
 
+## Travel
+The first trip along a red string is a short kart race; after that, travel is instant. See `14-variety-modes.md`.
+
 ## Board rules
 - A board = 5–8 **sections**, each 10–30 s for a skilled player (measured by the playtester's solution).
 - Each board has a **biome** (a prototype-board style, see `06-setting.md`). Combo boards are two prototypes taped together; the biome blends across the tape seam.

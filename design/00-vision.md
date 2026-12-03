@@ -65,6 +65,7 @@
 - `10-game-feel.md`: the wall crack, rebound and blink feedback
 - `11-bullet-hell.md`: rook turrets and blink-through bullet patterns
 - `13-crafts.md`: Knit's craft tools (pins, buttons, tape, scissors, paint), soft materials, paint worlds
+- `14-variety-modes.md`: kart races between biomes, mini-games and bonus levels
 - `12-character.md`: main character concepts (recommended: Taw, a living marble) and the animation plan
 - `boards/01-sewing-box.md`: Board 1, The Sewing Box (six sections, tokens, secrets; built in `scripts/world/board_sewing_box.gd`)
 - `open-questions.md`: things still to decide

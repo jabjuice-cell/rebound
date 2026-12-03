@@ -66,7 +66,7 @@ func _ready() -> void:
 		hud.visible = false
 		for n in find_children("*", "Label3D", true, false):
 			(n as Label3D).visible = false
-	if "--autotest-board" in args:
+	if "--autotest-board" in args or "--autotest-level" in args:
 		_start_autotest(args)
 	elif "--autotest-menu" in args:  # the Move Lab's opening choice brought us here: that's the pass
 		_autotest = true

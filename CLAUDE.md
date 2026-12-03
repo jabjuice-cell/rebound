@@ -6,6 +6,7 @@ Also follow `C:\GameDesign\CLAUDE.md` (engine source reference, git workflow).
 
 ## Where things are
 - `design/` — design docs. Start at `design/00-vision.md`. Undecided items live in `design/open-questions.md`.
+- `design/chatgpt/` — biome plan, art instructions and level guide for ChatGPT; `PROGRESS.md` shows how far it is. Test any level with `--autotest-level N`.
 - `data/rules/physics.json` — **single source of truth** for movement numbers (foot, marble, track adhesion). The player controller, the level generator AND the playtester all read it. Never hard-code a jump height or speed anywhere else.
 - `data/rules/*.json` — generator rule families: platforming, design, secrets, track_pieces, biomes/; plus playtester.json.
 - `data/pieces/pieces.json` — piece (transformation) definitions, swap rules, and each piece's reach envelope.
