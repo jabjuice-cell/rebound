@@ -1,0 +1,215 @@
+class_name BiomeLevel
+extends BoardBase
+## Shared machinery, not shared courses: layouts and obstacle sequences are authored in place data.
+var config: Dictionary
+var scenery: BiomeScenery
+var routes: Array = []
+var secrets: Array = []
+var secret_routes: Array = []
+var pips_pending: Array = []
+var pips_banked := 0
+var pips_total := 0
+var _card_layer: CanvasLayer
+var _driver: BiomeRouteInput
+var _test_case := -1
+var _test_start := 0
+var _deaths_start := 0
+var _only := -1
+var _trace := false
+var _continuous := false
+var _ticks := 0
+
+func definition() -> Dictionary:
+	return {}
+
+func _ready() -> void:
+	config = definition()
+	setup_world()
+	scenery = BiomeScenery.new(self, config)
+	_build()
+	enter_section(0, true)
+	player.respawn(sections[0].spawn, 0)
+	rig.snap_to_target()
+	start_ms = Time.get_ticks_msec()
+	var args := OS.get_cmdline_user_args()
+	if "--no-ui" in args: hud.visible = false
+	_autotest = "--autotest-level" in args
+	_trace = "--trace" in args
+	var oi := args.find("--only")
+	if oi >= 0 and oi + 1 < args.size(): _only = int(args[oi + 1]) - 1
+
+func _build() -> void:
+	var foot: Dictionary = Rules.physics.foot
+	var jump_range := float(Rules.physics._derived_reference.flat_jump_max_distance)
+	var rise := float(foot.jump_height)
+	var cursor := Vector3.ZERO
+	var section_count: int = config.sections.size()
+	for si in section_count:
+		var desc: Dictionary = config.sections[si]
+		var points: Array = [{"pos": cursor, "width": 7.0, "depth": 7.0, "mode": "walk"}]
+		scenery.platform(cursor, 7, 7)
+		_section("%d · %s" % [si + 1, desc.title], desc.hint, cursor, Vector2(5, 5), cursor + Vector3(0, 0.85, 0), config.tool)
+		for ei in desc.steps.size():
+			var step: Array = desc.steps[ei]
+			var mode: String = step[3]
+			var width: float = step[4]
+			var depth := width
+			var previous: Dictionary = points.back()
+			var source := cursor
+			var gap := jump_range * float(step[2])
+			var heading := Vector3(float(step[0]), 0, -1).normalized()
+			var center_distance := (float(previous.width) + width) / 2.0 + gap
+			var dy := rise * float(step[1])
+			if mode in ["cut", "walk"]: center_distance = 7.0
+			if mode == "tape": center_distance = (float(previous.width) + width) / 2.0 + float(Rules.physics.tape.bridge_range) * float(step[2])
+			if mode == "swing": center_distance = (float(previous.width) + width) / 2.0 + jump_range * 1.6
+			if mode == "paint":
+				center_distance = 3.0
+				dy = float(Rules.physics.surfaces.jelly.min_apex) * 0.7
+				b.paint_pad(source + Vector3(0, 0.04, 0), Vector3(3.2, 0.2, 3.2))
+			cursor += heading * center_distance + Vector3(0, dy, 0)
+			scenery.platform(cursor, width, depth, config.get("round", false))
+			if mode in ["walk", "cut"]:
+				b.ramp(source, cursor, minf(float(previous.width), width) * 0.6, scenery.palette[0])
+			if mode == "cut":
+				var mid := source.lerp(cursor, 0.5)
+				b.paper_wall(mid.x - 3, mid.x + 3, mid.y, mid.y + rise * 2.5, mid.z - 0.1, mid.z + 0.1)
+			if mode == "swing":
+				var head := source.lerp(cursor, 0.5) + Vector3(0, rise * 3.0, 0)
+				b.overhead_pin(head, Vector3.FORWARD)
+				scenery.rod(head + Vector3(-5, 0, 0), head + Vector3(5, 0, 0), 0.18, scenery.palette[2])
+			if mode == "thread":
+				var mid := source.lerp(cursor, 0.5)
+				b.ramp(source, cursor, 2.0, scenery.palette[0])
+				b.bars(mid.x - 2, mid.x + 2, mid.z, mid.y, mid.y + rise * 2.5)
+			points.append({"pos": cursor, "width": width, "depth": depth, "mode": mode})
+			for pi in 2:
+				b.pip(source.lerp(cursor, float(pi + 1) / 3.0) + Vector3(0, 1.15, 0), self)
+				pips_total += 1
+			if ei % 2 == 0: scenery.prop(cursor + Vector3(width / 2.0 + 2, -0.4, 0), ei + si)
+		routes.append(points)
+		# Optional secret: three independent out-and-back detours, always from a checkpoint.
+		if si in [0, section_count / 2, section_count - 1]:
+			var start: Dictionary = points[0]
+			var secret_pos: Vector3 = start.pos + Vector3(-8, rise * 0.35, 0)
+			scenery.platform(secret_pos, 4, 4)
+			secrets.append(b.token(secret_pos + Vector3(0, 1.0, 0), self))
+			var return_pad: Dictionary = start.duplicate()
+			return_pad.mode = "jump"
+			secret_routes.append({"section": si, "points": [start, {"pos": secret_pos, "width": 4.0, "depth": 4.0, "mode": "jump"}, return_pad]})
+			scenery.prop(secret_pos + Vector3(-3, 0, 0), si)
+			# The prop on the secret shelf is its clue; route pips stay at twenty per section.
+	# Last route ends on a broad rest pad and a flag; no invisible exit conditions.
+	b.finish(cursor, self)
+	scenery.landmark(cursor + Vector3(14, -3, -7), config.landmark)
+	var center := Vector3(0, -14, cursor.z * 0.5)
+	scenery.backdrop(center, maxf(100.0, absf(cursor.z) * 0.65))
+	kill_y = minf(-15, cursor.y - 24)
+
+func _physics_process(delta: float) -> void:
+	_ticks += 1
+	super(delta)
+
+func _begin_section(i: int) -> void:
+	for p in pips_pending:
+		p.banked = true
+		pips_banked += 1
+	pips_pending.clear()
+	super(i)
+
+func pip_collected(p: Node) -> void:
+	pips_pending.append(p)
+
+func _on_player_died() -> void:
+	pips_pending.clear()
+	super()
+
+func _refresh_hud() -> void:
+	hud.set_status("%s\nSection %d / %d\nPips %d (+%d) / %d\nSecrets %d (+%d) / 3\nDeaths %d" % [config.title, current + 1, sections.size(), pips_banked, pips_pending.size(), pips_total, tokens_banked, tokens_pending.size(), player.deaths])
+	var unlocked: Array = []
+	for tool in Player.TOOLS: unlocked.append(player.tool_unlocked(tool))
+	hud.set_wheel(player.wheel_open, player.wheel_pick, unlocked, Player.TOOLS.find(player.tool))
+
+func finish() -> void:
+	if finished: return
+	finished = true
+	_begin_section(sections.size() - 1)
+	_card_layer = CanvasLayer.new()
+	_card_layer.layer = 10
+	add_child(_card_layer)
+	var center := CenterContainer.new()
+	_card_layer.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var rows := VBoxContainer.new()
+	panel.add_child(rows)
+	var label := Label.new()
+	label.text = "%s cleared\n%.1f seconds · %d deaths\n%d / 3 secrets · %d / %d pips" % [config.title, float(Time.get_ticks_msec() - start_ms) / 1000.0, player.deaths, tokens_banked, pips_banked, pips_total]
+	label.add_theme_font_size_override("font_size", 28)
+	rows.add_child(label)
+	var button := Button.new()
+	button.text = "Return to " + config.hub_title
+	button.pressed.connect(func() -> void: load_board(config.hub))
+	rows.add_child(button)
+	if not _autotest: button.grab_focus()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if finished and event.is_action_pressed("jump"):
+		load_board(config.hub)
+		return
+	super(event)
+
+func load_board(n: int) -> void:
+	BiomeHub.return_from = int(config.id)
+	super(n)
+
+func _start_case(i: int) -> void:
+	_test_case = i
+	_test_start = _tick
+	_deaths_start = player.deaths
+	finished = false
+	if _card_layer != null:
+		_card_layer.queue_free()
+		_card_layer = null
+	for node in get_tree().get_nodes_in_group("resettable"): node.call("reset")
+	var points: Array
+	var section_index := i
+	if i < routes.size(): points = routes[i]
+	elif i < routes.size() + secret_routes.size():
+		var secret: Dictionary = secret_routes[i - routes.size()]
+		points = secret.points
+		section_index = secret.section
+	else:
+		section_index = 0
+		points = routes[0].duplicate()
+		for ri in range(1, routes.size()): points.append_array(routes[ri].slice(1))
+	enter_section(section_index, true)
+	player.respawn(sections[section_index].spawn, 0)
+	rig.yaw = 0
+	rig.snap_to_target()
+	_driver = BiomeRouteInput.new(player, points)
+	player.input_source = _driver
+	print("ROUTE %d start level=%d section=%d" % [i + 1, config.id, section_index + 1])
+
+func _autotest_tick() -> void:
+	_tick += 1
+	if _tick < 10: return
+	if _test_case < 0:
+		check(secrets.size() == 3, "three secret routes exist")
+		_start_case(maxi(0, _only))
+		return
+	if _trace and _tick % 30 == 0: print("TRACE t=%d waypoint=%d pos=%s floor=%s" % [_tick - _test_start, _driver.index, player.global_position, player.is_on_floor()])
+	var timed_out := _tick - _test_start > 120 * (180 if _test_case == routes.size() + secret_routes.size() else 40)
+	if not _driver.done and not timed_out and player.deaths == _deaths_start: return
+	check(_driver.done and player.is_on_floor() and player.deaths == _deaths_start, "route %d arrived standing, no deaths (%d ticks)" % [_test_case + 1, _tick - _test_start])
+	if _test_case >= routes.size() and _test_case < routes.size() + secret_routes.size():
+		var secret: Node = secrets[_test_case - routes.size()]
+		check(secret.held or secret.banked, "secret collected by actual movement")
+	if _test_case == routes.size() + secret_routes.size():
+		check(finished and _card_layer != null, "continuous start-to-finish route shows return card")
+	var path := "res://output/biome-route-%d-%d.json" % [config.id, _test_case + 1]
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file: file.store_string(JSON.stringify(_driver.recording))
+	if _only >= 0 or _test_case >= routes.size() + secret_routes.size(): autotest_done()
+	else: _start_case(_test_case + 1)

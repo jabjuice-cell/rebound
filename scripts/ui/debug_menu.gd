@@ -42,7 +42,11 @@ func _ready() -> void:
 	var chars := _column(columns, "Character")
 	for id: String in Player.CHARACTER_NAMES:
 		_button(chars, "char:" + id, Player.CHARACTER_NAMES[id], _pick_character.bind(id))
-	var levels := _column(columns, "Level")
+	var level_scroll := ScrollContainer.new()
+	level_scroll.follow_focus = true
+	level_scroll.custom_minimum_size = Vector2(400, 650)
+	columns.add_child(level_scroll)
+	var levels := _column(level_scroll, "Level")
 	for n: int in BoardBase.LEVEL_NAMES:
 		_button(levels, "level:%d" % n, BoardBase.LEVEL_NAMES[n], _pick_level.bind(n))
 	_text(rows, "Choose: A / Enter     Close: B / Esc / F2", 18, Color(0.85, 0.85, 0.95))

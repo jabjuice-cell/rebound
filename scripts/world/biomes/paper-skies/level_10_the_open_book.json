@@ -1,0 +1,24 @@
+{
+  "id": 10,
+  "title": "The Open Book",
+  "biome": "paper-skies",
+  "slug": "the-open-book",
+  "hub": 10,
+  "hub_title": "The Open Book",
+  "colors": [
+    "80c9ec",
+    "fff0ce",
+    "eebf32"
+  ],
+  "sky": "80c9ec",
+  "landmark": "book",
+  "tool": "scissors",
+  "round": false,
+  "preview": [
+    "crane",
+    "plane",
+    "punch",
+    "letters",
+    "castle"
+  ]
+}

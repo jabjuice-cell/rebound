@@ -1,0 +1,61 @@
+"""Asset manifest and import preparation. Originals stay outside Godot and git."""
+import json, re, sys, shutil
+from pathlib import Path
+from PIL import Image, ImageChops
+
+ROOT = Path(__file__).resolve().parents[1]
+STYLE = 'Art for a bright, very colourful 3D platformer video game. Everything is handmade from real craft materials at toy scale, with visible fibres, folds, stitches, beads or brush marks. Rich saturated colours, soft fuzzy edges, clear simple shapes. Cheerful, cosy and full of wonder. Places to stand are plain and clean; decoration sits on walls, sides, backdrops and props. No text, no letters, no logos, no watermark, no people and no characters from existing games. '
+def manifest():
+    text = (ROOT/'design/chatgpt/BIOMES.md').read_text(encoding='utf-8')
+    names = ['paper-skies','bead-reef','lantern-quilt','woolly-winter','paintbox-falls']
+    materials = ['creased origami paper','beads, sequins and shimmering ribbons','stitched patchwork fabric and glowing tissue lanterns','knitted wool, pom-poms and thread','watercolour paper, chalk and visible brush strokes']
+    rows = re.findall(r'\| (\d+) \| (.*?) \| (.*?) \| (.*?) \| (.*?) \|', text)
+    entries=[]
+    for number,title,colors,landmark,idea in rows:
+        n=int(number); biome=names[n//10-1]
+        title=re.sub(r'\*\*|Hub: |Finale: ', '',title)
+        slug=re.sub('[^a-z0-9]+','-',title.lower()).strip('-')
+        base=f'output/imagegen/biomes/{biome}/{n}-{slug}'
+        items=[('01-concept',f'Wide 16:9 miniature scene seen from a platformer camera: {title}. {landmark}. {idea}. Clear plain landings, warm light, tilt-shift miniature feel.'),('02-wall',f'16:9 straight-on backdrop wall for {title}, motif: {landmark}. Seamless horizontal repeat; matching left and right edges.'),('03-sky',f'Wide 3:1 distant sky panorama for {title}, craft clouds and distant {landmark}. Detail spread over full height. Matching left and right edges.'),('04-top',f'Square calm plain standing surface for {title}. Very subtle fibres, no objects, no borders, seamless on all four edges.'),('05-side',f'Square decorated platform side for {title}, small motifs evoking {landmark}. Seamless on all four edges; no diagonal stripes.'),('06-props',f'Prop sheet for {title}: eight separate craft props that suggest {idea}. Pure white background, not touching, clean outline, no cast shadows.'),('07-landmark',f'{landmark}, for {title}, entire landmark in frame, front view, pure white background, clean outline, no cast shadows.')]
+        for stem,desc in items:
+            prompt=STYLE+f'{materials[n//10-1]}. Palette: {colors}. '+desc+' No jelly pink or red-and-black decoration.'
+            if stem in ['02-wall','03-sky','04-top','05-side']: prompt+=' Flat even lighting, no shadows, no perspective, fills the whole frame, seamless repeating pattern.'
+            entries.append(dict(biome=biome,number=n,slug=slug,stem=stem,path=f'{base}/{stem}-v1.png',prompt=prompt))
+    for i,biome in enumerate(names):
+        subjects=[e for e in entries if e['biome']==biome and e['stem']=='01-concept']
+        places='; '.join(e['prompt'].split('miniature scene seen from a platformer camera: ')[-1].split('Clear plain')[0] for e in subjects)
+        for stem,desc in [('key-art','Wide 16:9 key art, warm light, tilt-shift miniature feel.'),('map','Map-like aerial view of all six distinct places, no labels.'),('materials','Shared material swatch sheet, square calm seamless textures, flat even lighting.'),('props','Eight shared props, pure white background, separate, clean outlines, no shadows.')]:
+            entries.append(dict(biome=biome,number=i*10+10,slug='shared',stem=stem,path=f'output/imagegen/biomes/{biome}/shared/{stem}-v1.png',prompt=STYLE+materials[i]+'. '+desc+' Places: '+places+' No pink or red-and-black decoration.'))
+    return entries
+
+def install(entry, source):
+    dest=ROOT/entry['path']; dest.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(source,dest)
+    dest.with_suffix('.prompt.txt').write_text(entry['prompt'],encoding='utf-8')
+    if entry['stem'] not in ['02-wall','03-sky','04-top','05-side','06-props','07-landmark']: return
+    folder=ROOT/'art/biomes'/entry['biome']/entry['slug'];folder.mkdir(parents=True,exist_ok=True)
+    im=Image.open(dest).convert('RGB')
+    im.thumbnail((2048,2048) if entry['stem']=='03-sky' else (1024,1024),Image.Resampling.LANCZOS)
+    # Source remains intact. Tile prep wraps both boundary strips to their mean;
+    # the blend decays smoothly inward, so opposite boundary pixels are identical.
+    if entry['stem'] in ['02-wall','03-sky','04-top','05-side']:
+        import numpy as np
+        a=np.asarray(im).astype(float); h,w,_=a.shape
+        for axis,size in [(1,w)]+([(0,h)] if entry['stem'] in ['04-top','05-side'] else []):
+            band=min(48,size//8)
+            for k in range(band):
+                weight=(1-k/band)**2
+                if axis==1:
+                    avg=(a[:,k]+a[:,-1-k])/2; a[:,k]=a[:,k]*(1-weight)+avg*weight;a[:,-1-k]=a[:,-1-k]*(1-weight)+avg*weight
+                else:
+                    avg=(a[k]+a[-1-k])/2;a[k]=a[k]*(1-weight)+avg*weight;a[-1-k]=a[-1-k]*(1-weight)+avg*weight
+        im=Image.fromarray(a.clip(0,255).astype('uint8'))
+    im.save(folder/(entry['stem']+'.jpg'),quality=92)
+
+if __name__=='__main__':
+    entries=manifest()
+    if len(sys.argv)>1 and sys.argv[1]=='install':
+        install(entries[int(sys.argv[2])],sys.argv[3])
+    else:
+        (ROOT/'output/biome-art-manifest.json').write_text(json.dumps(entries,indent=2),encoding='utf-8')
+        print(f'{len(entries)} requested images')

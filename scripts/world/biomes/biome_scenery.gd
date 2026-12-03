@@ -1,0 +1,355 @@
+class_name BiomeScenery
+extends RefCounted
+## Per-place art, warm readable paths, and real craft landmarks. No gameplay surface overrides.
+
+var level: Node3D
+var cfg: Dictionary
+var palette: Array[Color] = []
+var folder: String
+var top_mat: Material
+var side_mat: StandardMaterial3D
+
+func _init(owner_level: Node3D, config: Dictionary) -> void:
+	level = owner_level
+	cfg = config
+	folder = "res://art/biomes/%s/%s/" % [cfg.biome, cfg.slug]
+	for c in cfg.colors:
+		palette.append(Color(c))
+	var plain := ShaderMaterial.new()
+	plain.shader = load("res://shaders/biome_top.gdshader")
+	plain.set_shader_parameter("paper_tint", palette[0].lightened(0.25))
+	var top_path := folder + "04-top.jpg"
+	if ResourceLoader.exists(top_path): plain.set_shader_parameter("source_texture", load(top_path))
+	top_mat = plain
+	side_mat = texture_material("05-side", palette[1])
+	for child in level.get_children():
+		if child is WorldEnvironment:
+			var env: Environment = child.environment
+			var sky_mat := env.sky.sky_material as ProceduralSkyMaterial
+			sky_mat.sky_top_color = Color(cfg.sky)
+			sky_mat.sky_horizon_color = Color(cfg.sky).lightened(0.2)
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			env.ambient_light_color = Color("fff1d6")
+			env.ambient_light_energy = 0.65
+		if child is DirectionalLight3D:
+			child.light_energy = 1.1
+			child.light_color = Color("fff0d0")
+
+func texture_material(stem: String, tint: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	var path := folder + stem + ".jpg"
+	if ResourceLoader.exists(path):
+		m.albedo_texture = load(path)
+		m.albedo_color = Color.WHITE
+	else:
+		m = craft(tint).duplicate()
+	m.roughness = 0.9
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * 0.2
+	return m
+
+func craft(color: Color) -> StandardMaterial3D:
+	match cfg.biome:
+		"paper-skies", "paintbox-falls": return CraftMat.creased_paper(color)
+		"woolly-winter": return CraftMat.wool(color)
+		"bead-reef": return level.b.mat(color)
+	return CraftMat.felt(color)
+
+func mesh(at: Vector3, shape: Mesh, material: Material, scale_: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = shape
+	mi.material_override = material
+	level.add_child(mi)
+	mi.position = at
+	mi.scale = scale_
+	return mi
+
+func cube(at: Vector3, size: Vector3, color: Color, solid: bool = false) -> Node3D:
+	if solid:
+		var body: StaticBody3D = level.b.box(at, size, color)
+		for child in body.get_children():
+			if child is MeshInstance3D: child.material_override = craft(color)
+		return body
+	var shape := BoxMesh.new()
+	shape.size = size
+	return mesh(at, shape, craft(color))
+
+func orb(at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var shape := SphereMesh.new()
+	shape.radius = 0.5
+	shape.height = 1.0
+	return mesh(at, shape, craft(color), size)
+
+func rod(a: Vector3, to: Vector3, radius: float, color: Color) -> MeshInstance3D:
+	var shape := CylinderMesh.new()
+	shape.top_radius = radius
+	shape.bottom_radius = radius
+	shape.height = a.distance_to(to)
+	var mi := mesh((a + to) / 2.0, shape, craft(color))
+	var y := (to - a).normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	mi.basis = Basis(x, y, x.cross(y))
+	return mi
+
+func fold(at: Vector3, size: Vector3, color: Color) -> void:
+	var shape := PrismMesh.new()
+	shape.size = size
+	mesh(at, shape, craft(color))
+
+func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> StaticBody3D:
+	var body: StaticBody3D
+	if round_:
+		body = StaticBody3D.new()
+		body.collision_layer = 1
+		var cs := CollisionShape3D.new()
+		var sh := CylinderShape3D.new()
+		sh.radius = width / 2.0
+		sh.height = 0.8
+		cs.shape = sh
+		body.add_child(cs)
+		level.add_child(body)
+		body.position = at - Vector3(0, 0.4, 0)
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = width / 2.0
+		cylinder.bottom_radius = width / 2.0
+		cylinder.height = 0.8
+		mesh(body.position, cylinder, side_mat)
+	else:
+		body = level.b.box(at - Vector3(0, 0.4, 0), Vector3(width, 0.8, depth), palette[0])
+		for child in body.get_children():
+			if child is MeshInstance3D: child.material_override = side_mat
+	var top: PrimitiveMesh = CylinderMesh.new() if round_ else BoxMesh.new()
+	if round_:
+		top.top_radius = width / 2.0
+		top.bottom_radius = width / 2.0
+		top.height = 0.012
+	else:
+		top.size = Vector3(width, 0.012, depth)
+	mesh(at + Vector3(0, 0.008, 0), top, top_mat)
+	# Structural craft silhouettes under the quiet, collision-matched landing surface.
+	# These make the route itself belong to its location, rather than floating generic boxes.
+	match cfg.landmark:
+		"crane": fold(at - Vector3(0, 5.5, 0), Vector3(width * 1.9, 10, depth * 1.4), palette[0])
+		"plane":
+			fold(at - Vector3(0, 1.8, 0), Vector3(width * 2.0, 3, depth), palette[1])
+			cube(at - Vector3(0, 0.6, 0), Vector3(0.3, 0.4, depth * 1.3), palette[2])
+		"letters":
+			cube(at - Vector3(0, 1.0, 0), Vector3(width, 1.2, depth), palette[0])
+			fold(at + Vector3(0, -0.65, depth / 2 + 0.02), Vector3(width, 0.8, 0.04), palette[2])
+		"coral":
+			for j in 4: orb(at - Vector3(0, 1.2 + j * 1.8, 0), Vector3.ONE * (width * 0.65), palette[j % 3])
+		"jewellery":
+			for x in [-1, 1]: rod(at + Vector3(x * width / 2, -0.6, depth / 2), at + Vector3(x * width / 2, -0.6, -depth / 2), 0.12, palette[2])
+		"chimney":
+			cube(at - Vector3(0, 3, 0), Vector3(width * 0.8, 5, depth * 0.8), palette[1])
+			fold(at - Vector3(0, 0.9, 0), Vector3(width + 1.5, 1.2, depth + 1.5), palette[2])
+		"fish":
+			for x in [-1, 1]: rod(at + Vector3(x * width / 2, -4, 0), at + Vector3(x * width / 2, -0.5, 0), 0.08, palette[2])
+		"train":
+			cube(at - Vector3(0, 2, 0), Vector3(width * 0.9, 3, depth * 0.8), palette[0])
+			for x in [-1, 1]: orb(at + Vector3(x * width / 2, -2.5, 0), Vector3(0.3, 1.8, 1.8), palette[2])
+		"brushes":
+			rod(at - Vector3(0, 12, 0), at - Vector3(0, 1.5, 0), width * 0.22, palette[2])
+			cube(at - Vector3(0, 1, 0), Vector3(width, 1.5, depth), Color("bcc9d2"))
+		"chalk": cube(at - Vector3(0, 5, 0), Vector3(width, 9, depth), palette[1])
+	return body
+
+func backdrop(center: Vector3, extent: float) -> void:
+	# Four enclosing straight art walls: horizontal texture repeats without diagonal seams.
+	for i in 4:
+		var angle := float(i) * PI / 2.0
+		var m := texture_material("02-wall", palette[1])
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.uv1_triplanar = false
+		m.uv1_scale = Vector3(6, 1, 1)
+		var q := QuadMesh.new()
+		q.size = Vector2(extent * 2.0, 24)
+		var mi := mesh(center + Vector3(sin(angle) * extent, 0, cos(angle) * extent), q, m)
+		mi.rotation.y = angle + PI
+		var sky := texture_material("03-sky", Color(cfg.sky))
+		sky.cull_mode = BaseMaterial3D.CULL_DISABLED
+		sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sky.uv1_triplanar = false
+		var sq := QuadMesh.new()
+		sq.size = Vector2(extent * 2.0, extent * 0.67)
+		var sm := mesh(center + Vector3(sin(angle) * extent, 12 + extent / 3.0, cos(angle) * extent), sq, sky)
+		sm.rotation.y = angle + PI
+	# The white-backed prop and landmark art becomes distant paper scenery. Main landmarks stay 3D.
+	for spec in [["06-props", -extent * 0.7], ["07-landmark", extent * 0.7]]:
+		var path := folder + String(spec[0]) + ".jpg"
+		if not ResourceLoader.exists(path): continue
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/biome_cutout.gdshader")
+		mat.set_shader_parameter("artwork", load(path))
+		var q := QuadMesh.new()
+		q.size = Vector2(20, 20)
+		var cutout := mesh(center + Vector3(float(spec[1]), 15, 0), q, mat)
+		cutout.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func prop(at: Vector3, index: int) -> void:
+	var color := palette[index % palette.size()]
+	match cfg.biome:
+		"paper-skies":
+			fold(at + Vector3(0, 1, 0), Vector3(3, 2, 2), color)
+			cube(at + Vector3(0, 0.15, 0), Vector3(3.5, 0.2, 2.4), palette[2])
+		"bead-reef":
+			for j in 5:
+				orb(at + Vector3(sin(j * 1.2) * 0.8, j * 0.7, 0), Vector3.ONE * 0.8, color)
+		"lantern-quilt":
+			rod(at, at + Vector3(0, 4, 0), 0.08, palette[2])
+			var lamp := orb(at + Vector3(0, 3.4, 0), Vector3(1.4, 1.8, 1.4), color)
+			lamp.material_override = level.b.mat(color.lightened(0.4), "glow")
+		"woolly-winter":
+			rod(at, at + Vector3(0, 2.5, 0), 0.15, palette[2])
+			orb(at + Vector3(0, 2.5, 0), Vector3.ONE * 2, color)
+		"paintbox-falls":
+			rod(at, at + Vector3(0, 4, 0), 0.18, palette[2])
+			cube(at + Vector3(0, 4, 0), Vector3(0.6, 0.8, 0.4), Color("c7d3dc"))
+			fold(at + Vector3(0, 5, 0), Vector3(0.7, 1.2, 0.5), color)
+
+func landmark(at: Vector3, kind: String, scale_: float = 1.0) -> void:
+	# Miniatures are built into their own transformed subtree, including their collision.
+	if scale_ != 1.0:
+		var saved := level
+		var miniature := Node3D.new()
+		saved.add_child(miniature)
+		miniature.position = at
+		level = miniature
+		# Scenery helpers use the owning builder only for solid pieces.
+		# Use a lightweight landmark owner rather than changing the live world's builder.
+		level = saved
+		var before := saved.get_child_count()
+		landmark(Vector3.ZERO, kind)
+		var children := saved.get_children().slice(before)
+		for child in children:
+			saved.remove_child(child)
+			miniature.add_child(child)
+		miniature.scale = Vector3.ONE * scale_
+		return
+	var a := palette[0]
+	var c := palette[1]
+	var g := palette[2]
+	# Each silhouette is built separately; these are true 3D forms, never landmark billboards.
+	match kind:
+		"book", "castle":
+			for side in [-1, 1]:
+				var page := cube(at + Vector3(side * 7, 0, 0), Vector3(14, 1.2, 18), a, true)
+				page.rotation.z = side * -0.06
+			for i in (5 if kind == "castle" else 3):
+				var p := at + Vector3((i - 2) * 5, 3 + (i % 2) * 3, -4)
+				cube(p, Vector3(3.5, 8 + (i % 2) * 6, 4), c, true)
+				fold(p + Vector3(0, 5 + (i % 2) * 3, 0), Vector3(5, 5, 5), g)
+		"crane", "plane":
+			fold(at + Vector3(0, 5, 0), Vector3(7, 8, 14), a)
+			for side in [-1, 1]:
+				var wing := cube(at + Vector3(side * 9, 6, 1), Vector3(15, 0.25, 10), c, true)
+				wing.rotation.z = side * 0.24
+			if kind == "crane":
+				rod(at + Vector3(0, 6, -5), at + Vector3(0, 15, -9), 0.7, a)
+				fold(at + Vector3(0, 15, -11), Vector3(2, 2, 5), g)
+			else: fold(at + Vector3(0, 5, -10), Vector3(3, 2, 12), g)
+		"punch":
+			for x in [-9, 9]: cube(at + Vector3(x, 5, 0), Vector3(4, 12, 6), c, true)
+			cube(at + Vector3(0, 12, 0), Vector3(22, 3, 7), g, true)
+			for x in [-5, 0, 5]: orb(at + Vector3(x, 12, 4), Vector3(3, 3, 0.6), a)
+		"letters":
+			for i in 6:
+				var p := at + Vector3(sin(i * 2) * 2, i * 3, 0)
+				cube(p, Vector3(14 - i, 2.8, 8), a if i % 2 == 0 else c, true)
+				fold(p + Vector3(0, 0, 4.1), Vector3(10 - i, 2.5, 0.3), g)
+		"shell", "oyster":
+			for i in 18:
+				var t := float(i) / 17.0
+				var angle := t * TAU * (1.8 if kind == "shell" else 0.5)
+				orb(at + Vector3(cos(angle) * (3 + t * 9), 3 + sin(t * PI) * 6, sin(angle) * (3 + t * 9)), Vector3.ONE * (2 + t * 3), c if i % 2 else a)
+			orb(at + Vector3(0, 7, 0), Vector3.ONE * 5, g)
+		"coral":
+			for branch in 7:
+				for j in 8:
+					orb(at + Vector3(sin(branch * 2.4) * j * 1.1, j * 1.8, cos(branch * 2.4) * j), Vector3.ONE * 2.4, palette[branch % 3])
+		"whale":
+			orb(at + Vector3(0, 8, 0), Vector3(24, 12, 12), a)
+			for side in [-1, 1]: fold(at + Vector3(side * 5, 6, 2), Vector3(8, 1, 10), c)
+			for i in 24: orb(at + Vector3(sin(i * 2.4) * 9, 10 + cos(i) * 2, cos(i * 2.4) * 4), Vector3(1.4, 0.3, 1.4), g)
+		"jewellery":
+			cube(at + Vector3(0, 3, 0), Vector3(22, 6, 16), c, true)
+			var lid := cube(at + Vector3(0, 12, -7), Vector3(22, 15, 1), g)
+			lid.rotation.x = -0.25
+			rod(at + Vector3(0, 6, 0), at + Vector3(0, 15, 0), 0.7, a)
+			orb(at + Vector3(0, 16, 0), Vector3(3, 3, 3), a)
+		"kelp":
+			for strand in 5:
+				for i in 12:
+					orb(at + Vector3(sin(i * 0.6 + strand) * 4 + strand * 3 - 6, i * 2, cos(i * 0.6 + strand) * 3), Vector3(2, 3, 0.6), a if strand % 2 else c)
+		"clock", "chimney":
+			for i in 5: cube(at + Vector3(sin(i) * 1.5, i * 4, 0), Vector3(7, 4, 7), palette[i % 3], true)
+			if kind == "clock":
+				orb(at + Vector3(0, 17, 3.7), Vector3(5, 5, 0.4), g)
+				rod(at + Vector3(0, 17, 4), at + Vector3(0, 19, 4), 0.1, a)
+		"fish":
+			orb(at + Vector3(0, 12, 0), Vector3(18, 9, 8), g)
+			fold(at + Vector3(11, 12, 0), Vector3(9, 10, 1), c)
+			for i in 7: rod(at + Vector3(i * 2 - 6, 9, 0), at + Vector3(i * 2 - 6, 4, 0), 0.12, a)
+		"quilt":
+			for x in range(-3, 4):
+				for y in range(6): cube(at + Vector3(x * 3, y * 3 + 3, sin(x) * 1.5), Vector3(3, 3, 0.3), palette[posmod(x + y, 3)])
+			rod(at + Vector3(-13, 22, 0), at + Vector3(13, 22, 0), 0.12, g)
+		"moon":
+			orb(at + Vector3(0, 12, 0), Vector3(18, 18, 3), g)
+			for x in [-3, 3]:
+				for y in [9, 15]: orb(at + Vector3(x, y, 1.6), Vector3.ONE * 1.5, a)
+		"dragon":
+			for i in 24:
+				orb(at + Vector3(sin(i * 0.4) * 12, 3 + i * 0.7, cos(i * 0.4) * 9), Vector3(6, 4, 5), palette[i % 3])
+			fold(at + Vector3(0, 23, -8), Vector3(10, 5, 8), g)
+		"mitten", "hat":
+			orb(at + Vector3(0, 7, 0), Vector3(18, 18, 12), a)
+			if kind == "mitten": orb(at + Vector3(10, 6, 0), Vector3(8, 10, 10), c)
+			else: orb(at + Vector3(0, 18, 0), Vector3.ONE * 7, g)
+			cube(at, Vector3(20, 3, 14), c, true)
+		"loom":
+			for x in [-10, 10]: cube(at + Vector3(x, 10, 0), Vector3(2, 24, 2), g)
+			cube(at + Vector3(0, 22, 0), Vector3(24, 2, 2), g)
+			for x in range(-8, 9, 2): rod(at + Vector3(x, 0, 0), at + Vector3(x, 22, 0), 0.12, c)
+		"train":
+			for i in 4:
+				cube(at + Vector3(0, 4, i * 9), Vector3(9, 7, 8), palette[i % 3], true)
+				for x in [-5, 5]: orb(at + Vector3(x, 1, i * 9), Vector3(1, 4, 4), g)
+			rod(at + Vector3(0, 7, 0), at + Vector3(0, 14, 0), 1.5, c)
+		"cardigan":
+			cube(at + Vector3(0, 12, 0), Vector3(20, 28, 5), a)
+			for i in 7: orb(at + Vector3(0, 2 + i * 4, 3), Vector3(3, 3, 0.5), g)
+			for side in [-1, 1]: rod(at + Vector3(side * 8, 22, 0), at + Vector3(side * 18, 10, 0), 3.4, c)
+		"yeti":
+			orb(at + Vector3(0, 8, 0), Vector3(24, 16, 20), a)
+			orb(at + Vector3(0, 15, -8), Vector3(14, 14, 14), a)
+			for side in [-1, 1]:
+				orb(at + Vector3(side * 9, 2, 8), Vector3(9, 6, 15), a)
+				rod(at + Vector3(side * 3, 16, -14.5), at + Vector3(side * 3 + 2, 16, -14.5), 0.13, c)
+			fold(at + Vector3(0, 24, -8), Vector3(14, 10, 14), c)
+		"palette":
+			orb(at, Vector3(32, 2, 24), a)
+			for i in 8:
+				var angle := i * TAU / 8.0
+				orb(at + Vector3(cos(angle) * 10, 1, sin(angle) * 7), Vector3(4, 0.4, 3), palette[i % 3])
+		"tube":
+			var tube := cube(at + Vector3(0, 15, 0), Vector3(10, 22, 7), a)
+			tube.rotation.z = -0.3
+			rod(at + Vector3(3, 4, 0), at + Vector3(3, -8, 0), 2, c)
+			cube(at + Vector3(0, 15, 3.6), Vector3(10, 5, 0.2), c)
+		"brushes":
+			for i in 9:
+				var p := at + Vector3(sin(i * 2.4) * 10, 0, cos(i * 2.4) * 10)
+				rod(p, p + Vector3(0, 14 + i, 0), 0.7, g)
+				cube(p + Vector3(0, 14 + i, 0), Vector3(2, 3, 2), Color("bbc8d6"))
+				fold(p + Vector3(0, 17 + i, 0), Vector3(2, 4, 2), a)
+		"washout":
+			for i in 8:
+				cube(at + Vector3(i * 3 - 12, i * 2, 0), Vector3(8, 1.5, 14), a.lerp(Color("fff7e9"), float(i) / 8), true)
+		"chalk":
+			for i in 9: cube(at + Vector3((i % 3) * 6 - 6, i * 1.5, (i / 3) * 6), Vector3(5, 14, 5), palette[i % 3], true)
+		"easel":
+			for side in [-1, 1]: rod(at + Vector3(side * 12, 0, 0), at + Vector3(side * 6, 32, 0), 0.8, g)
+			cube(at + Vector3(0, 20, 0), Vector3(24, 24, 1), Color("fff5dc"))
+			for i in 7: cube(at + Vector3(sin(i) * 6, 12 + i * 2.5, 0.6), Vector3(9, 2, 0.2), palette[i % 3])
