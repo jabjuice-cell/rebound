@@ -100,7 +100,11 @@ func _build() -> void:
 			scenery.platform(cursor, width, depth, config.get("round", false))
 			if mode in ["walk", "cut"]:
 				var bridge_width := minf(float(previous.width), width) * (0.3 if config.landmark == "crane" else 0.6)
-				b.ramp(source, cursor - heading * (width * 0.5 - 0.05), bridge_width, scenery.palette[0])
+				var end := cursor - heading * (width * 0.5 - 0.05)
+				if mode == "walk" and (config.landmark == "kelp" or scenery.route_motif == "kelp"):
+					var rope := b.tightrope(source, end, scenery.palette[2])
+					rope.remove_from_group("resettable")  # this is permanent scenery, not a player-laid temporary stitch
+				else: b.ramp(source, end, bridge_width, scenery.palette[0])
 			if mode == "cut":
 				var mid := source.lerp(cursor, 0.5)
 				var wall := b.paper_wall(mid.x - 3, mid.x + 3, mid.y, mid.y + rise * 2.5, mid.z - 0.1, mid.z + 0.1)
@@ -156,7 +160,7 @@ func _build() -> void:
 	scenery.landmark(Vector3(-22, -2, -12), config.landmark, 0.5)
 	var center := (route_min + route_max) * 0.5
 	center.y = -14
-	scenery.backdrop(center, maxf(100.0, maxf(route_max.x - route_min.x, route_max.z - route_min.z) * 0.65))
+	scenery.backdrop(center, maxf(100.0, maxf(route_max.x - route_min.x, route_max.z - route_min.z) * 0.65), route_max.y + 45.0)
 	kill_y = minf(-15, cursor.y - 24)
 
 func _physics_process(delta: float) -> void:

@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Sequin Shallows (22), then Sunken Jewellery Box (23), Kelp Thread Forest (24), Pearl Throne (25). Finish Bead Reef before Lantern Quilt.
+**Next:** Sunken Jewellery Box (23), then Kelp Thread Forest (24), Pearl Throne (25). Finish Bead Reef before Lantern Quilt.
 
 ## Done
 
@@ -20,6 +20,7 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - Bead Reef shared kit: key art, six-place map, materials and prop sheet saved with prompts.
 - 20 Ribbon Lagoon: all seven images saved and deployed. Open ribbon paths, a climbable bead-spiral shell, stage miniatures, two hidden nooks and three raised secret routes. Full hub checks passed (15 checks with the first stage door present, failed=0; the deliberate fall verifies local recovery). The new onward door from Paper Skies also passed in the 25-check hub run. Rendered and inspected.
 - 21 Coral Towers: all seven images saved and deployed. Six sections climb round bead towers in a spiral, with two pin-swing chasms. All sections, three secrets and continuous run passed: 18 checks, failed=0, zero deaths (8,020 continuous ticks); tests also verify a real latch and swing. Render inspection caught a decorative bead protruding through the opening floor; moved every support below its landing before saving.
+- 22 Sequin Shallows: seven images saved and deployed. Six silver/lilac sections swing across open ribbon-water chasms between low sequin pads, around a sequin whale. All sections, secrets and continuous run passed: 22 checks, failed=0, zero deaths (8,095 continuous ticks), including real swing checks in every section. Rendered and inspected.
 
 ## Choices made
 
@@ -34,4 +35,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- Remaining 22 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 21 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

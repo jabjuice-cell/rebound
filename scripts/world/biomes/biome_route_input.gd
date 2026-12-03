@@ -102,7 +102,7 @@ func _next_frame() -> InputFrame:
 			used_bounce = true
 		f.jump_pressed = action_age == 35
 		f.jump_held = action_age >= 35 and action_age < 100
-		if player.global_position.y < source.y + 3.8: f.move = Vector2.ZERO
+		if player.global_position.y < pos.y + 0.8: f.move = Vector2.ZERO
 		return f
 	if mode == "roll" or mode == "charge":
 		f.curl_held = true

@@ -186,7 +186,7 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 			cube(at - Vector3(0, 0.7, 0), Vector3(width + 1, 0.5, depth + 1), palette[1])
 	return body
 
-func backdrop(center: Vector3, extent: float) -> void:
+func backdrop(center: Vector3, extent: float, required_top: float = 40.0) -> void:
 	# Four enclosing straight art walls: horizontal texture repeats without diagonal seams.
 	for i in 4:
 		var angle := float(i) * PI / 2.0
@@ -203,8 +203,9 @@ func backdrop(center: Vector3, extent: float) -> void:
 		sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		sky.uv1_triplanar = false
 		var sq := QuadMesh.new()
-		sq.size = Vector2(extent * 2.0, extent * 0.67)
-		var sm := mesh(center + Vector3(sin(angle) * extent, 12 + extent / 3.0, cos(angle) * extent), sq, sky)
+		var sky_height := maxf(extent * 0.67, required_top - center.y - 12.0)
+		sq.size = Vector2(extent * 2.0, sky_height)
+		var sm := mesh(center + Vector3(sin(angle) * extent, 12 + sky_height * 0.5, cos(angle) * extent), sq, sky)
 		sm.rotation.y = angle + PI
 	# The white-backed prop and landmark art becomes distant paper scenery. Main landmarks stay 3D.
 	for spec in [["06-props", -extent * 0.7], ["07-landmark", extent * 0.7]]:
@@ -422,6 +423,15 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 			lid.rotation.x = -0.25
 			rod(at + Vector3(0, 6, 0), at + Vector3(0, 15, 0), 0.7, a)
 			orb(at + Vector3(0, 16, 0), Vector3(3, 3, 3), a)
+			# A wind-up flower dancer: motion is deterministic and restarts with a checkpoint attempt.
+			var dancer := Clockwork.new()
+			level.add_child(dancer)
+			dancer.position = at + Vector3(0, 11, 0)
+			for i in 6:
+				var angle := float(i) * TAU / 6.0
+				var petal := orb(Vector3(cos(angle) * 1.8, 0, sin(angle) * 1.8), Vector3(3.0, 0.5, 1.1), palette[i % 3])
+				petal.rotation.y = -angle
+				petal.reparent(dancer, false)
 		"kelp":
 			for strand in 5:
 				for i in 12:
@@ -497,3 +507,14 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 			for side in [-1, 1]: rod(at + Vector3(side * 12, 0, 0), at + Vector3(side * 6, 32, 0), 0.8, g)
 			cube(at + Vector3(0, 20, 0), Vector3(24, 24, 1), Color("fff5dc"))
 			for i in 7: cube(at + Vector3(sin(i) * 6, 12 + i * 2.5, 0.6), Vector3(9, 2, 0.2), palette[i % 3])
+
+class Clockwork extends Node3D:
+	var ticks := 0
+	func _ready() -> void:
+		add_to_group("resettable")
+	func _physics_process(_delta: float) -> void:
+		ticks += 1
+		rotation.y = float(ticks) * TAU / (float(Engine.physics_ticks_per_second) * 10.0)
+	func reset() -> void:
+		ticks = 0
+		rotation = Vector3.ZERO
