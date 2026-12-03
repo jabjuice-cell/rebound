@@ -8,6 +8,7 @@ var palette: Array[Color] = []
 var folder: String
 var top_mat: Material
 var side_mat: StandardMaterial3D
+var route_motif := ""
 
 func _init(owner_level: Node3D, config: Dictionary) -> void:
 	level = owner_level
@@ -129,7 +130,7 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 	mesh(at + Vector3(0, 0.008, 0), top, top_mat)
 	# Structural craft silhouettes under the quiet, collision-matched landing surface.
 	# These make the route itself belong to its location, rather than floating generic boxes.
-	match cfg.landmark:
+	match route_motif if route_motif != "" else String(cfg.landmark):
 		"crane": fold(at - Vector3(0, 5.5, 0), Vector3(width * 1.9, 10, depth * 1.4), palette[0])
 		"plane":
 			fold(at - Vector3(0, 1.8, 0), Vector3(width * 2.0, 3, depth), palette[1])
@@ -153,6 +154,19 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 			rod(at - Vector3(0, 12, 0), at - Vector3(0, 1.5, 0), width * 0.22, palette[2])
 			cube(at - Vector3(0, 1, 0), Vector3(width, 1.5, depth), Color("bcc9d2"))
 		"chalk": cube(at - Vector3(0, 5, 0), Vector3(width, 9, depth), palette[1])
+		"castle":
+			cube(at - Vector3(0, 1.4, 0), Vector3(width + 0.6, 2.4, depth + 0.6), palette[1])
+			for side in [-1, 1]: cube(at + Vector3(side * (width / 2.0 + 0.5), -0.1, 0), Vector3(0.6, 1.3, 0.8), palette[2])
+		"oyster":
+			orb(at - Vector3(0, 1.6, 0), Vector3(width * 1.3, 2.7, depth * 1.3), Color("ebe6d6"))
+		"dragon":
+			orb(at - Vector3(0, 1.8, 0), Vector3(width * 1.5, 3, depth * 1.5), palette[1])
+			for side in [-1, 1]: fold(at + Vector3(side * (width / 2.0 + 0.8), -0.5, 0), Vector3(1.5, 2.0, 1.5), palette[2])
+		"yeti":
+			orb(at - Vector3(0, 2.5, 0), Vector3(width * 1.5, 4.5, depth * 1.5), Color("e6e2d5"))
+		"easel":
+			rod(at + Vector3(-width / 2.0, -1, depth / 2.0), at + Vector3(width / 2.0, -1, -depth / 2.0), 0.3, palette[2])
+			cube(at - Vector3(0, 0.7, 0), Vector3(width + 1, 0.5, depth + 1), palette[1])
 	return body
 
 func backdrop(center: Vector3, extent: float) -> void:

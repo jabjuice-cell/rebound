@@ -29,6 +29,7 @@ func _ready() -> void:
 	_build()
 	enter_section(0, true)
 	player.respawn(sections[0].spawn, 0)
+	_face_route(0)
 	rig.snap_to_target()
 	start_ms = Time.get_ticks_msec()
 	var args := OS.get_cmdline_user_args()
@@ -37,6 +38,7 @@ func _ready() -> void:
 		var review_section := clampi(int(args[review_index + 1]) - 1, 0, sections.size() - 1)
 		enter_section(review_section, true)
 		player.respawn(sections[review_section].spawn, 0)
+		_face_route(review_section)
 		rig.snap_to_target()
 	if "--no-ui" in args: hud.visible = false
 	_autotest = "--autotest-level" in args
@@ -55,6 +57,9 @@ func _build() -> void:
 	var section_count: int = config.sections.size()
 	for si in section_count:
 		var desc: Dictionary = config.sections[si]
+		if int(config.id) % 10 == 5:
+			var motifs: Array = config.get("mix", [])
+			if not motifs.is_empty(): scenery.route_motif = motifs[si % motifs.size()]
 		var points: Array = [{"pos": cursor, "width": 7.0, "depth": 7.0, "mode": "walk"}]
 		scenery.platform(cursor, 7, 7)
 		_section("%d · %s" % [si + 1, desc.title], desc.hint, cursor, Vector2(5, 5), cursor + Vector3(0, 0.85, 0), config.tool)
@@ -77,9 +82,10 @@ func _build() -> void:
 				"roofs", "market": angle = [-0.6, 0.6, -0.3, 0.3, 0.0, 0.0][si % 6]
 				"zigzag", "forest": angle = -0.5 if si % 2 else 0.5
 			heading = heading.rotated(Vector3.UP, angle)
+			b.camera_zone(source + Vector3(0, 1.5, 0), Vector3(float(previous.width) + 1.5, 6, float(previous.depth) + 1.5), atan2(-heading.x, -heading.z), -0.48, 9.5, false, rig)
 			var center_distance := (float(previous.width) + width) / 2.0 + gap
 			var dy := rise * float(step[1])
-			if layout in ["ring", "spiral"]: dy = maxf(dy, rise * 0.22)
+			if layout in ["ring", "spiral"] and mode != "charge": dy = maxf(dy, rise * 0.22)
 			if mode in ["cut", "tape", "swing", "thread"]: dy = 0.0
 			if mode in ["cut", "walk"]: center_distance = 7.0
 			if mode == "tape": center_distance = (float(previous.width) + width) / 2.0 + float(Rules.physics.tape.bridge_range) * float(step[2])
@@ -129,7 +135,8 @@ func _build() -> void:
 	var landmark_pos := cursor + Vector3(14, -3, -7)
 	if config.get("layout", "") in ["ring", "spiral", "switchback"]:
 		landmark_pos = (route_min + route_max) * 0.5
-		landmark_pos.y = -3
+		landmark_pos.y = maxf(-3, cursor.y * 0.5 - 6)
+	if int(config.id) % 10 == 5: landmark_pos = cursor + Vector3(0, -0.6, -12)
 	scenery.landmark(landmark_pos, config.landmark)
 	# A preview beside the opening checkpoint gives even a long course a landmark to aim for.
 	scenery.landmark(Vector3(-22, -2, -12), config.landmark, 0.5)
@@ -155,6 +162,20 @@ func pip_collected(p: Node) -> void:
 func _on_player_died() -> void:
 	pips_pending.clear()
 	super()
+
+func _face_route(section_index: int) -> void:
+	var points: Array = routes[section_index]
+	var direction: Vector3 = points[1].pos - points[0].pos
+	direction.y = 0
+	direction = direction.normalized()
+	var yaw := atan2(-direction.x, -direction.z)
+	player.facing = direction
+	player.camera_reset_yaw = yaw
+	rig.yaw = yaw
+
+func _respawn() -> void:
+	super()
+	_face_route(current)
 
 func _refresh_hud() -> void:
 	hud.set_status("%s\nSection %d / %d\nPips %d (+%d) / %d\nSecrets %d (+%d) / 3\nDeaths %d" % [config.title, current + 1, sections.size(), pips_banked, pips_pending.size(), pips_total, tokens_banked, tokens_pending.size(), player.deaths])
@@ -218,7 +239,7 @@ func _start_case(i: int) -> void:
 		for ri in range(1, routes.size()): points.append_array(routes[ri].slice(1))
 	enter_section(section_index, true)
 	player.respawn(sections[section_index].spawn, 0)
-	rig.yaw = 0
+	_face_route(section_index)
 	rig.snap_to_target()
 	_driver = BiomeRouteInput.new(player, points)
 	player.input_source = _driver

@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Letter Post Cliffs (14): art, vertical switchbacks, movement and visual checks, save. Continue through Paper Skies, then the other four biomes.
+**Next:** The Great Pop-Up Castle (15): art, eight-section finale mixing the paper routes, full tests and biome regression checks. Then Bead Reef.
 
 ## Done
 
@@ -13,6 +13,7 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 12 Paper Plane Harbour: seven images saved and deployed; six sections turn across wing-shaped platforms, descending folds, cut gates and a final runway. All six section routes, three secrets and the continuous run passed: 15 checks, failed=0, zero deaths (continuous run 8,193 ticks). Rendered and inspected.
 - Existing regressions after shared framework: `--autotest-board` 10 checks, `--autotest` 1 check, `--autotest-debug` passed every menu/character/level switch; all failed=0, no script errors. Existing shutdown resource warnings remain.
 - 13 Confetti Canyon: seven images saved and deployed, six sections on a rising circular chain of round punched-paper dots, cut gates, arch landmark, three secrets. All sections, secrets and continuous run passed: 15 checks, failed=0, zero deaths (10,286 continuous ticks). Rendered and inspected; moved distant cutouts back to the boundary after spotting an obstructed sightline.
+- 14 Letter Post Cliffs: seven images saved and deployed; six sections climb envelope stacks in three-direction switchbacks. All six sections, three secrets and the continuous route passed after camera guidance was added: 15 checks, failed=0, zero deaths (8,613 continuous ticks). A middle-section render was inspected to check the turned view and stacked route.
 
 ## Choices made
 
@@ -22,7 +23,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 2026-12-03: Original generated images and prompts remain in ignored `output/`; only deployed assets enter `art/biomes/`. Tile boundaries are blended into matching edges during import preparation, leaving originals intact.
 - 2026-12-03: Another task is editing kart racing in this shared checkout. Its files and staged changes are preserved; biome commits explicitly name their own files.
 - 2026-12-03: Raised walking bridges now meet the near edge of their landing, and cut gates sit on level bridge spans. This fixes the little vertical lip that blocked the original Confetti Canyon gate test.
+- 2026-12-03: Turning courses now orient the camera and spawn toward the outgoing route, with gentle guidance at landings. The test driver converts its intended world direction into normal camera-relative stick input. Tests retain the real controls and movement rules.
 
 ## Problems
 
-- Remaining 26 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 25 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
