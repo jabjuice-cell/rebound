@@ -71,7 +71,7 @@ func _build() -> void:
 			var motifs: Array = config.get("mix", [])
 			if not motifs.is_empty(): scenery.route_motif = motifs[si % motifs.size()]
 		var points: Array = [{"pos": cursor, "width": 7.0, "depth": 7.0, "mode": "walk"}]
-		scenery.platform(cursor, 7, 7)
+		scenery.platform(cursor, 7, 7, scenery.route_motif == "cardigan")
 		_section("%d · %s" % [si + 1, desc.title], _section_hint(desc), cursor, Vector2(5, 5), cursor + Vector3(0, 0.85, 0), config.tool)
 		var section_sign: Label3D = find_children("*", "Label3D", true, false).back() as Label3D
 		for ei in desc.steps.size():
@@ -93,6 +93,7 @@ func _build() -> void:
 				"roofs", "market": angle = [-0.6, 0.6, -0.3, 0.3, 0.0, 0.0][si % 6]
 				"zigzag", "forest": angle = -0.5 if si % 2 else 0.5
 			heading = heading.rotated(Vector3.UP, angle)
+			if mode == "thread": heading = Vector3.FORWARD
 			b.camera_zone(source + Vector3(0, 1.5, 0), Vector3(float(previous.width) + 1.5, 6, float(previous.depth) + 1.5), atan2(-heading.x, -heading.z), -0.48, 9.5, false, rig)
 			var center_distance := (float(previous.width) + width) / 2.0 + gap
 			var dy := rise * float(step[1])
@@ -109,7 +110,7 @@ func _build() -> void:
 			cursor += heading * center_distance + Vector3(0, dy, 0)
 			route_min = route_min.min(cursor)
 			route_max = route_max.max(cursor)
-			scenery.platform(cursor, width, depth, config.get("round", false))
+			scenery.platform(cursor, width, depth, config.get("round", false) or scenery.route_motif == "cardigan")
 			if mode in ["walk", "cut", "duck", "roll_down"]:
 				var bridge_width := minf(float(previous.width), width) * (0.3 if config.landmark == "crane" else 0.6)
 				var end := cursor - heading * (width * 0.5 - 0.05)

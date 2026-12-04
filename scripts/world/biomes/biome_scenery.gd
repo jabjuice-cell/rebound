@@ -587,8 +587,9 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 			orb(at + Vector3(0, 15, -8), Vector3(14, 14, 14), a)
 			for side in [-1, 1]:
 				orb(at + Vector3(side * 9, 2, 8), Vector3(9, 6, 15), a)
-				rod(at + Vector3(side * 3, 16, -14.5), at + Vector3(side * 3 + 2, 16, -14.5), 0.13, c)
-			fold(at + Vector3(0, 24, -8), Vector3(14, 10, 14), c)
+				rod(at + Vector3(side * 3 - 0.9, 16, -1.0), at + Vector3(side * 3 + 0.9, 16, -1.0), 0.13, Color("40546b"))
+			fold(at + Vector3(0, 24, -8), Vector3(14, 10, 4), c)
+			orb(at + Vector3(0, 27.5, -8), Vector3.ONE * 3.0, g)
 		"palette":
 			orb(at, Vector3(32, 2, 24), a)
 			for i in 8:

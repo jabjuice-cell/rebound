@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** The Knitted Yeti (45), then Woolly Winter review and regressions.
+**Next:** Paintbox Falls: shared kit and The Palette (50), then stages 51-54 and The Unfinished Masterpiece (55).
 
 ## Done
 
@@ -49,6 +49,9 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 44 Aurora Cardigan: seven images saved and deployed, with explicit night skies and green/lilac aurora ribbons. Six climbing sections use round button landings and foot jumps; upright button flowers mark the sides without suggesting false landing pads. The real 3D cardigan has a placket, pockets and four-hole buttons. All sections, three secrets and continuous route passed: 15 checks, failed=0, zero deaths (8,003 continuous ticks). Imported, rendered and inspected.
 
+- 45 The Knitted Yeti: seven images saved and deployed. Eight spiral sections mix rolling launches, real thread blinks, scarf roads and a foot-jump button section. Four final steps reach the sleeping yeti's hat pom-pom. All sections, three secrets and continuous route passed: 36 checks, failed=0, zero deaths (11,829 continuous ticks). Start and crown views inspected.
+- **Woolly Winter complete:** six playable places, 46 art slots and 36 deployed assets. All 162 biome checks passed, plus Board 1, movement and debug-menu regressions. All five hub doors and actual Marble hill exploration were verified. Evidence: `design/chatgpt/test-results/woolly-winter.json`; shared/per-place art and repeated tiles inspected, with zero dimension or edge issues in `output/biome-review/woolly-winter/`.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -72,6 +75,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 2026-12-04: Winter launch pads allow a pause before and after a charge. The driver uses a controlled partial charge, uncurls to brake, and waits for the landing rebound window to pass. Full-charge overshoot and a late-section roll off the charging edge were fixed through route/controller-input choices, with no changes to player physics.
 
+- 2026-12-04: The Yeti finale now mixes actual mechanics as well as scenery. Its button section uses ordinary foot-sized gaps, and the angled charge landings have broad rest pads. Both failing sections were isolated, corrected and rerun before the full death-free finish.
+
 ## Problems
 
-- Remaining 7 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 6 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

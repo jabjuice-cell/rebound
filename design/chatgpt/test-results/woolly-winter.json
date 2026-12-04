@@ -1,0 +1,276 @@
+[
+  {
+    "label": "level-40",
+    "passed": true,
+    "seconds": 55.98,
+    "summaries": [
+      "AUTOTEST DONE deaths=1 checks=24 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: door 41 points to a real scene",
+      "CHECK OK: door 42 points to a real scene",
+      "CHECK OK: door 43 points to a real scene",
+      "CHECK OK: door 44 points to a real scene",
+      "CHECK OK: door 45 points to a real scene",
+      "CHECK OK: door 0 points to a real scene",
+      "CHECK OK: hub route 1 reached safely",
+      "CHECK OK: hub route 2 reached safely",
+      "CHECK OK: hub route 3 reached safely",
+      "CHECK OK: hub route 4 reached safely",
+      "CHECK OK: hub route 5 reached safely",
+      "CHECK OK: hub route 6 reached safely",
+      "CHECK OK: hub route 7 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 8 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: real Marble roll used on the knitted hill",
+      "CHECK OK: hub route 9 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 10 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 11 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: fall recovery stays local"
+    ]
+  },
+  {
+    "label": "level-41",
+    "passed": true,
+    "seconds": 28.13,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=29 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1560 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 2 arrived standing, no deaths (1576 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 3 arrived standing, no deaths (1507 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 4 arrived standing, no deaths (1586 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 5 arrived standing, no deaths (1527 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 6 arrived standing, no deaths (1427 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (9076 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-42",
+    "passed": true,
+    "seconds": 29.01,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=29 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1528 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real blink through thin threads used",
+      "CHECK OK: route 2 arrived standing, no deaths (1541 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real blink through thin threads used",
+      "CHECK OK: route 3 arrived standing, no deaths (1541 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real blink through thin threads used",
+      "CHECK OK: route 4 arrived standing, no deaths (1552 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real blink through thin threads used",
+      "CHECK OK: route 5 arrived standing, no deaths (1556 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real blink through thin threads used",
+      "CHECK OK: route 6 arrived standing, no deaths (1568 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real blink through thin threads used",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (9299 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real blink through thin threads used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-43",
+    "passed": true,
+    "seconds": 32.35,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=29 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1585 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 2 arrived standing, no deaths (1593 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 3 arrived standing, no deaths (1600 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 4 arrived standing, no deaths (1611 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 5 arrived standing, no deaths (1604 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 6 arrived standing, no deaths (1513 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (9628 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-44",
+    "passed": true,
+    "seconds": 84.1,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=15 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1282 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1302 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1322 ticks)",
+      "CHECK OK: route 4 arrived standing, no deaths (1342 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1361 ticks)",
+      "CHECK OK: route 6 arrived standing, no deaths (1379 ticks)",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (8003 ticks)",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-45",
+    "passed": true,
+    "seconds": 51.67,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=36 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1422 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 2 arrived standing, no deaths (1354 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: real blink through thin threads used",
+      "CHECK OK: route 3 arrived standing, no deaths (1528 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 4 arrived standing, no deaths (1356 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1461 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 6 arrived standing, no deaths (1427 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 7 arrived standing, no deaths (1554 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: real blink through thin threads used",
+      "CHECK OK: route 8 arrived standing, no deaths (1832 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 11 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 12 arrived standing, no deaths (11829 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real charged Marble launch used",
+      "CHECK OK: real blink through thin threads used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "autotest-board",
+    "passed": true,
+    "seconds": 24.03,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=10 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: S1 solved t=878",
+      "CHECK OK: S2 solved t=364",
+      "CHECK OK: S3 solved t=606",
+      "CHECK OK: S4 solved t=589",
+      "CHECK OK: S5 solved t=1424",
+      "CHECK OK: S6 solved t=1017",
+      "CHECK OK: board-clear card shown",
+      "CHECK OK: T1 notch reachable t=41",
+      "CHECK OK: T2 nook reachable t=315",
+      "CHECK OK: T3 skyline reachable t=168"
+    ]
+  },
+  {
+    "label": "autotest",
+    "passed": true,
+    "seconds": 2.17,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=2 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: bullet patterns never touch (closest 2.9 m)",
+      "CHECK OK: move check: no deaths and a PERFECT tap (deaths=0)"
+    ]
+  },
+  {
+    "label": "autotest-debug",
+    "passed": true,
+    "seconds": 1.76,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=2 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: F2 opens the menu and pauses the game",
+      "CHECK OK: Esc closes it and the game carries on",
+      "CHECK OK: picking Yeo-Yo switches character",
+      "CHECK OK: gamepad: both sticks open the menu",
+      "CHECK OK: gamepad: B closes it",
+      "CHECK OK: gamepad: D-pad and A pick Knit",
+      "CHECK OK: picking Board 1 loads it",
+      "CHECK OK: still Yeo-Yo, not paused",
+      "CHECK OK: picking the Move Lab loads it",
+      "CHECK OK: still Yeo-Yo, straight into play (no opening menu)"
+    ]
+  }
+]
