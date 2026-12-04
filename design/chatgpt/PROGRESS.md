@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Festival of Lanterns (35), then finish the Lantern Quilt review and regression suite. Keep the night sky dark and the paths warm and clear.
+**Next:** Woolly Winter: shared kit and Mitten Village (40), then stages 41-44 and The Knitted Yeti (45).
 
 ## Done
 
@@ -35,6 +35,9 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 34 Moon Canal: seven images saved and deployed. Six low midnight/silver sections cross boat decks and longer tape gaps, curling under real low bridges above a blue cloth canal. All sections, three secrets and the continuous route passed: 29 checks, failed=0, zero deaths (11,775 continuous ticks); the first section also passed a four-check follow-up after scenery changes. Imported, rendered and inspected.
 
+- 35 Festival of Lanterns: seven images saved and deployed. Eight spiral sections combine roofs, market stalls, washing lines, low bridges and a glowing dragon spine, ending on its head. All sections, three secrets and the continuous route passed: 28 checks, failed=0, zero deaths (16,498 continuous ticks). Start and crown views inspected; lowered side fins and shortened the head decoration after spotting overlap with the approach.
+- **Lantern Quilt complete:** six playable places, 46 art slots and 36 deployed assets. All 146 biome checks passed, plus Board 1, movement and debug-menu regressions. Earlier tape courses and all five hub doors were rechecked. Evidence: `design/chatgpt/test-results/lantern-quilt.json`; shared art, per-place art and repeated-tile previews inspected, with zero dimension or edge issues in `output/biome-review/lantern-quilt/`.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -55,4 +58,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- Remaining 13 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 12 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

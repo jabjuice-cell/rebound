@@ -213,7 +213,7 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 			orb(at - Vector3(0, 1.6, 0), Vector3(width * 1.3, 2.7, depth * 1.3), Color("ebe6d6"))
 		"dragon":
 			orb(at - Vector3(0, 1.8, 0), Vector3(width * 1.5, 3, depth * 1.5), palette[1]).material_override = lantern_material(palette[1])
-			for side in [-1, 1]: fold(at + Vector3(side * (width / 2.0 + 0.8), -0.5, 0), Vector3(1.5, 2.0, 1.5), palette[2])
+			for side in [-1, 1]: fold(at + Vector3(side * (width / 2.0 + 0.8), -1.2, 0), Vector3(1.5, 1.4, 1.5), palette[2])
 		"yeti":
 			orb(at - Vector3(0, 2.5, 0), Vector3(width * 1.5, 4.5, depth * 1.5), Color("e6e2d5"))
 		"easel":
@@ -518,10 +518,10 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 		"dragon":
 			for i in 24:
 				orb(at + Vector3(sin(i * 0.4) * 12, 3 + i * 0.7, cos(i * 0.4) * 9), Vector3(6, 4, 5), palette[i % 3]).material_override = lantern_material(palette[i % 3])
-			fold(at + Vector3(0, 23, -8), Vector3(10, 5, 8), g)
+			fold(at + Vector3(0, 23, -8), Vector3(10, 5, 4), g)
 			for side in [-1, 1]:
-				orb(at + Vector3(side * 2.3, 24, -3.8), Vector3(1.2, 1.2, 0.4), Color("fff1cf"))
-				orb(at + Vector3(side * 2.3, 24, -3.55), Vector3(0.5, 0.5, 0.2), Color("383252"))
+				orb(at + Vector3(side * 2.3, 24, -5.8), Vector3(1.2, 1.2, 0.4), Color("fff1cf"))
+				orb(at + Vector3(side * 2.3, 24, -5.55), Vector3(0.5, 0.5, 0.2), Color("383252"))
 		"mitten", "hat":
 			orb(at + Vector3(0, 7, 0), Vector3(18, 18, 12), a)
 			if kind == "mitten": orb(at + Vector3(10, 6, 0), Vector3(8, 10, 10), c)

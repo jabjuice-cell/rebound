@@ -220,7 +220,8 @@ func _build() -> void:
 	opening_direction.y = 0
 	opening_direction = opening_direction.normalized()
 	var opening_side := Vector3(-opening_direction.z, 0, opening_direction.x)
-	scenery.landmark(opening_direction * 32.0 + opening_side * 18.0 + Vector3(0, -2, 0), config.landmark, 0.5, atan2(-opening_direction.x, -opening_direction.z))
+	var preview_y := -8.0 if config.landmark == "dragon" else -2.0
+	scenery.landmark(opening_direction * 32.0 + opening_side * 18.0 + Vector3(0, preview_y, 0), config.landmark, 0.5, atan2(-opening_direction.x, -opening_direction.z))
 	var center := (route_min + route_max) * 0.5
 	center.y = -14
 	var scenery_extent := maxf(100.0, maxf(route_max.x - route_min.x, route_max.z - route_min.z) * 0.65)

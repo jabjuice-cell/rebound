@@ -1,0 +1,260 @@
+[
+  {
+    "label": "level-30",
+    "passed": true,
+    "seconds": 54.63,
+    "summaries": [
+      "AUTOTEST DONE deaths=1 checks=23 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: door 31 points to a real scene",
+      "CHECK OK: door 32 points to a real scene",
+      "CHECK OK: door 33 points to a real scene",
+      "CHECK OK: door 34 points to a real scene",
+      "CHECK OK: door 35 points to a real scene",
+      "CHECK OK: door 0 points to a real scene",
+      "CHECK OK: hub route 1 reached safely",
+      "CHECK OK: hub route 2 reached safely",
+      "CHECK OK: hub route 3 reached safely",
+      "CHECK OK: hub route 4 reached safely",
+      "CHECK OK: hub route 5 reached safely",
+      "CHECK OK: hub route 6 reached safely",
+      "CHECK OK: hub route 7 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 8 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 9 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 10 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 11 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: fall recovery stays local"
+    ]
+  },
+  {
+    "label": "level-31",
+    "passed": true,
+    "seconds": 136.68,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=22 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1889 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 2 arrived standing, no deaths (1925 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 3 arrived standing, no deaths (1988 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 4 arrived standing, no deaths (2026 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 5 arrived standing, no deaths (2071 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 6 arrived standing, no deaths (2108 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (12010 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-32",
+    "passed": true,
+    "seconds": 130.12,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=22 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1870 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 2 arrived standing, no deaths (1905 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 3 arrived standing, no deaths (1965 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 4 arrived standing, no deaths (2002 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 5 arrived standing, no deaths (2048 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 6 arrived standing, no deaths (2084 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (11883 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-33",
+    "passed": true,
+    "seconds": 133.65,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=22 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1888 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 2 arrived standing, no deaths (1923 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 3 arrived standing, no deaths (1956 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 4 arrived standing, no deaths (1989 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 5 arrived standing, no deaths (2023 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 6 arrived standing, no deaths (2056 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (11838 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-34",
+    "passed": true,
+    "seconds": 127.8,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=29 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1870 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 2 arrived standing, no deaths (1907 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 3 arrived standing, no deaths (1943 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 4 arrived standing, no deaths (1978 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 5 arrived standing, no deaths (2014 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 6 arrived standing, no deaths (2050 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (11775 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-35",
+    "passed": true,
+    "seconds": 185.94,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=28 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1909 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 2 arrived standing, no deaths (1949 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 3 arrived standing, no deaths (1962 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 4 arrived standing, no deaths (1965 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 5 arrived standing, no deaths (2061 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 6 arrived standing, no deaths (2094 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 7 arrived standing, no deaths (2059 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 8 arrived standing, no deaths (2490 ticks)",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 11 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 12 arrived standing, no deaths (16498 ticks)",
+      "CHECK OK: real Marble form used on the route",
+      "CHECK OK: real sticky tape bridge laid",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "autotest-board",
+    "passed": true,
+    "seconds": 25.57,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=10 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: S1 solved t=878",
+      "CHECK OK: S2 solved t=364",
+      "CHECK OK: S3 solved t=606",
+      "CHECK OK: S4 solved t=589",
+      "CHECK OK: S5 solved t=1424",
+      "CHECK OK: S6 solved t=1017",
+      "CHECK OK: board-clear card shown",
+      "CHECK OK: T1 notch reachable t=41",
+      "CHECK OK: T2 nook reachable t=315",
+      "CHECK OK: T3 skyline reachable t=168"
+    ]
+  },
+  {
+    "label": "autotest",
+    "passed": true,
+    "seconds": 2.64,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=2 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: bullet patterns never touch (closest 2.9 m)",
+      "CHECK OK: move check: no deaths and a PERFECT tap (deaths=0)"
+    ]
+  },
+  {
+    "label": "autotest-debug",
+    "passed": true,
+    "seconds": 1.97,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=2 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: F2 opens the menu and pauses the game",
+      "CHECK OK: Esc closes it and the game carries on",
+      "CHECK OK: picking Yeo-Yo switches character",
+      "CHECK OK: gamepad: both sticks open the menu",
+      "CHECK OK: gamepad: B closes it",
+      "CHECK OK: gamepad: D-pad and A pick Knit",
+      "CHECK OK: picking Board 1 loads it",
+      "CHECK OK: still Yeo-Yo, not paused",
+      "CHECK OK: picking the Move Lab loads it",
+      "CHECK OK: still Yeo-Yo, straight into play (no opening menu)"
+    ]
+  }
+]
