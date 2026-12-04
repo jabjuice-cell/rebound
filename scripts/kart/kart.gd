@@ -36,6 +36,8 @@ func _ready() -> void:
 	floor_snap_length = float(Rules.kart.floor_snap)
 	floor_constant_speed = false
 	floor_stop_on_slope = false
+	floor_block_on_wall = false
+	wall_min_slide_angle = 0
 	var cs := CollisionShape3D.new()
 	var shape := SphereShape3D.new()
 	shape.radius = float(Rules.kart.body_radius)
@@ -107,7 +109,7 @@ func reset_at(s: float, side: float = 0.0) -> void:
 	progress = s
 	last_safe_progress = s
 	var t := track.tangent(track.curve,s)
-	position = track.curve.sample_baked(s) + t.cross(Vector3.UP).normalized()*side + _road_up(s)*float(Rules.kart.body_center_height)
+	position = track.surface_point(track.curve,s) + t.cross(Vector3.UP).normalized()*side + _road_up(s)*float(Rules.kart.body_center_height)
 	heading = atan2(t.x,-t.z)
 	safe_position = position
 	safe_heading = heading
@@ -212,29 +214,41 @@ func step(f: KartInput, dt: float) -> void:
 	move_and_slide()
 	for i in get_slide_collision_count():
 		var hit := get_slide_collision(i)
-		var normal := hit.get_normal()
-		var body := hit.get_collider()
-		if normal.y>0.6 and body.is_in_group("jelly") and incoming.y<0:
-			velocity.y = sqrt(2*Rules.gravity_up*float(Rules.physics.surfaces.jelly.min_apex))
-			air_time = dt
-		elif absf(normal.y)<0.45 and wall_wait<=0:
-			wall_wait = float(c.wall_cooldown)
-			wall_hits += 1
-			var wall_n := Vector3(normal.x,0,normal.z).normalized()
-			last_wall_normal = wall_n
-			var incoming_flat := Vector3(incoming.x,0,incoming.z)
-			var bounce := incoming_flat.slide(wall_n)
-			if not body.is_in_group("felt"):
-				bounce += wall_n*maxf(float(c.wall_min_outward_speed),absf(incoming_flat.dot(wall_n))*float(marble.rebound.passive_restitution))
-				crack.play()
-			velocity.x = bounce.x
-			velocity.z = bounce.z
+		for contact in hit.get_collision_count():
+			var normal := hit.get_normal(contact)
+			var body := hit.get_collider(contact)
+			if normal.y>0.6 and body.is_in_group("jelly") and incoming.y<0:
+				velocity.y = sqrt(2*Rules.gravity_up*float(Rules.physics.surfaces.jelly.min_apex))
+				air_time = dt
+			elif absf(normal.y)<0.45:
+				var audible := wall_wait<=0
+				if audible:
+					wall_wait = float(c.wall_cooldown)
+					wall_hits += 1
+				var wall_n := Vector3(normal.x,0,normal.z).normalized()
+				last_wall_normal = wall_n
+				var incoming_flat := Vector3(incoming.x,0,incoming.z)
+				var bounce := incoming_flat.slide(wall_n)
+				if not body.is_in_group("felt") and body.is_in_group("marble_run_surface"):
+					# Rails guide tangential motion without a head-on speed wipe at each facet.
+					var along := wall_n.cross(Vector3.UP).normalized()
+					if along.dot(incoming_flat)<0:
+						along = -along
+					bounce = along*incoming_flat.length()*float(c.rail_speed_keep)+wall_n*float(c.rail_inward_speed)
+					if audible:
+						crack.play()
+				elif not body.is_in_group("felt"):
+					bounce += wall_n*maxf(float(c.wall_min_outward_speed),absf(incoming_flat.dot(wall_n))*float(marble.rebound.passive_restitution))
+					if audible:
+						crack.play()
+				velocity.x = bounce.x
+				velocity.z = bounce.z
 	speed = Vector2(velocity.x,velocity.z).length()
 	if speed>0.2:
 		heading = atan2(velocity.x,-velocity.z)
 	progress = maxf(progress,track.curve.get_closest_offset(position))
 	var road := track.nearest_road(position)
-	if position.y<road.y-float(c.fall_depth) or Vector2(position.x-road.x,position.z-road.z).length()>float(c.offroad_distance):
+	if (not is_on_floor() and position.y<road.y-float(c.fall_depth)) or Vector2(position.x-road.x,position.z-road.z).length()>float(c.offroad_distance):
 		recover()
 	if is_on_floor() and track.has_floor_at_z(position.z):
 		var approach := false

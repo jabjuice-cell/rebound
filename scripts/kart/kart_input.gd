@@ -38,7 +38,7 @@ static func follow(k: ReelKart, path: Curve3D, offset: float = 0.0, top: float =
 		if uses_tape and k.position.z<front+float(c.ai_tape_brake_before) and k.position.z>front-float(c.ai_tape_brake_after):
 			top = minf(top,float(c.ai_tape_entry_speed))
 	for zone in c.technical_zones:
-		if k.position.z<float(zone.front)+float(c.technical_brake_before) and k.position.z>float(zone.back)-12:
+		if k.position.z<float(zone.front)+float(c.technical_brake_before) and k.position.z>float(zone.back)-12 and k.track.guard_at_z(k.position.z)<0.5:
 			top = minf(top,float(c.technical_speed))
 	var ahead := minf(s+float(c.ai_lookahead),path.get_baked_length())
 	var t := k.track.tangent(path,ahead)
@@ -48,13 +48,17 @@ static func follow(k: ReelKart, path: Curve3D, offset: float = 0.0, top: float =
 	var t1 := k.track.tangent(path,minf(s+float(c.ai_curvature_distance),path.get_baked_length()))
 	var curvature := absf(Vector2(t0.x,t0.z).angle_to(Vector2(t1.x,t1.z)))/float(c.ai_curvature_distance)
 	var corner_speed := sqrt(float(c.steer_acceleration)*corner_margin/maxf(curvature,0.001))
-	var desired := wanted*minf(top,maxf(float(c.ai_min_speed),corner_speed))
+	if k.track.guard_at_z(k.position.z)>0.8:
+		corner_speed = maxf(corner_speed,top*float(c.rival_guarded_pace))
+	var target_speed := minf(top,maxf(float(c.ai_min_speed),corner_speed))
+	var desired := wanted*target_speed
 	var current := Vector2(k.velocity.x,k.velocity.z)
 	var up := k.track.road_up(path,s)
 	var gravity := Vector3.DOWN*Rules.gravity_up
 	gravity = gravity.slide(up)*float(Rules.physics.marble.slope_gain)
 	f.move = ((desired-current)*response-Vector2(gravity.x,gravity.z))/float(c.steer_acceleration)
 	f.move = f.move.limit_length(1)
+	f.brake = clampf((current.length()-target_speed-1.0)/float(c.ai_brake_gain),0,1)
 	for gap in k.track.gaps:
 		var distance: float = float(gap.front_z)-k.position.z
 		if distance<0 and distance>-float(c.jump_trigger_distance) and k.is_on_floor():

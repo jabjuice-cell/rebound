@@ -1,36 +1,37 @@
-# Cotton Reel Run — banked track and chase-camera revision
+# Cotton Reel Run — connected surfaces and open-edge revision
 
-Updated 2026-12-04 after the latest playtest direction. Only level 60 is built; do not build another run yet.
+Updated 2026-12-04 following the user's latest playtest and instruction to continue. Only level 60 is built.
 
 ## Play
 
-F2 → Cotton Reel Run, or its Move Lab practice-arena door.
+F2 → Cotton Reel Run. Left stick / A D steers, RT / W accelerates, LT / S brakes, A / Space jumps, B / Q charges, Back / Backspace recovers. The chase camera remains behind actual travel direction.
 
-- Left stick / A D steers. **RT / W / forward accelerates; LT / S / back brakes.** Equivalent inputs combine by maximum strength. Triggers are analogue; braking stops without reversing.
-- A / Space jumps; B / Q performs the existing short contact charge. Back / Backspace recovers.
-- The camera is behind the marble's actual rolling direction, like the first kart version. It no longer has fixed yaw, and it does not follow the track tangent. Steering/throttle follows physical momentum rather than a desired centre line.
+## Changes
 
-## Track changes
-
-- Real banked floor meshes/collision, capped at 28 degrees, with smoothed transitions. Floor-contact tests verify the tilt. Flat matching junctions prevent the tape-entry kicks found in earlier prototypes.
-- Replaced uniform broad detours with two tight banked hairpins, a wide Button Bowl and another passing bend, alternating widths and four quick squeezes. Centre lines remain downhill; all three required jump gaps remain.
-- Both tape shortcuts are now about **50 m**, replacing **220 m and 340 m** bridges. Width remains 1.4 m; tapered joins are shortened to 8 m.
-- Four narrow walled bursts are 16, 16, 18 and 16 m long, 1.75–1.85 m wide, with 6 m tapers. The old uninterrupted 90 m squeeze is gone. Wider passing bends reach 6.8 m and 6.4 m.
-- Technical hairpins have brake warnings. Wooden supports meet the raised bank edges. Inspected banked bends and the camera view, and cleaned the noisy finish crossbar material.
-- Gold and violet use faster speed targets, sharper planning and short charges against nearby rivals in suitable sections. Green is deliberately slow and never charges. Same controller/physics for all; no rubber-banding/randomness.
-- Course save version 4 keeps unlock/losses and clears incomparable old best times. Test/capture saves remain isolated. No on-foot movement or `physics.json` changes; existing curl inputs are preserved.
+- Reproduced a guarded-bank hard stop in an automated no-input coast test. Found two contributing faults: bank sampling by distance to X=0 could jump between hairpin branches; Godot's humanoid `floor_block_on_wall` behaviour could zero velocity when multiple contacts occurred, and only the first contact was being handled.
+- Sample bank curvature in actual track/Z order. Disable floor-block-on-wall and wall minimum slide angle for race marbles, process all contacts, and preserve tangential rail motion. On-foot physics and `physics.json` remain unchanged.
+- Rebuilt floor and walls as a single indexed collision strip, with matching vertex positions and frames, smooth wall-height tapers and 1.8 m rails. Actual mesh position/edge checks verify connection after normal generation splits lighting indices.
+- About **71% of the main track is unguarded**. Kept protected fast banks and brief walled squeezes, but added open ridges and chicanes where braking is required. Open-edge warning signs distinguish these corners.
+- Width ranges from 1.75–1.85 m single-file necks through 2.8–3.2 m bare ribbons and the 4.8 m main deck to 7.4/8.2 m passing areas. Transitions ease smoothly.
+- Added two small rises after long straights, near Z = -1420 and -1740, while keeping the overall downhill route. Spawn/recovery heights follow the actual road surface.
+- Two rivals have stronger pace, planning and contact charges. One weak driver's colour varies once per attempt using a seeded saved-attempt shuffle; it stays fixed during a race/replay. No random per-tick physics or rubber-banding.
+- Kept the 50 m tape shortcuts, three required jump gaps, charge/contact mechanics, results, unlock and three-loss skip. Course version 5 preserves unlock/loss history and clears obsolete best times. Tests/captures use isolated saves.
+- No biome files or art changed.
 
 ## Validation
 
-- `--autotest-level 60`: **36 checks, failed=0**, no script errors.
-- Main race: **13220 ticks / 110.17 s**, zero recoveries, three jumps. Recorded input replay gives exactly the same tick.
-- Gold: **11654 ticks / 97.12 s**; violet: **12031 / 100.26 s**; green: **16973 / 141.44 s**. Both strong rivals beat the clean baseline; the weak one finishes much later. All finish and jump the three gaps.
-- Needle's Eye: **12755 ticks / 106.29 s**, no recoveries. Sky Thread: **12731 / 106.09 s**, no recoveries. Both save time with rivals present.
-- New checks cover short tape lengths, four brief single-file sections, bank angle, actual tilted floor contact, real RT/LT analogue events and behind-the-marble camera placement.
-- Existing checks still prove no-input rolling, no forward-only centre following, required jumps, collision momentum, B knockback/cooldown, jelly/felt, fast recovery, save reload, top-two win, three-loss skip and actual loading of Board 1.
-- Existing movement, Board 1 and debug-menu regressions: **failed=0**, no script errors. Rendered views cover banked curves, jumping, short squeezes and the restored chase camera. Logs/captures are in ignored `output/kart/`.
-- Engine API reference: local 4.8-dev source; runtime validation uses actual Godot 4.7.2.
+- Full main suite: **44 checks, failed=0**, no script errors. The dedicated surface suite also passes, including the stronger full-throttle-steering versus braked open-corner comparison.
+- Main route: **12437 ticks / 103.64 s**, zero recoveries, three jumps. Recorded-input replay gives the identical tick.
+- Strong rivals in the baseline grid: **10170 / 84.75 s** and **10458 / 87.15 s**. Weak rival: **16496 / 137.47 s**. All finish and jump. Alternate weak slots 1 and 2 also pass full-race completion checks; baseline slot 3 is covered by the full suite.
+- Needle's Eye: **12143 / 101.19 s**, no recoveries. Sky Thread: **12069 / 100.58 s**, no recoveries.
+- Actual unguarded length fraction: **0.7101**. Width, small-rise profile, RT/LT, bank contact, camera, gap, charge, felt/jelly, recovery, save and skip checks pass.
+- Guarded no-steer/no-brake tests enter at **30 m/s**. Minimum speeds: **24.21**, **27.31**, **27.94 m/s** across the guarded opening and two hairpins, with no recoveries. The original zero-speed stop is gone in these scenarios.
+- The additional `--surface-check --full-throttle` run also passes all 10 checks: guarded bends retain at least **35.56 m/s** from a 36 m/s entry with RT held, without steering/braking or recovery.
+- On an open corner, full-throttle steering falls off; the braking/steering run stays on. Tests do not teleport through route obstacles.
+- Existing movement, Board 1 and debug-menu regressions pass with `failed=0`, no script errors. Existing shutdown ObjectDB/resource warnings remain in some test exits.
+- Captured and inspected six views including the connected guard surfaces, bare narrow ribbons, jump, squeeze and gentle rise. Logs and captures: ignored `output/kart/`.
+- APIs checked in local Godot 4.8-dev source/docs and exercised in the actual 4.7.2 runtime.
 
 ## Next
 
-Ready for another human playtest of banking, brake/accelerator feel, short cuts, chase-camera movement and the two competitive rivals. Stop here; do not build track 61 until this is fun.
+Ready for human playtesting of smooth guard flow, braking on the open corners, width transitions, crests and the stronger pair of rivals. Stop here; do not build another run yet.

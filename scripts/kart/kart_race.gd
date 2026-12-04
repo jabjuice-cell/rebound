@@ -25,6 +25,7 @@ var look_frames: int = 0
 var look_age: int = 0
 var recorded: Array[KartInput] = []
 var playback := false
+var weak_slot := 3
 
 func _ready() -> void:
 	testing = "--autotest-level" in OS.get_cmdline_user_args()
@@ -63,7 +64,7 @@ func _ready() -> void:
 	else:
 		save = KartSave.new()
 	_build_ui()
-	_restart()
+	_restart(not bool(save.data.won))
 	if testing:
 		_run_tests.call_deferred()
 	elif bool(save.data.won):
@@ -85,14 +86,14 @@ func _process(_dt: float) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("res://output/kart/view-%d.png" % look_stage)
 	look_stage += 1
-	if look_stage == 4:
+	if look_stage == 6:
 		get_tree().quit()
 		return
 	_place_look(look_stage)
 
 func _place_look(stage: int) -> void:
 	look_age = 0
-	var z: float = [-140.0,-333.0,-1364.0,-1065.0][stage]
+	var z: float = [-140.0,-333.0,-1364.0,-1065.0,-940.0,-1415.0][stage]
 	var s := track.curve.get_closest_offset(Vector3(-32.0 if stage==3 else 0.0,track.height_at_z(z),z))
 	racers[0].reset_at(s)
 	if stage==1:
@@ -105,10 +106,27 @@ func _place_look(stage: int) -> void:
 	chase.step(1.0/120)
 	_update_ui()
 
-func _restart() -> void:
+static func _weak_for_attempt(attempt: int) -> int:
+	# A seeded shuffle once per attempt; no frame-by-frame randomness in the race.
+	var value := (attempt+17)*1103515245+12345
+	value = value ^ (value>>11)
+	return 1+posmod(value,3)
+
+func _style_for_slot(slot: int) -> int:
+	if slot==weak_slot:
+		return 2
+	var strong: Array[int] = []
+	for i in range(1,4):
+		if i!=weak_slot:
+			strong.append(i)
+	return strong.find(slot)
+
+func _restart(record_attempt: bool = true) -> void:
 	if is_instance_valid(card):
 		card.queue_free()
 		card = null
+	if not testing and not preview and not "--kart-look" in OS.get_cmdline_user_args() and record_attempt:
+		weak_slot = _weak_for_attempt(save.begin_attempt())
 	finished = false
 	waiting = false
 	race_ticks = 0
@@ -158,9 +176,10 @@ func _physics_process(dt: float) -> void:
 			else:
 				var offsets: Array = Rules.kart.rival_offsets
 				var speeds: Array = Rules.kart.rival_speeds
-				# Gold/violet race hard and charge; green stays slow and never charges.
-				f = KartInput.follow(k,track.curve,float(offsets[i-1]),float(speeds[i-1]),float(Rules.kart.rival_corner_margins[i-1]),float(Rules.kart.rival_responses[i-1]))
-				if i<3:
+				# Two strong styles and one shuffled weak driver, fixed for the entire attempt.
+				var style := _style_for_slot(i)
+				f = KartInput.follow(k,track.curve,float(offsets[style]),float(speeds[style]),float(Rules.kart.rival_corner_margins[style]),float(Rules.kart.rival_responses[style]))
+				if style<2:
 					f.charge = _rival_charge(k)
 			k.step(f,dt)
 			if k.progress >= finish_s and k.position.z < -1763:
@@ -351,6 +370,19 @@ func _race_test(route: int, solo: bool = false) -> Dictionary:
 
 func _run_tests() -> void:
 	_autotest = true
+	var weak_arg := OS.get_cmdline_user_args().find("--rival-check")
+	if weak_arg>=0:
+		weak_slot = int(OS.get_cmdline_user_args()[weak_arg+1])
+		var result: Dictionary = await _race_test(0)
+		check(int(result.ticks)>0 and bool(result.rivals) and bool(result.rival_jumps),"shuffled rival slot %d: every racer finishes and jumps" % weak_slot)
+		autotest_done()
+		return
+	if "--surface-check" in OS.get_cmdline_user_args():
+		waiting = true
+		await _surface_flow_tests()
+		await _wall_tests()
+		autotest_done()
+		return
 	var main: Dictionary = await _race_test(0)
 	check(int(main.ticks) >= 7200 and int(main.ticks) <= 14400 and int(main.falls) == 0,"main route driven in 60–120 seconds without recovery")
 	check(bool(main.rivals),"all three rivals finish")
@@ -368,8 +400,9 @@ func _run_tests() -> void:
 	check(float(main.height_range)>100.0,"main route physically descends more than one hundred metres")
 	check(float(Rules.kart.track_width)<5.0 and float(Rules.kart.shortcut_width)<1.5,"winding road is tight and tape shortcuts are very narrow")
 	check(int(main.jumps)>=3 and bool(main.rival_jumps),"player and every rival jump all three physical gaps")
-	check(_all_downhill(),"main road and both tape shortcuts never climb")
+	check(_profile_ok(),"profile descends overall with only gentle momentum-fed rises")
 	await _new_features_tests()
+	await _surface_flow_tests()
 	await _wall_tests()
 	await _handling_tests()
 	var k := racers[0]
@@ -411,26 +444,26 @@ func _wall_tests() -> void:
 		for wall in get_tree().get_nodes_in_group("kart_wall"):
 			if felt:
 				wall.add_to_group("felt")
-		await _settle(k)
+		await _settle(k,track.offset_at_z(track.curve,-1364))
 		k.velocity = Vector3(12,0,-18)
 		for i in 100:
 			await get_tree().physics_frame
 			k.step(KartInput.new(),1.0/120)
 			if k.wall_hits>0:
 				break
-		check(k.wall_hits>0 and k.charge_left==0 and (absf(k.velocity.dot(k.last_wall_normal))<0.1 if felt else k.velocity.dot(k.last_wall_normal)>1.0),"felt absorbs wall contact" if felt else "wall rebounds automatically without pressing A or granting a boost")
+		check(k.wall_hits>0 and k.charge_left==0 and (absf(k.velocity.dot(k.last_wall_normal))<0.1 if felt else absf(k.velocity.dot(k.last_wall_normal))<0.5 and k.speed>10),"felt absorbs wall contact" if felt else "joined wooden rail guides momentum without stopping or boosting")
 		for wall in get_tree().get_nodes_in_group("kart_wall"):
 			wall.remove_from_group("felt")
 
-func _all_downhill() -> bool:
-	for path in [track.curve,track.branches[0],track.branches[1]]:
-		var previous: float = path.sample_baked(0).y
-		for i in range(1,int(path.get_baked_length())):
-			var height: float = path.sample_baked(i).y
-			if height>previous+0.0001:
+func _profile_ok() -> bool:
+	var rising_samples := 0
+	for z in range(-40,-1780,-1):
+		var rise := track.height_at_z(z-1)-track.height_at_z(z)
+		if rise>0.0001:
+			rising_samples += 1
+			if rise>0.15:
 				return false
-			previous = height
-	return true
+	return rising_samples>5 and rising_samples<80
 
 func _new_features_tests() -> void:
 	check(track.branches.all(func(path: Curve3D) -> bool: return path.get_baked_length()<65),"both tape shortcuts are under 65 metres instead of hundreds")
@@ -483,6 +516,67 @@ func _new_features_tests() -> void:
 	chase.initialized = false
 	chase.step(1.0/120)
 	check((chase.position-k.position).dot(k.forward())< -float(Rules.kart.camera_distance)*0.9,"chase camera stays behind the actual travel direction")
+
+func _surface_flow_tests() -> void:
+	check(track.rail_seams_connected(),"floor and walls share collision vertices along every guarded seam")
+	check(track.open_fraction()>0.5,"more than half the actual track length has no walls")
+	print("OPEN FRACTION ",track.open_fraction())
+	var min_width := INF
+	var max_width := 0.0
+	for z in range(-40,-1760,-2):
+		min_width = minf(min_width,track.width_at_z(z))
+		max_width = maxf(max_width,track.width_at_z(z))
+	check(min_width<1.9 and max_width>8.0,"road width ranges from single-file necks to broad passing decks")
+	var slots: Dictionary = {}
+	for attempt in 8:
+		slots[_weak_for_attempt(attempt)] = true
+	check(slots.size()>1,"weak competitor identity varies between attempts")
+	var k := racers[0]
+	for section in [Vector2(-65,-185),Vector2(-514,-537),Vector2(-1053,-1078)]:
+		var start := track.offset_at_z(track.curve,section.x)
+		await _settle(k,start)
+		k.velocity = track.tangent(track.curve,start)*(36.0 if "--full-throttle" in OS.get_cmdline_user_args() else 30.0)
+		var lowest := 100.0
+		var completed := false
+		for i in 1400:
+			await get_tree().physics_frame
+			var flow_input := KartInput.new()
+			flow_input.throttle = 1.0 if "--full-throttle" in OS.get_cmdline_user_args() else 0.0
+			k.step(flow_input,1.0/120)
+			lowest = minf(lowest,k.speed)
+			if k.speed<0.5:
+				print("STALL pos=",k.position," velocity=",k.velocity," floor=",k.get_floor_normal())
+				for collision_i in k.get_slide_collision_count():
+					print("STALL NORMAL ",k.get_slide_collision(collision_i).get_normal())
+				break
+			if k.position.z<section.y:
+				completed = true
+				break
+		print("RAIL FLOW ",section," min_speed=",lowest," recoveries=",k.recoveries)
+		check(completed and k.recoveries==0 and lowest>10,"guarded bank flows at speed without steering or braking: %s" % section)
+	# An open bend demands speed control: drive the exact same corner fast and braked.
+	var open_s := track.offset_at_z(track.curve,-1520)
+	var outcomes: Array[int] = []
+	for controlled in [false,true]:
+		await _settle(k,open_s)
+		k.velocity = track.tangent(track.curve,open_s)*36
+		for i in 900:
+			await get_tree().physics_frame
+			var f := KartInput.follow(k,track.curve,0,13) if controlled else KartInput.new()
+			if not controlled:
+				var s := track.curve.get_closest_offset(k.position)
+				var wish := track.surface_point(track.curve,minf(track.length,s+12))-k.position
+				wish.y = 0
+				var flat := Vector3(k.velocity.x,0,k.velocity.z).normalized()
+				var right := flat.cross(Vector3.UP)
+				var angle := flat.signed_angle_to(wish.normalized(),Vector3.UP)
+				f.move = Vector2(right.x,right.z)*clampf(-angle*8,-1,1)
+				f.throttle = 1
+			k.step(f,1.0/120)
+			if k.recoveries>0 or k.position.z< -1620:
+				break
+		outcomes.append(k.recoveries)
+	check(outcomes[0]>0 and outcomes[1]==0,"open corner defeats full-throttle steering; braking holds the road")
 
 func _handling_tests() -> void:
 	var k := racers[0]

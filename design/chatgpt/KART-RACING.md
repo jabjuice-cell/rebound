@@ -1,12 +1,12 @@
 # Marble-run racing: instructions for ChatGPT
 
-## Current direction — user revision, 2026-12-04
+## Current direction — flowing guarded bends and open braking corners
 
-Travel races are downhill marble runs. The latest playtest direction adds **banked curves, more track variety, much shorter tape shortcuts, several short narrow sections, LT braking, RT acceleration, two competitive rivals and one weak rival, and a camera behind the marble like the first kart version**. This supersedes the previous fixed-yaw camera and long tape bridges/corridor.
+Latest user playtest direction, 2026-12-04: fix banked turns that stop the marble, connect walls perfectly to the floor, make guarded bends flow without braking, leave **more than half the run unguarded**, vary the width more, allow small rises after long straights, and strengthen two competitors while one randomly chosen competitor is weak.
 
-Retain downhill progression, three required A jumps, B contact charges, physical rolling and ball collisions. There is no drift or timed rebound control. Do not restore automatic centre-line steering.
+This supersedes the previous strictly downhill height rule and mostly walled layout. Retain the short tape cuts, three required A jumps, B contact charge, LT brake, RT accelerator and camera behind actual travel.
 
-**Refine one track, then stop for the user's playtest.** Do not build track 61 until the user says the first is fun. Record choices and evidence in `KART-PROGRESS.md`; make routine decisions without pausing.
+**Refine only level 60, then stop for playtesting.** Do not build track 61 until the first run is fun. Record work in `KART-PROGRESS.md`; make routine choices without pausing.
 
 ## Read first
 
@@ -31,7 +31,7 @@ RT/W/forward share one analogue acceleration input; LT/S/back share one brake in
 
 The chase camera follows **the actual direction of travel**, with smoothing, just behind and above the marble. It must not look ahead along the track tangent. Human steering applies lateral force relative to the marble's momentum; acceleration pushes along that momentum. Only rivals and test drivers read a desired route. Holding forward is not a centre-line autopilot.
 
-Gravity still rolls the ball without pressing accelerate. Physical floor normals, banking, inertia, rolling resistance and restitution affect motion. B lunges for 0.22 s and imparts extra knockback on contact, with a pulse ring, small recoil and 1.2 s cooldown. A jumps using shared Marble jump rules. Normal contacts exchange equal-mass restitution impulses and resolve overlap against actual walls.
+Gravity still rolls the ball without pressing accelerate. Physical floor normals, banking, inertia, rolling resistance and restitution affect motion. Wooden rails guide tangential momentum smoothly while guarded; open corners need steering and speed control. B lunges for 0.22 s and imparts extra knockback on contact, with a pulse ring, small recoil and 1.2 s cooldown. A jumps using shared Marble jump rules. Normal ball contacts exchange equal-mass restitution impulses and resolve overlap against actual walls. For the racing marble only, disable CharacterBody floor-block-on-wall behaviour and wall minimum slide angle, and process every contact in a collision result; humanoid blocking and ignoring secondary contacts caused the hard stops.
 
 Use `Rules.physics` for shared gravity, jump, slope gain and global surface behaviour. Race-specific forces and geometry live in `data/rules/kart.json` / `Rules.kart`. Do not modify `physics.json` or the on-foot controller.
 
@@ -39,22 +39,22 @@ Jelly bounces upward; felt absorbs rebounds. Recover centred at the last grounde
 
 ## First track — Cotton Reel Run, level 60
 
-Move Lab → Board 1, the Sewing Box. One point-to-point run, about 110 seconds for the clean test driver.
+Move Lab → Board 1, the Sewing Box. A clean test run takes about 104 seconds.
 
-- Centre line descends continuously from height 180 to 8. Curves have real banked deck/collision surfaces, capped at 28 degrees, with smoothed roll transitions. Keep flat, matching tape junctions and jump approaches.
-- Variety: opening banked slalom, two tight banked hairpins, a wide Button Bowl passing bend, another fast passing bend, short single-file squeezes and a final jump/run-in. Main width 4.8 m; passing sections expand to 6.8 m and 6.4 m.
-- Three actual missing-deck jump gaps, approximately 8 m each, near Z = -340, -820 and -1470. Mark takeoffs and keep landings visible. No automatic player jumping.
-- Needle's Eye and Sky Thread are now each **50 m** of unrailed, 1.4 m-wide tape, cutting across the two tight hairpins. Previously they were 220 m and 340 m. Short 8 m tapered joins leave a genuinely narrow middle.
-- Four short walled squeezes, **16–18 m long**, replacing the former 90 m corridor. Positions: -278 to -294, -750 to -766, -1355 to -1373, -1401 to -1417. Widths 1.75–1.85 m, with 6 m tapers. Two 1.1 m marbles cannot pass side by side.
-- Gold and violet are competitive: faster targets, stronger corner planning and contact charges when another ball is close in a suitable section. Green is deliberately slow and never charges. All use the same physical controller; no rubber-banding or random driving. Technical hairpins require braking for every driver.
-- Graph-paper/pencil scenery transitions to felt, thread and giant buttons, finishing at an open sewing box. Banked deck supports, road visibility and chase-camera clearance must hold up visually.
-- Top two unlock Board 1. Keep results, best time, Continue, Race Again, three-loss skip and instant travel after unlocking. Retain the Move Lab's direct Board 1 door pending acceptance.
+- Predominantly descending from height 180 to 8, with two small momentum-fed rises after straights near Z = -1420 and -1740. Banked curves have stronger banking where guarded and gentler banking where open.
+- About **71% of actual track length is unguarded**. Bare narrow ribbons and open bends demand LT/S braking; do not put rails back around the whole course.
+- Walls and floor are one swept collision mesh using the same vertices/positions and global curve frames. Rails ease into the floor at their ends. Sample bank curvature in actual Z/track order, not by nearest distance to X=0, which jumped between hairpin branches.
+- Guarded bends should carry a fast marble smoothly with no steering or braking. Rails are 1.8 m high, preserving tangential speed rather than repeatedly wiping it out. Test this on the opening guarded curves and both hairpins.
+- Width variation includes 1.75–1.85 m walled necks, 2.8–3.2 m open ribbons, the 4.8 m main deck, and 7.4/8.2 m passing areas. Ease all width transitions smoothly.
+- Keep four short 16–18 m walled squeezes, three real 8 m jump gaps, and the two unrailed 50 m / 1.4 m-wide tape shortcuts across hairpins.
+- Two rivals use stronger pace, corner planning and contact charges; one is intentionally weak. Choose the weak colour once per attempt using a seeded shuffle of the saved attempt count, then keep all driving deterministic. No rubber-banding, random per-tick forces or physics advantages.
+- Retain craft scenery, sewing-box landmark, top-two unlock, best-time/results/replay, three-loss skip and instant travel. Keep the Move Lab's original direct Board 1 door pending user acceptance.
 
 ## Implementation and validation
 
 Scene: `scenes/levels/level_60_cotton_reel_run.tscn`. Race code: `scripts/kart/`. Historical file/class names remain internal compatibility details. The on-foot player stays available to the debug menu and preserves character choice for onward travel, but is hidden and disabled during racing.
 
-Production save: `user://kart.json`, course version 4. Preserve unlock/loss history and clear obsolete best times from previous layouts. Tests use a process-specific separate file and delete it. Preview/capture modes also use a separate path.
+Production save: `user://kart.json`, course version 5. Preserve unlock/loss history and clear obsolete best times from previous layouts. Tests use a process-specific separate file and delete it. Preview/capture modes also use a separate path.
 
 ```powershell
 C:/GameDesign/Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
@@ -62,18 +62,19 @@ C:/GameDesign/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-
 C:/GameDesign/Godot_v4.7.2-stable_win64.exe --path . -- --board 60
 ```
 
-Drive real bodies through input frames without teleporting past route obstacles. Prove:
+Drive real bodies through input frames without teleporting past obstacles. Prove:
 
-1. Main route finishes in 60–120 seconds without recovery; all rivals finish and jump the three gaps.
-2. Both 50 m tape cuts are drivable without recovery and save time. Recorded-input replay matches exactly.
-3. Both strong rivals beat the clean baseline; the weak one finishes clearly later.
-4. Centre lines never climb; all four narrow sections are short, walled and single-file.
-5. Bank angles exceed 15 degrees, and an actual marble's floor-contact normal confirms the collision surface is tilted.
-6. Actual RT events accelerate and LT events brake; the chase camera sits behind actual travel direction.
-7. Gravity rolls without input; holding W alone hits the outside rail rather than following the centre.
-8. A clears a real gap that fails without jumping. Normal marble collisions and B charges transfer momentum. Surface rules, cooldown, recovery and save/unlock/skip flow work.
+1. Main route in 60–120 seconds without recovery, all rivals finish and jump the three gaps, and recorded-input replay matches exactly.
+2. Both short tape cuts are faster and drivable without recovery. Two rivals beat the clean baseline while one is clearly slower. All possible weak-colour assignments finish.
+3. More than half the track is unguarded, widths vary materially, and the mostly downhill height profile includes gentle rises.
+4. Floor/wall edges meet at identical physical mesh positions. Normal generation can split lighting indices, so check actual vertex positions as well as running contact tests.
+5. A 30 m/s marble coasts through the guarded opening bends and both guarded hairpins without steering, braking, falling or hitting a dead stop.
+6. An open corner defeats full-throttle steering, while braking/steering clears the same corner.
+7. Preserve actual banked floor contact, RT/LT analogue mapping, chase-camera placement, required jumps, gravity rolling, charge knockback/cooldown, surface rules, recovery and save/unlock/skip flow.
 
-Pass means `AUTOTEST DONE ... failed=0`, with no script errors. Run `--autotest`, `--autotest-board` and `--autotest-debug` as regressions. Capture and inspect banked turns, short squeezes, tape cuts, jump landings and the restored chase view. Automated success does not prove human driving feel.
+Run the main `--autotest-level 60` suite and the existing movement/Board 1/debug regressions. `--autotest-level 60 --surface-check` isolates surface-flow checks; add `--full-throttle` to stress guarded bends at 36 m/s with RT held; `--rival-check 1` or `2` checks alternate weak-colour assignments. Pass means `AUTOTEST DONE ... failed=0` and no script errors.
+
+Inspect guarded banks, exposed edges, width transitions and rises visually. These checks prove mechanics, not human enjoyment.
 
 ## Working alongside biome development
 

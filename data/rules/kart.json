@@ -15,8 +15,8 @@
   "bump_cooldown": 0.2,
   "ai_lookahead": 7.0,
   "rival_speeds": [
-    30.0,
-    29.0,
+    33.0,
+    32.0,
     18.0
   ],
   "rival_offsets": [
@@ -28,9 +28,9 @@
   "losses_before_skip": 3,
   "track_width": 4.8,
   "shortcut_width": 1.4,
-  "wall_height": 1.1,
+  "wall_height": 1.8,
   "camera_distance": 7.5,
-  "camera_height": 3.6,
+  "camera_height": 4.2,
   "camera_lookahead": 9.0,
   "camera_follow": 7.0,
   "camera_fov": 72.0,
@@ -107,22 +107,22 @@
     {
       "front": -590.0,
       "back": -690.0,
-      "width": 6.8
+      "width": 7.4
     },
     {
       "front": -1130.0,
       "back": -1215.0,
-      "width": 6.4
+      "width": 8.2
     }
   ],
   "rival_corner_margins": [
-    1.12,
-    1.02,
-    0.55
+    1.25,
+    1.15,
+    0.5
   ],
   "rival_responses": [
-    3.8,
-    3.5,
+    4.3,
+    4.0,
     2.0
   ],
   "rival_charge_distance": 3.0,
@@ -137,5 +137,71 @@
       "front": -1040.0,
       "back": -1090.0
     }
-  ]
+  ],
+  "guarded_sections": [
+    {
+      "front": -40.0,
+      "back": -205.0
+    },
+    {
+      "front": -505.0,
+      "back": -545.0
+    },
+    {
+      "front": -590.0,
+      "back": -690.0
+    },
+    {
+      "front": -1045.0,
+      "back": -1085.0
+    },
+    {
+      "front": -1745.0,
+      "back": -1790.0
+    }
+  ],
+  "guard_taper": 8.0,
+  "open_bank_scale": 0.4,
+  "guarded_bank_max_degrees": 32.0,
+  "rail_speed_keep": 0.9995,
+  "rail_inward_speed": 0.12,
+  "mesh_step": 0.45,
+  "wall_thickness": 0.22,
+  "width_sections": [
+    {
+      "front": -215.0,
+      "back": -260.0,
+      "width": 3.1
+    },
+    {
+      "front": -390.0,
+      "back": -445.0,
+      "width": 2.8
+    },
+    {
+      "front": -875.0,
+      "back": -990.0,
+      "width": 3.2
+    },
+    {
+      "front": -1520.0,
+      "back": -1650.0,
+      "width": 3.0
+    }
+  ],
+  "width_taper": 16.0,
+  "rollers": [
+    {
+      "z": -1420.0,
+      "height": 2.8,
+      "spread": 14.0
+    },
+    {
+      "z": -1740.0,
+      "height": 2.2,
+      "spread": 12.0
+    }
+  ],
+  "rival_guarded_pace": 0.94,
+  "ai_brake_gain": 9.0
 }
