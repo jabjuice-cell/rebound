@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Pom-Pom Slopes (41), then Icicle Loom (42), Scarf Railway (43), Aurora Cardigan (44) and The Knitted Yeti (45).
+**Next:** Icicle Loom (42), then Scarf Railway (43), Aurora Cardigan (44) and The Knitted Yeti (45).
 
 ## Done
 
@@ -41,6 +41,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - Woolly Winter shared kit: key art, six-place map, material sheet and props saved with exact prompts.
 - 40 Mitten Village: seven images saved and deployed. Open snowy knit hub, two rolling hills, five secrets including a real Marble hill ascent and a stepped climb onto the physical mitten thumb. Full hub test passed 14 checks, failed=0 (one deliberate recovery fall); the onward Lantern Quilt door passed its 25-check hub run. Imported, rendered and inspected.
 
+- 41 Pom-Pom Slopes: seven images saved and deployed. Six white/mint/tangerine descending sections with real rolling ramps, charged gaps, broad launch rest pads and pom-pom supports. All sections, three secrets and continuous route passed: 29 checks, failed=0, zero deaths (9,076 continuous ticks); real charge and launch are asserted. Imported, rendered and inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -62,6 +64,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 2026-12-04: Winter scenery retains the global knit normal and roughness maps but uses neutral diffuse colour, preserving cream/lilac/blue instead of inheriting the orange wool photograph. Global felt and other gameplay materials are untouched. The winter arrival camera includes the full mitten; travel doors sit outside that view.
 - 2026-12-04: Mitten secret routes follow the actual hill and spaced thumb steps. A buried hill token and overlapping early stairs were corrected before saving; the full exploration test passes.
 
+- 2026-12-04: Winter launch pads allow a pause before and after a charge. The driver uses a controlled partial charge, uncurls to brake, and waits for the landing rebound window to pass. Full-charge overshoot and a late-section roll off the charging edge were fixed through route/controller-input choices, with no changes to player physics.
+
 ## Problems
 
-- Remaining 11 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 10 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

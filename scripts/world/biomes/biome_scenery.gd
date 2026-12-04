@@ -214,6 +214,13 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 			var hull := PrismMesh.new()
 			hull.size = Vector3(width * 1.3, 1.4, depth * 1.2)
 			mesh(at - Vector3(0, 0.9, 0), hull, craft(palette[0])).rotation.z = PI
+		"hat":
+			orb(at - Vector3(0, width * 0.45 + 0.8, 0), Vector3.ONE * width * 0.9, palette[1])
+			for side in [-1, 1]: orb(at + Vector3(side * width * 0.38, -1.5, 0), Vector3.ONE * 1.0, palette[2])
+		"loom":
+			for side in [-1, 1]: rod(at + Vector3(side * width * 0.42, -8, 0), at + Vector3(side * width * 0.42, -0.5, 0), 0.18, palette[1])
+		"cardigan":
+			LevelBuilder.sewing_button(level, at - Vector3(0, width * 0.16 + 0.7, 0), width * 0.64, palette[1])
 		"train":
 			cube(at - Vector3(0, 2, 0), Vector3(width * 0.9, 3, depth * 0.8), palette[0])
 			for x in [-1, 1]: orb(at + Vector3(x * width / 2, -2.5, 0), Vector3(0.3, 1.8, 1.8), palette[2])

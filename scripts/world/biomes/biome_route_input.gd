@@ -15,6 +15,10 @@ var used_ball := false
 var used_paint := false
 var used_bounce := false
 var used_tape := false
+var used_charge := false
+var used_launch := false
+var was_charging := false
+var settle_ticks := 0
 var tape_path: Array = []
 var tape_index := 0
 var recording: Array = []
@@ -29,6 +33,9 @@ func sample() -> InputFrame:
 	var f := _next_frame()
 	if player.form == Player.Form.MARBLE: used_ball = true
 	if player.taping: used_tape = true
+	if player.charging: used_charge = true
+	if was_charging and not player.charging and Vector2(player.velocity.x, player.velocity.z).length() > float(Rules.physics.marble.roll_max_speed): used_launch = true
+	was_charging = player.charging
 	# Route coordinates are world-space; the real controller still receives camera-relative stick input.
 	var world_move := Vector3(f.move.x, 0, f.move.y)
 	var right := player.camera_basis.x
@@ -43,6 +50,9 @@ func sample() -> InputFrame:
 func _next_frame() -> InputFrame:
 	var f := InputFrame.new()
 	if done or route.size() < 2: return f
+	if settle_ticks > 0:
+		settle_ticks -= 1
+		return f
 	var target: Dictionary = route[index]
 	var prev: Dictionary = route[index - 1]
 	var pos: Vector3 = target.pos
@@ -50,6 +60,7 @@ func _next_frame() -> InputFrame:
 	var distance := delta.length()
 	var mode: String = target.get("mode", "jump")
 	if distance < 0.6 and absf(player.global_position.y - pos.y - 0.85) < 0.5 and player.is_on_floor():
+		if mode == "charge" or (index + 1 < route.size() and route[index + 1].get("mode", "") == "charge"): settle_ticks = 60
 		index += 1
 		action_age = 0
 		jumped = false
@@ -69,7 +80,7 @@ func _next_frame() -> InputFrame:
 	var half_depth: float = float(prev.get("depth", 6.0)) / 2.0
 	var edge := minf(half_width / maxf(absf(travel.x), 0.001), half_depth / maxf(absf(travel.y), 0.001))
 	if mode == "walk": return f
-	if mode == "duck":
+	if mode == "duck" or mode == "roll_down":
 		f.curl_held = true
 		return f
 	if mode == "thread":
@@ -133,8 +144,9 @@ func _next_frame() -> InputFrame:
 		if action_age > 0:
 			action_age += 1
 			f.b_pressed = action_age == 3
-			f.b_held = action_age >= 3 and action_age < 75
-			f.b_released = action_age == 75
+			f.b_held = action_age >= 3 and action_age < 35
+			f.b_released = action_age == 35
+			if action_age > 35 and player.is_on_floor(): f.curl_held = false
 		return f
 	if mode == "swing":
 		f.select_tool = "pins"

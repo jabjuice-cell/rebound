@@ -98,7 +98,7 @@ func _build() -> void:
 			var dy := rise * float(step[1])
 			if layout in ["ring", "spiral"] and mode != "charge": dy = maxf(dy, rise * 0.22)
 			if mode in ["cut", "tape", "swing", "thread", "duck"]: dy = 0.0
-			if mode in ["cut", "walk", "duck"]: center_distance = 7.0
+			if mode in ["cut", "walk", "duck", "roll_down"]: center_distance = 7.0
 			if mode == "tape": center_distance = (float(previous.width) + width) / 2.0 + float(Rules.physics.tape.bridge_range) * float(step[2])
 			if mode == "swing": center_distance = (float(previous.width) + width) / 2.0 + jump_range * 1.6
 			if mode == "paint":
@@ -109,7 +109,7 @@ func _build() -> void:
 			route_min = route_min.min(cursor)
 			route_max = route_max.max(cursor)
 			scenery.platform(cursor, width, depth, config.get("round", false))
-			if mode in ["walk", "cut", "duck"]:
+			if mode in ["walk", "cut", "duck", "roll_down"]:
 				var bridge_width := minf(float(previous.width), width) * (0.3 if config.landmark == "crane" else 0.6)
 				var end := cursor - heading * (width * 0.5 - 0.05)
 				if mode == "walk" and (config.landmark in ["kelp", "quilt"] or scenery.route_motif in ["kelp", "quilt"]):
@@ -356,7 +356,8 @@ func _autotest_tick() -> void:
 	var modes: Array = []
 	for point in _driver.route: modes.append(point.get("mode", "walk"))
 	if "swing" in modes: check(_driver.used_swing, "real pin latch and swing used")
-	if "roll" in modes or "charge" in modes or "duck" in modes: check(_driver.used_ball, "real Marble form used on the route")
+	if "roll" in modes or "charge" in modes or "duck" in modes or "roll_down" in modes: check(_driver.used_ball, "real Marble form used on the route")
+	if "charge" in modes: check(_driver.used_charge and _driver.used_launch, "real charged Marble launch used")
 	if "tape" in modes: check(_driver.used_tape, "real sticky tape bridge laid")
 	if "paint" in modes: check(_driver.used_paint and _driver.used_bounce, "painted primed pad and took a real jelly bounce")
 	if _test_case >= routes.size() and _test_case < routes.size() + secret_routes.size():

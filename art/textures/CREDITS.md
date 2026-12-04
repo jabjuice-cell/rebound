@@ -33,3 +33,4 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | ../biomes/lantern-quilt | Moon Canal | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/lantern-quilt/34-moon-canal |
 | ../biomes/lantern-quilt | Festival of Lanterns | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/lantern-quilt/35-festival-of-lanterns |
 | ../biomes/woolly-winter | Mitten Village and shared kit | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/woolly-winter |
+| ../biomes/woolly-winter | Pom-Pom Slopes | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/woolly-winter/41-pom-pom-slopes |
