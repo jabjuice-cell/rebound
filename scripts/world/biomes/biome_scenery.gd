@@ -187,6 +187,10 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 			fold(at - Vector3(0, 0.9, 0), Vector3(width + 1.5, 1.2, depth + 1.5), palette[2])
 		"fish":
 			for x in [-1, 1]: rod(at + Vector3(x * width / 2, -4, 0), at + Vector3(x * width / 2, -0.5, 0), 0.08, palette[2])
+		"moon":
+			var hull := PrismMesh.new()
+			hull.size = Vector3(width * 1.3, 1.4, depth * 1.2)
+			mesh(at - Vector3(0, 0.9, 0), hull, craft(palette[0])).rotation.z = PI
 		"train":
 			cube(at - Vector3(0, 2, 0), Vector3(width * 0.9, 3, depth * 0.8), palette[0])
 			for x in [-1, 1]: orb(at + Vector3(x * width / 2, -2.5, 0), Vector3(0.3, 1.8, 1.8), palette[2])
