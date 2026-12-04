@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Washing Line Lane (33), then Moon Canal (34), Festival of Lanterns (35). Keep the night sky dark and the paths warm and clear.
+**Next:** Moon Canal (34), then Festival of Lanterns (35). Keep the night sky dark and the paths warm and clear.
 
 ## Done
 
@@ -31,6 +31,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 32 The Night Market: seven images saved and deployed. Six plum/gold/lime market sections hop stall awnings and lay tape across alleys, with a glowing lantern fish landmark. All sections, three secrets and the continuous route passed: 22 checks, failed=0, zero deaths (10,783 continuous ticks). Imported, rendered and inspected.
 
+- 33 Washing Line Lane: seven images saved and deployed. Hanging duvet platforms, peg details and two narrow washing lines per section contrast with the market stalls. All sections, three secrets and the continuous route passed: 22 checks, failed=0, zero deaths (11,838 continuous ticks). Imported, rendered and inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -45,6 +47,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 2026-12-04: World signs now show just the section name, placed outside the route; the HUD gives one short action and Help retains the full explanation. Finales have visible approaches onto their landmark crowns, and finish flags face the incoming path.
 - 2026-12-04: Lantern Quilt uses a genuinely dark sky and ground horizon, cream-lit landings and warm paper lantern materials. Soft paper, wool and cloth surfaces accept pins; tiny decorative stage previews do not advertise fake pin targets.
 
+- 2026-12-04: Tape seeks a landing corner automatically; the input driver now follows the actual visible ribbon rather than assuming a straight bridge to the platform centre. The first angled washing-line crossing failed before this correction; the full route now passes.
+
 ## Problems
 
-- Remaining 15 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 14 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

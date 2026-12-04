@@ -187,6 +187,14 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 			fold(at - Vector3(0, 0.9, 0), Vector3(width + 1.5, 1.2, depth + 1.5), palette[2])
 		"fish":
 			for x in [-1, 1]: rod(at + Vector3(x * width / 2, -4, 0), at + Vector3(x * width / 2, -0.5, 0), 0.08, palette[2])
+		"quilt":
+			# A folded hanging duvet below the clear landing; pegs stay outside the feet.
+			for patch in 3:
+				cube(at + Vector3((patch - 1) * width / 3.0, -1.2, depth * 0.5), Vector3(width / 3.0, 1.5, 0.12), palette[patch])
+			for side in [-1, 1]:
+				cube(at + Vector3(side * (width * 0.5 + 0.15), -0.1, 0), Vector3(0.18, 0.7, 0.3), palette[2])
+				rod(at + Vector3(side * (width * 0.5 + 0.3), -0.1, 0), at + Vector3(side * (width * 0.5 + 0.3), 3.6, 0), 0.035, palette[2])
+			rod(at + Vector3(-width * 0.5 - 1, 3.6, 0), at + Vector3(width * 0.5 + 1, 3.6, 0), 0.04, palette[1])
 		"moon":
 			var hull := PrismMesh.new()
 			hull.size = Vector3(width * 1.3, 1.4, depth * 1.2)

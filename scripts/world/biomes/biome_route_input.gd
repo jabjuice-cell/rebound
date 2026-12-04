@@ -15,6 +15,8 @@ var used_ball := false
 var used_paint := false
 var used_bounce := false
 var used_tape := false
+var tape_path: Array = []
+var tape_index := 0
 var recording: Array = []
 var run: float
 
@@ -52,6 +54,8 @@ func _next_frame() -> InputFrame:
 		action_age = 0
 		jumped = false
 		airborne = false
+		tape_path.clear()
+		tape_index = 0
 		if index >= route.size():
 			done = true
 			return f
@@ -86,12 +90,25 @@ func _next_frame() -> InputFrame:
 		return f
 	if mode == "tape":
 		f.select_tool = "tape"
+		if player.taping:
+			tape_path = player.tape_points.duplicate()
+			tape_path.append(player.tape_head)
 		if action_age == 0 and from_center >= edge - 1.0: action_age = 1
 		if action_age > 0 and action_age < 420:
 			f.move = Vector2.ZERO
 			f.checker_pressed = action_age == 8
 			f.checker_held = action_age == 8
 			action_age += 1
+		elif not tape_path.is_empty():
+			# The real tool seeks a near corner, so walk the bridge it actually laid.
+			# Reading its visible ribbon supplies steering targets, never movement overrides.
+			while tape_index < tape_path.size():
+				var to_tape: Vector3 = tape_path[tape_index] - player.global_position
+				if Vector2(to_tape.x, to_tape.z).length() > 0.45: break
+				tape_index += 1
+			if tape_index < tape_path.size():
+				var tape_delta: Vector3 = tape_path[tape_index] - player.global_position
+				f.move = Vector2(tape_delta.x, tape_delta.z).normalized() * minf(1.0, Vector2(tape_delta.x, tape_delta.z).length() * 3.0 / run)
 		return f
 	if mode == "paint":
 		f.select_tool = "paint"
