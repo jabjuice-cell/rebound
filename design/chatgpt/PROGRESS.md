@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Kelp Thread Forest (24), then Pearl Throne (25). Finish Bead Reef before Lantern Quilt.
+**Next:** The Pearl Throne (25), then finish Bead Reef's art review and regression checks before Lantern Quilt.
 
 ## Done
 
@@ -22,6 +22,7 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 21 Coral Towers: all seven images saved and deployed. Six sections climb round bead towers in a spiral, with two pin-swing chasms. All sections, three secrets and continuous run passed: 18 checks, failed=0, zero deaths (8,020 continuous ticks); tests also verify a real latch and swing. Render inspection caught a decorative bead protruding through the opening floor; moved every support below its landing before saving.
 - 22 Sequin Shallows: seven images saved and deployed. Six silver/lilac sections swing across open ribbon-water chasms between low sequin pads, around a sequin whale. All sections, secrets and continuous run passed: 22 checks, failed=0, zero deaths (8,095 continuous ticks), including real swing checks in every section. Rendered and inspected.
 - 23 The Sunken Jewellery Box: seven images saved and deployed. Six rising switchback sections of gold clasps and chain-trimmed ledges, two swing chasms, three secrets, and a clockwork flower dancer in the open box. Full test: 18 checks, failed=0, zero deaths (7,935 continuous ticks). Rendered and inspected; dancer motion is driven by physics ticks and resets with each attempt.
+- 24 Kelp Thread Forest: seven images saved and deployed. Six rising green/amber sections mix tall swings and the game's real 0.3 m yarn tightropes. The fixed strands survive checkpoint resets. All section routes, three secrets and continuous run passed: 22 checks, failed=0, zero deaths (8,103 continuous ticks); each section verifies a real swing. Rendered and inspected.
 
 ## Choices made
 
@@ -37,4 +38,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- Remaining 20 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 19 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
