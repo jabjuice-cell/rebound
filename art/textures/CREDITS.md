@@ -40,3 +40,4 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | ../biomes/woolly-winter | The Knitted Yeti | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/woolly-winter/45-the-knitted-yeti |
 | ../biomes/paintbox-falls | The Palette and shared kit | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/paintbox-falls |
 | ../biomes/paintbox-falls | Tube Falls | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/paintbox-falls/51-tube-falls |
+| ../biomes/paintbox-falls | Brush Forest | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/paintbox-falls/52-brush-forest |

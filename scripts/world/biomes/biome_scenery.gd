@@ -645,7 +645,10 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 		"easel":
 			for side in [-1, 1]: rod(at + Vector3(side * 12, 0, 0), at + Vector3(side * 6, 32, 0), 0.8, g)
 			cube(at + Vector3(0, 20, 0), Vector3(24, 24, 1), Color("fff5dc"))
-			for i in 7: cube(at + Vector3(sin(i) * 6, 12 + i * 2.5, 0.6), Vector3(9, 2, 0.2), palette[i % 3])
+			var paints: Array[Color] = [Color("397dc5"), Color("62a96c"), Color("ad8bc6"), Color("e6c34d"), Color("409da9")]
+			for i in 7:
+				var pigment := Color("fff5dc").lerp(paints[i % paints.size()], float(i) / 6.0)
+				cube(at + Vector3(sin(i) * 6, 12 + i * 2.5, 0.6), Vector3(9, 2, 0.2), pigment)
 
 class Clockwork extends Node3D:
 	var ticks := 0

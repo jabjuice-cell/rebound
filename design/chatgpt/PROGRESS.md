@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Brush Forest (52), then Washout Islands (53), Chalk Quarry (54) and The Unfinished Masterpiece (55).
+**Next:** Washout Islands (53), then Chalk Quarry (54) and The Unfinished Masterpiece (55).
 
 ## Done
 
@@ -57,6 +57,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 51 Tube Falls: seven images saved and deployed. Six cobalt/aqua climbing sections paint primed pads and bounce above falling paint streams; the tilted tube has a connected nozzle and coloured label. All sections, three secrets and continuous route passed: 22 checks, failed=0, zero deaths (9,085 continuous ticks). Imported, rendered and inspected.
 
+- 52 Brush Forest: seven images saved and deployed. Six green/ochre/cream turning sections hop bristle crowns and handle supports, with painted springs climbing through a tall brush grove. All sections, three secrets and continuous route passed: 22 checks, failed=0, zero deaths (8,978 continuous ticks). Imported, rendered and inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -86,6 +88,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 2026-12-04: The paint driver now lets the Marble settle before its deliberate hop. This avoids an unintended perfect rebound when curling onto a newly painted pad; the complete Tube Falls run passes with normal input.
 
+- 2026-12-04: Tall opening previews now sit lower according to model height. Tube Falls was recaptured to verify its tube fits vertically; Brush Forest shows whole bristle silhouettes instead of cropped handles.
+
 ## Problems
 
-- Remaining 4 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 3 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
