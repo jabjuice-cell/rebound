@@ -99,6 +99,7 @@ func _build() -> void:
 			if layout in ["ring", "spiral"] and mode != "charge": dy = maxf(dy, rise * 0.22)
 			if mode in ["cut", "tape", "swing", "thread", "duck"]: dy = 0.0
 			if mode in ["cut", "walk", "duck", "roll_down"]: center_distance = 7.0
+			if mode == "scarf": center_distance = float(Rules.physics.tape.bridge_range) * 1.1
 			if mode == "tape": center_distance = (float(previous.width) + width) / 2.0 + float(Rules.physics.tape.bridge_range) * float(step[2])
 			if mode == "swing": center_distance = (float(previous.width) + width) / 2.0 + jump_range * 1.6
 			if mode == "paint":
@@ -127,6 +128,16 @@ func _build() -> void:
 				var cue := b.signpost(mid - side * (width * 0.5 + 1.5) + Vector3(0, 2.6, 0), "Curl under")
 				cue.font_size = 24
 				cue.pixel_size = 0.003
+			if mode == "scarf":
+				var end := cursor - heading * (width * 0.5 - 0.05)
+				var scarf: StaticBody3D = b.ramp(source, end, 1.5, scenery.palette[1])
+				scarf.add_to_group("soft")
+				for child in scarf.get_children():
+					if child is MeshInstance3D: child.material_override = scenery.craft(scenery.palette[1])
+				var side := Vector3(-heading.z, 0, heading.x)
+				for stitch in 7:
+					var stitch_at := source.lerp(end, float(stitch + 1) / 8.0)
+					scenery.rod(stitch_at - side * 0.9 - Vector3(0, 0.12, 0), stitch_at + side * 0.9 - Vector3(0, 0.12, 0), 0.035, scenery.palette[0])
 			if mode == "cut":
 				var mid := source.lerp(cursor, 0.5)
 				var wall := b.paper_wall(mid.x - 3, mid.x + 3, mid.y, mid.y + rise * 2.5, mid.z - 0.1, mid.z + 0.1)
@@ -356,7 +367,7 @@ func _autotest_tick() -> void:
 	var modes: Array = []
 	for point in _driver.route: modes.append(point.get("mode", "walk"))
 	if "swing" in modes: check(_driver.used_swing, "real pin latch and swing used")
-	if "roll" in modes or "charge" in modes or "duck" in modes or "roll_down" in modes: check(_driver.used_ball, "real Marble form used on the route")
+	if "roll" in modes or "charge" in modes or "duck" in modes or "roll_down" in modes or "scarf" in modes: check(_driver.used_ball, "real Marble form used on the route")
 	if "charge" in modes: check(_driver.used_charge and _driver.used_launch, "real charged Marble launch used")
 	if "thread" in modes: check(_driver.used_blink, "real blink through thin threads used")
 	if "tape" in modes: check(_driver.used_tape, "real sticky tape bridge laid")

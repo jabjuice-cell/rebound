@@ -82,7 +82,7 @@ func _next_frame() -> InputFrame:
 	var half_depth: float = float(prev.get("depth", 6.0)) / 2.0
 	var edge := minf(half_width / maxf(absf(travel.x), 0.001), half_depth / maxf(absf(travel.y), 0.001))
 	if mode == "walk": return f
-	if mode == "duck" or mode == "roll_down":
+	if mode in ["duck", "roll_down", "scarf"]:
 		f.curl_held = true
 		return f
 	if mode == "thread":

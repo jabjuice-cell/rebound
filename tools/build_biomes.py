@@ -77,6 +77,7 @@ def make_steps(bi,stage,si,finale=False):
             if stage in [1,3,5] and ei in [0,6]:mode='roll_down';height=-.35-.05*min(si,5)
             if ei==3 and stage in [1,3,5]:mode='charge';d=0;gap=1.15;height=-1.2;width=7.0
             if stage==2 and ei==2:mode='thread';d=0;height=0
+            if stage==3 and ei in [0,4,6]:mode='scarf';height=-.1
             if stage==4:height=.22;mode='jump'
         if bi==4 and ei==2:mode='paint';d=0;height=0
         if bi==4 and stage==3 and ei in [0,4]:mode='walk';height=-.1

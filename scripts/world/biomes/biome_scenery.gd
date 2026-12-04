@@ -562,7 +562,13 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 			for i in 4:
 				cube(at + Vector3(0, 4, i * 9), Vector3(9, 7, 8), palette[i % 3], true)
 				for x in [-5, 5]: orb(at + Vector3(x, 1, i * 9), Vector3(1, 4, 4), g)
-			rod(at + Vector3(0, 7, 0), at + Vector3(0, 14, 0), 1.5, c)
+			orb(at + Vector3(0, 5, -5), Vector3(7, 6, 11), a)
+			cube(at + Vector3(0, 8, 0), Vector3(10, 1, 9), c)
+			for side in [-1, 1]:
+				cube(at + Vector3(side * 4.55, 5.5, 0), Vector3(0.1, 2, 3), Color("ffe3a1"))
+				orb(at + Vector3(side * 4, 1, -6), Vector3(1, 4, 4), g)
+			rod(at + Vector3(0, 7, -6), at + Vector3(0, 14, -6), 1.0, c)
+			for puff in 3: orb(at + Vector3(puff * 0.5, 15 + puff * 2.2, -6), Vector3.ONE * (2.5 + puff * 0.5), Color("fff1d6"))
 		"cardigan":
 			cube(at + Vector3(0, 12, 0), Vector3(20, 28, 5), a)
 			for i in 7: orb(at + Vector3(0, 2 + i * 4, 3), Vector3(3, 3, 0.5), g)

@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Scarf Railway (43), then Aurora Cardigan (44) and The Knitted Yeti (45).
+**Next:** Aurora Cardigan (44), then The Knitted Yeti (45).
 
 ## Done
 
@@ -45,6 +45,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 42 Icicle Loom: seven images saved and deployed. Six pale-blue/silver/violet rising sections alternate rolling platforms with narrow beam bridges and real thin-thread barriers. All sections, three secrets and continuous route passed: 29 checks, failed=0, zero deaths (9,299 continuous ticks); actual foot blinks are asserted in every section. Imported, rendered and inspected.
 
+- 43 Scarf Railway: seven images saved and deployed. Six forest-green/mustard/cream sections roll along three narrow wool scarf roads per section, hop train-car landings and charge over drops. The locomotive has a rounded boiler, cab windows, wheels and wool smoke. All sections, three secrets and continuous route passed: 29 checks, failed=0, zero deaths (9,628 continuous ticks). Imported, rendered and inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -70,4 +72,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- Remaining 9 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 8 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
