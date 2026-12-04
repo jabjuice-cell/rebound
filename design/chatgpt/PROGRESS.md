@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Tube Falls (51), then Brush Forest (52), Washout Islands (53), Chalk Quarry (54) and The Unfinished Masterpiece (55).
+**Next:** Brush Forest (52), then Washout Islands (53), Chalk Quarry (54) and The Unfinished Masterpiece (55).
 
 ## Done
 
@@ -55,6 +55,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - Paintbox Falls shared kit: all four images saved with exact prompts.
 - 50 The Palette: seven images saved and deployed. Eight paint colours, five coloured stage approaches, a real palette sculpture, paintbrush groves and five secrets. One secret requires painting a primed pad and taking an actual jelly bounce. Full exploration passed 14 checks, failed=0 (one deliberate fall); the new onward door from Mitten Village passed its 26-check hub run. Imported, rendered and inspected.
 
+- 51 Tube Falls: seven images saved and deployed. Six cobalt/aqua climbing sections paint primed pads and bounce above falling paint streams; the tilted tube has a connected nozzle and coloured label. All sections, three secrets and continuous route passed: 22 checks, failed=0, zero deaths (9,085 continuous ticks). Imported, rendered and inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -82,6 +84,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 2026-12-04: Paintbox Falls uses the existing primed pad, jelly appearance and bounce rules. Its optional hub route teaches X to paint, then curl to bounce. The final hub ends the five-biome travel chain.
 
+- 2026-12-04: The paint driver now lets the Marble settle before its deliberate hop. This avoids an unintended perfect rebound when curling onto a newly painted pad; the complete Tube Falls run passes with normal input.
+
 ## Problems
 
-- Remaining 5 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 4 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

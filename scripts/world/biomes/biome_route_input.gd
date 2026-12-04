@@ -135,8 +135,10 @@ func _next_frame() -> InputFrame:
 			if pad.get("painted"): used_paint = true
 		if player.velocity.y > sqrt(2.0 * Rules.gravity_up * float(Rules.physics.foot.jump_height)):
 			used_bounce = true
-		f.jump_pressed = action_age == 35
-		f.jump_held = action_age >= 35 and action_age < 100
+		# Curling onto a newly painted pad can register an impact. Let that tap window
+		# expire before the deliberate hop, rather than accidentally calling a perfect rebound.
+		f.jump_pressed = action_age == 100 and player.is_on_floor()
+		f.jump_held = action_age >= 100 and action_age < 165
 		if player.global_position.y < pos.y + 0.8: f.move = Vector2.ZERO
 		return f
 	if mode == "roll" or mode == "charge":

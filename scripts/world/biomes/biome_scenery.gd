@@ -252,6 +252,8 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 		"brushes":
 			rod(at - Vector3(0, 12, 0), at - Vector3(0, 1.5, 0), width * 0.22, palette[2])
 			cube(at - Vector3(0, 1, 0), Vector3(width, 1.5, depth), Color("bcc9d2"))
+		"tube":
+			cube(at - Vector3(0, 4.5, 0), Vector3(width * 0.65, 8, 0.25), palette[1])
 		"chalk": cube(at - Vector3(0, 5, 0), Vector3(width, 9, depth), palette[1])
 		"castle":
 			cube(at - Vector3(0, 1.4, 0), Vector3(width + 0.6, 2.4, depth + 0.6), palette[1])
@@ -623,10 +625,12 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 				var angle := i * TAU / 8.0
 				orb(at + Vector3(cos(angle) * 10, 1, sin(angle) * 7), Vector3(4, 0.4, 3), paints[i])
 		"tube":
-			var tube := cube(at + Vector3(0, 15, 0), Vector3(10, 22, 7), a)
+			var tube := cube(at + Vector3(0, 15, 0), Vector3(10, 22, 7), Color("fff0d0"))
 			tube.rotation.z = -0.3
-			rod(at + Vector3(3, 4, 0), at + Vector3(3, -8, 0), 2, c)
-			cube(at + Vector3(0, 15, 3.6), Vector3(10, 5, 0.2), c)
+			rod(at + Vector3(-3.25, 4.5, 0), at + Vector3(-3.25, 2, 0), 1.5, Color("bdc9d1"))
+			rod(at + Vector3(-3.25, 2, 0), at + Vector3(-3.25, -8, 0), 1.25, c)
+			cube(at + Vector3(0, 15, 3.6), Vector3(10, 5, 0.2), a).rotation.z = -0.3
+			cube(at + Vector3(3.25, 25.5, 0), Vector3(10.5, 1, 7.3), c).rotation.z = -0.3
 		"brushes":
 			for i in 9:
 				var p := at + Vector3(sin(i * 2.4) * 10, 0, cos(i * 2.4) * 10)
