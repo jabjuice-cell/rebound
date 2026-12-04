@@ -239,6 +239,7 @@ func _build() -> void:
 	var scenery_extent := maxf(100.0, maxf(route_max.x - route_min.x, route_max.z - route_min.z) * 0.65)
 	rig.cam.far = maxf(500.0, scenery_extent * 4.0 + route_max.y * 2.0 + 100.0)
 	scenery.backdrop(center, scenery_extent, route_max.y + 45.0)
+	scenery.set_colour_reveal_range(route_min.y, route_max.y)
 	kill_y = minf(-15, cursor.y - 24)
 
 func _physics_process(delta: float) -> void:

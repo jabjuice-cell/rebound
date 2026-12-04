@@ -7,10 +7,12 @@ var cfg: Dictionary
 var palette: Array[Color] = []
 var folder: String
 var top_mat: Material
-var side_mat: StandardMaterial3D
+var side_mat: Material
 var route_motif := ""
 var _lantern_materials: Dictionary = {}
 var _winter_materials: Dictionary = {}
+var _reveal_tops: Dictionary = {}
+var _reveal_materials: Array[ShaderMaterial] = []
 
 func _init(owner_level: Node3D, config: Dictionary) -> void:
 	level = owner_level
@@ -27,6 +29,12 @@ func _init(owner_level: Node3D, config: Dictionary) -> void:
 	if ResourceLoader.exists(top_path): plain.set_shader_parameter("source_texture", load(top_path))
 	top_mat = plain
 	side_mat = texture_material("05-side", palette[1])
+	if int(cfg.id) == 55:
+		var painted_side := ShaderMaterial.new()
+		painted_side.shader = load("res://shaders/biome_reveal.gdshader")
+		if ResourceLoader.exists(folder + "05-side.jpg"): painted_side.set_shader_parameter("source_texture", load(folder + "05-side.jpg"))
+		side_mat = painted_side
+		_reveal_materials.append(painted_side)
 	for child in level.get_children():
 		if child is WorldEnvironment:
 			var env: Environment = child.environment
@@ -152,6 +160,23 @@ func fold(at: Vector3, size: Vector3, color: Color) -> void:
 	shape.size = size
 	mesh(at, shape, craft(color))
 
+func route_top_material() -> Material:
+	if int(cfg.id) != 55: return top_mat
+	var colours := {"tube": "397dc5", "brushes": "62a96c", "washout": "ad8bc6", "chalk": "e6c34d", "easel": "409da9"}
+	var key: String = colours.get(route_motif, "409da9")
+	if not _reveal_tops.has(key):
+		var painted: ShaderMaterial = top_mat.duplicate()
+		painted.set_shader_parameter("paper_tint", Color(key))
+		painted.set_shader_parameter("reveal_from_white", true)
+		_reveal_tops[key] = painted
+		_reveal_materials.append(painted)
+	return _reveal_tops[key]
+
+func set_colour_reveal_range(low: float, high: float) -> void:
+	for material in _reveal_materials:
+		material.set_shader_parameter("reveal_start", low)
+		material.set_shader_parameter("reveal_end", maxf(low + 1, high))
+
 func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> StaticBody3D:
 	var body: StaticBody3D
 	if round_:
@@ -181,7 +206,7 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 		top.height = 0.012
 	else:
 		top.size = Vector3(width, 0.012, depth)
-	mesh(at + Vector3(0, 0.008, 0), top, top_mat)
+	mesh(at + Vector3(0, 0.008, 0), top, route_top_material())
 	if accepts_pins(): body.add_to_group("soft")
 	# Structural craft silhouettes under the quiet, collision-matched landing surface.
 	# These make the route itself belong to its location, rather than floating generic boxes.
@@ -421,11 +446,12 @@ func hub_details() -> void:
 				orb(Vector3(side * 43, -1.5, 3), Vector3(13, 9, 13), palette[1])
 			for i in 9: orb(Vector3(-38 + i * 9, -0.5, -43), Vector3(7, 3, 7), palette[i % 3])
 		"paintbox-falls":
+			var paints: Array[Color] = [Color("5b91cd"), Color("7fac73"), Color("62bfc8"), Color("dfbd5f"), Color("9c8bc7"), Color("dca16d"), Color("f3e5bf"), Color("9bafbf")]
 			for i in 8:
 				var angle := float(i) * TAU / 8.0
 				var p := Vector3(sin(angle) * 25, 0.03, cos(angle) * 25)
-				orb(p, Vector3(10, 0.035, 7), palette[i % 3])
-				rod(p + Vector3(0, 0.1, 0), p + Vector3(5, 0.1, 3), 0.25, palette[i % 3])
+				orb(p, Vector3(10, 0.035, 7), paints[i])
+				rod(p + Vector3(4, 0.1, 0), p + Vector3(8, 0.1, 3), 0.25, paints[i])
 			for side in [-1, 1]: prop(Vector3(side * 42, 0, 20), 1)
 
 func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0) -> void:
@@ -592,9 +618,10 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 			orb(at + Vector3(0, 27.5, -8), Vector3.ONE * 3.0, g)
 		"palette":
 			orb(at, Vector3(32, 2, 24), a)
+			var paints: Array[Color] = [Color("5b91cd"), Color("7fac73"), Color("62bfc8"), Color("dfbd5f"), Color("9c8bc7"), Color("dca16d"), Color("f3e5bf"), Color("9bafbf")]
 			for i in 8:
 				var angle := i * TAU / 8.0
-				orb(at + Vector3(cos(angle) * 10, 1, sin(angle) * 7), Vector3(4, 0.4, 3), palette[i % 3])
+				orb(at + Vector3(cos(angle) * 10, 1, sin(angle) * 7), Vector3(4, 0.4, 3), paints[i])
 		"tube":
 			var tube := cube(at + Vector3(0, 15, 0), Vector3(10, 22, 7), a)
 			tube.rotation.z = -0.3

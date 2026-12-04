@@ -1,0 +1,25 @@
+{
+  "id": 50,
+  "title": "The Palette",
+  "biome": "paintbox-falls",
+  "slug": "the-palette",
+  "hub": 50,
+  "hub_title": "The Palette",
+  "colors": [
+    "f5eedc",
+    "64b6cf",
+    "dfc465"
+  ],
+  "sky": "b8d9df",
+  "landmark": "palette",
+  "tool": "paint",
+  "layout": "pools",
+  "round": false,
+  "preview": [
+    "tube",
+    "brushes",
+    "washout",
+    "chalk",
+    "easel"
+  ]
+}

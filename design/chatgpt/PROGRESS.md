@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Paintbox Falls: shared kit and The Palette (50), then stages 51-54 and The Unfinished Masterpiece (55).
+**Next:** Tube Falls (51), then Brush Forest (52), Washout Islands (53), Chalk Quarry (54) and The Unfinished Masterpiece (55).
 
 ## Done
 
@@ -52,6 +52,9 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 45 The Knitted Yeti: seven images saved and deployed. Eight spiral sections mix rolling launches, real thread blinks, scarf roads and a foot-jump button section. Four final steps reach the sleeping yeti's hat pom-pom. All sections, three secrets and continuous route passed: 36 checks, failed=0, zero deaths (11,829 continuous ticks). Start and crown views inspected.
 - **Woolly Winter complete:** six playable places, 46 art slots and 36 deployed assets. All 162 biome checks passed, plus Board 1, movement and debug-menu regressions. All five hub doors and actual Marble hill exploration were verified. Evidence: `design/chatgpt/test-results/woolly-winter.json`; shared/per-place art and repeated tiles inspected, with zero dimension or edge issues in `output/biome-review/woolly-winter/`.
 
+- Paintbox Falls shared kit: all four images saved with exact prompts.
+- 50 The Palette: seven images saved and deployed. Eight paint colours, five coloured stage approaches, a real palette sculpture, paintbrush groves and five secrets. One secret requires painting a primed pad and taking an actual jelly bounce. Full exploration passed 14 checks, failed=0 (one deliberate fall); the new onward door from Mitten Village passed its 26-check hub run. Imported, rendered and inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -77,6 +80,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 2026-12-04: The Yeti finale now mixes actual mechanics as well as scenery. Its button section uses ordinary foot-sized gaps, and the angled charge landings have broad rest pads. Both failing sections were isolated, corrected and rerun before the full death-free finish.
 
+- 2026-12-04: Paintbox Falls uses the existing primed pad, jelly appearance and bounce rules. Its optional hub route teaches X to paint, then curl to bounce. The final hub ends the five-biome travel chain.
+
 ## Problems
 
-- Remaining 6 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 5 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

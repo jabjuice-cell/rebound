@@ -52,7 +52,11 @@ func _build() -> void:
 		var pos := Vector3(sin(angle) * 38, 0, cos(angle) * 38)
 		var anchor := pos * 0.42
 		scenery.platform(pos, 22, 22, i % 2 == 0)
-		b.ramp(anchor, pos, 8.0, scenery.palette[i % 3])
+		if config.biome == "paintbox-falls":
+			var road_colours: Array[Color] = [Color("6d98d2"), Color("87ae73"), Color("e4c2ab"), Color("a2b0bd"), Color("64b6cf")]
+			var wash: StaticBody3D = b.ramp(anchor + Vector3(0, 0.035, 0), pos + Vector3(0, 0.035, 0), 4.5, road_colours[i])
+			wash.add_to_group("soft")
+		else: b.ramp(anchor, pos, 8.0, scenery.palette[i % 3])
 		var id: int = int(config.id) + i + 1
 		if BOARDS.has(id):
 			b.board_door(pos, id, LEVEL_NAMES[id], self)
@@ -99,6 +103,16 @@ func _build() -> void:
 			scenery.platform(thumb_step, 2.5, 2.5)
 			steps.append({"pos": thumb_step, "width": 2.5, "depth": 2.5, "mode": "jump"})
 			secret = Vector3(10, 11, -3)
+		elif config.biome == "paintbox-falls" and i == 2:
+			var primer := Vector3(12, 0, 20)
+			secret = Vector3(12, float(Rules.physics.surfaces.jelly.min_apex) * 0.7, 17)
+			b.paint_pad(primer + Vector3(0, 0.04, 0), Vector3(3.2, 0.2, 3.2))
+			scenery.platform(secret, 4, 4)
+			steps.append({"pos": primer, "width": 3.2, "depth": 3.2, "mode": "walk"})
+			steps.append({"pos": secret, "width": 4.0, "depth": 4.0, "mode": "paint"})
+			var cue := b.signpost(primer + Vector3(-4, 2.2, 0), "X paints; curl to bounce")
+			cue.font_size = 24
+			cue.pixel_size = 0.004
 		elif height > 0:
 			var step := pos + Vector3(-3, height * 0.4, 6)
 			scenery.platform(step, 3.0, 3.0)
@@ -117,7 +131,7 @@ func _build() -> void:
 	b.board_door(Vector3(-travel_offset, 0, 34), 0, "Move Lab", self)
 	doors.append({"pos": Vector3(-travel_offset, 0, 34), "id": 0})
 	var next: int = int(config.id) + 10
-	if BOARDS.has(next):
+	if next <= 50 and BOARDS.has(next):
 		b.board_door(Vector3(travel_offset, 0, 34), next, LEVEL_NAMES[next], self)
 		doors.append({"pos": Vector3(travel_offset, 0, 34), "id": next})
 	scenery.backdrop(Vector3(0, -12, 0), 70)
@@ -195,6 +209,8 @@ func _autotest_tick() -> void:
 		check(secrets[_case - doors.size()].node.banked, "hub secret actually collected")
 		if config.biome == "woolly-winter" and _case - doors.size() == 1:
 			check(_driver.used_ball, "real Marble roll used on the knitted hill")
+		if config.biome == "paintbox-falls" and _case - doors.size() == 2:
+			check(_driver.used_paint and _driver.used_bounce, "painted a primed pad and bounced to the high hub secret")
 	if _case + 1 == doors.size() + secrets.size():
 		# Fall recovery uses the last real grounded spot, without resetting to the hub entrance.
 		var before := _safe
