@@ -4,17 +4,15 @@ Different ways to play, between and inside the platforming boards. The overall p
 
 ## Marble-run racing: travel between biomes
 
-**Gravity-driven marbles on downhill ruler-and-tape tracks.** The pinboard's red string is the road from one board to the next. Revised with the user on 2026-12-04 after playtesting the first two prototypes.
+**Gravity-driven marbles on banked downhill ruler-and-tape tracks.** The pinboard's red string is the road between boards. Latest playtest revision: 2026-12-04.
 
-- **Controls:** left stick / WASD nudges and steers momentum; A / Space jumps; B / Q is a short charge that knocks other balls. Wall and marble collisions are physical, with no timed rebound button or drift control.
-- **Tracks:** downhill only, tight winding roads, real gaps to jump and very narrow sticky-tape shortcuts. Include a narrow section with walls on both sides to force ball-to-ball contact.
-- **Steering:** fixed camera/input axes. Holding forward must not automatically follow the centre line; gravity rolls the marble without needing forward input.
-- **First trip:** a 1–2 minute race that unlocks the next board.
-- **After that:** travel instantly, or replay for a best time.
-- **Scenery:** changes from the old biome to the new one as you roll.
-- **Secrets:** shortcuts may lead to hidden bonus levels when those destinations exist.
-- **Never a blocker:** the race can be skipped after a few losses.
-- **Build instructions:** `chatgpt/KART-RACING.md` (historical filename). Level 60 is the first run; wait for feedback before building more.
+- **Controls:** stick / A D steers; RT / W / forward accelerates; LT / S / back brakes; A / Space jumps; B / Q charges into other balls. No drift or timed rebound control.
+- **Camera:** behind actual travel direction, like the original kart prototype. Never auto-steer toward the track centre.
+- **Tracks:** downhill, with banked bends, passing bays, real jump gaps, several brief walled single-file sections and very short narrow sticky-tape cuts.
+- **Rivals:** two competitive marbles and one deliberately weak one, sharing the player's physics.
+- **Travel:** first-time race unlocks the destination; afterwards travel instantly or replay for a best time. Skip is available after a few losses.
+- **Scenery:** transitions between the connected places. Bonus destinations require real levels before adding doors/links.
+- **Instructions:** `chatgpt/KART-RACING.md` (historical filename). Only level 60 is built; wait for feedback before adding more.
 
 ## Mini-games and bonus levels
 "Also suits" is a suggested home in the five newer biomes (`chatgpt/BIOMES.md`).

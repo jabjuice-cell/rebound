@@ -1,41 +1,36 @@
-# Cotton Reel Run — downhill marble-run revision
+# Cotton Reel Run — banked track and chase-camera revision
 
-Updated 2026-12-04 after the user's second playtest correction. Only level 60 is built; further tracks await feedback.
+Updated 2026-12-04 after the latest playtest direction. Only level 60 is built; do not build another run yet.
 
 ## Play
 
-F2 → Cotton Reel Run, or its door in the Move Lab practice arena. Direct launch: `Godot_v4.7.2-stable_win64.exe --path . -- --board 60`.
+F2 → Cotton Reel Run, or its Move Lab practice-arena door.
 
-- Gravity rolls the marble downhill. Left stick / WASD applies steering/nudging force to its momentum. The camera yaw and input axes stay fixed; holding forward cannot turn with the track.
-- A / Space jumps. Three missing-deck gaps must be jumped, with marked takeoffs and visible landings.
-- Press B / Q for a **0.22 s charge**, with **1.2 s cooldown**, that knocks other marbles on contact. Pulse rings show the charge/hit. Drift and skid trails are removed; the HUD shows charge readiness.
-- Back / Backspace recovers facing forward at the last grounded road/tape checkpoint. A missed jump returns before the gap.
+- Left stick / A D steers. **RT / W / forward accelerates; LT / S / back brakes.** Equivalent inputs combine by maximum strength. Triggers are analogue; braking stops without reversing.
+- A / Space jumps; B / Q performs the existing short contact charge. Back / Backspace recovers.
+- The camera is behind the marble's actual rolling direction, like the first kart version. It no longer has fixed yaw, and it does not follow the track tangent. Steering/throttle follows physical momentum rather than a desired centre line.
 
-## Changes and decisions
+## Track changes
 
-- Removed the previous climbs. Road and tape descend continuously from height 180 to 8; the timed race covers about 169 m of actual descent.
-- The root cause of forward auto-steering was camera-relative input combined with track-following camera yaw. Human input now uses stable world axes, and the force-based player controller never reads a desired path direction. Only rivals/test input sources follow curves.
-- Physics integrates downhill gravity, steering forces, resistance and momentum. Reconstructing grounded vertical velocity from the floor tangent preserves speed instead of accidentally damping it every tick.
-- Three approximately 8 m gaps are actual holes in the floor and rails, near Z = -340, -820 and -1470. No automatic player jumping.
-- Main road: 4.8 m. Needle's Eye and Sky Thread: unrailed 1.4 m tape strips with tapered joins. Aligned every deck vertex to a common downhill plane, removing sideways kicks at overlapping fork meshes. Test/rival drivers brake for narrow tape entries.
-- The Squeeze: 1.75 m wide with walls on both sides, Z = -1340 to -1430. Two 1.1 m marbles cannot pass side by side. Normal collisions exchange equal-mass restitution impulses; an active charge adds knockback and recoil.
-- Retained scenery transition, sewing-box finish, three deterministic rivals, top-two unlock, results/replay, three-loss skip and instant travel. No biome source or art changed.
-- Course save version 3 preserves unlock/losses and clears incomparable old best times. Tests and captures use separate save paths.
+- Real banked floor meshes/collision, capped at 28 degrees, with smoothed transitions. Floor-contact tests verify the tilt. Flat matching junctions prevent the tape-entry kicks found in earlier prototypes.
+- Replaced uniform broad detours with two tight banked hairpins, a wide Button Bowl and another passing bend, alternating widths and four quick squeezes. Centre lines remain downhill; all three required jump gaps remain.
+- Both tape shortcuts are now about **50 m**, replacing **220 m and 340 m** bridges. Width remains 1.4 m; tapered joins are shortened to 8 m.
+- Four narrow walled bursts are 16, 16, 18 and 16 m long, 1.75–1.85 m wide, with 6 m tapers. The old uninterrupted 90 m squeeze is gone. Wider passing bends reach 6.8 m and 6.4 m.
+- Technical hairpins have brake warnings. Wooden supports meet the raised bank edges. Inspected banked bends and the camera view, and cleaned the noisy finish crossbar material.
+- Gold and violet use faster speed targets, sharper planning and short charges against nearby rivals in suitable sections. Green is deliberately slow and never charges. Same controller/physics for all; no rubber-banding/randomness.
+- Course save version 4 keeps unlock/losses and clears incomparable old best times. Test/capture saves remain isolated. No on-foot movement or `physics.json` changes; existing curl inputs are preserved.
 
 ## Validation
 
-- `--autotest-level 60`: **27 checks, failed=0**, no script errors.
-- Full main route with three rivals: **10961 ticks / 91.34 s**, zero recoveries, three jumps. Every rival finishes and jumps all three gaps.
-- Replaying the recorded input frames: **10961 ticks**, identical to the first run.
-- Needle's Eye: **10669 ticks / 88.91 s**, zero recoveries. Sky Thread: **10802 ticks / 90.02 s**, zero recoveries. Both tested end to end with the rivals present, using the same physical controller.
-- Sampled all three curves to prove there is no uphill section. Physical height range is about 169 m over the race.
-- Actual W input no longer tracks the centre: it reaches the outside rail and produces lateral error. Gravity alone moves the marble downhill without input.
-- The no-jump fixture falls into a real gap and recovers before it; A clears the same gap. Collision fixtures prove normal momentum transfer, additional B knockback, short duration/cooldown, and a single-file corridor.
-- Surface, recovery, save, win/unlock and three-loss skip checks also pass; skip actually loads Board 1.
-- Headless import and existing movement, Board 1 and debug tests pass with `failed=0`. The movement test retains existing shutdown ObjectDB/resource warnings; no script errors.
-- Captured and inspected a marble jumping the first gap and two marbles charging/colliding in the narrow walled section. Logs/captures: ignored `output/kart/`.
-- APIs checked against local engine source (4.8-dev reference), then exercised on the actual Godot 4.7.2 runtime. No changes to on-foot controls or `physics.json`.
+- `--autotest-level 60`: **36 checks, failed=0**, no script errors.
+- Main race: **13220 ticks / 110.17 s**, zero recoveries, three jumps. Recorded input replay gives exactly the same tick.
+- Gold: **11654 ticks / 97.12 s**; violet: **12031 / 100.26 s**; green: **16973 / 141.44 s**. Both strong rivals beat the clean baseline; the weak one finishes much later. All finish and jump the three gaps.
+- Needle's Eye: **12755 ticks / 106.29 s**, no recoveries. Sky Thread: **12731 / 106.09 s**, no recoveries. Both save time with rivals present.
+- New checks cover short tape lengths, four brief single-file sections, bank angle, actual tilted floor contact, real RT/LT analogue events and behind-the-marble camera placement.
+- Existing checks still prove no-input rolling, no forward-only centre following, required jumps, collision momentum, B knockback/cooldown, jelly/felt, fast recovery, save reload, top-two win, three-loss skip and actual loading of Board 1.
+- Existing movement, Board 1 and debug-menu regressions: **failed=0**, no script errors. Rendered views cover banked curves, jumping, short squeezes and the restored chase camera. Logs/captures are in ignored `output/kart/`.
+- Engine API reference: local 4.8-dev source; runtime validation uses actual Godot 4.7.2.
 
 ## Next
 
-Ready for the user to try the downhill run. Stop for feedback on steering/inertia, jump timing and charge/contact feel. Do not build another track yet.
+Ready for another human playtest of banking, brake/accelerator feel, short cuts, chase-camera movement and the two competitive rivals. Stop here; do not build track 61 until this is fun.

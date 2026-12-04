@@ -173,7 +173,7 @@ func step(f: KartInput, dt: float) -> void:
 	if f.jump:
 		jump_buffer = float(Rules.physics.foot.jump_buffer)
 	var wish := Vector3(f.move.x,0,f.move.y).limit_length(1)
-	var force := wish*float(c.steer_acceleration)
+	var force := wish*float(c.steer_acceleration)+forward()*f.throttle*float(c.accelerate_force)
 	if f.charge and charge_wait<=0:
 		var dir := wish.normalized() if wish.length()>0.2 else forward()
 		if grounded:
@@ -192,6 +192,8 @@ func step(f: KartInput, dt: float) -> void:
 	else:
 		velocity += force*float(c.air_control)*dt
 		velocity.y -= (Rules.gravity_up if velocity.y>0 else Rules.gravity_down)*dt
+	if f.brake>0:
+		velocity = velocity.move_toward(Vector3.ZERO,float(c.brake_deceleration)*f.brake*(1.0 if grounded else float(c.air_control))*dt)
 	if jump_buffer>0 and ground_age<=float(Rules.physics.foot.coyote_time):
 		velocity.y = Rules.jump_velocity
 		jump_buffer = 0

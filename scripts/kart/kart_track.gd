@@ -6,6 +6,7 @@ var routes: Array[Curve3D] = []
 var branches: Array[Curve3D] = []
 var gaps: Array[Dictionary] = []
 var length: float
+var bank_by_z: Dictionary = {}
 
 func height_at_z(z: float) -> float:
 	var c := Rules.kart
@@ -14,9 +15,11 @@ func height_at_z(z: float) -> float:
 func _ready() -> void:
 	var layout: Array[Vector2] = [Vector2(0,20),Vector2(0,-45),Vector2(24,-110),Vector2(-24,-180),
 		Vector2(26,-245),Vector2(0,-305),Vector2(0,-385),Vector2(25,-430),Vector2(0,-500),
-		Vector2(65,-550),Vector2(90,-610),Vector2(65,-670),Vector2(0,-720),Vector2(-26,-760),
-		Vector2(0,-790),Vector2(0,-870),Vector2(-24,-910),Vector2(0,-950),Vector2(-65,-1010),
-		Vector2(-100,-1080),Vector2(-100,-1150),Vector2(-65,-1220),Vector2(0,-1290),
+		Vector2(22,-516),Vector2(32,-525),Vector2(22,-536),Vector2(0,-550),
+		Vector2(-42,-605),Vector2(-42,-655),Vector2(0,-720),Vector2(-26,-760),
+		Vector2(0,-790),Vector2(0,-870),Vector2(-24,-910),Vector2(0,-950),Vector2(30,-995),
+		Vector2(0,-1040),Vector2(-24,-1055),Vector2(-32,-1065),Vector2(-24,-1078),Vector2(0,-1090),
+		Vector2(34,-1150),Vector2(-30,-1210),Vector2(0,-1290),
 		Vector2(0,-1340),Vector2(0,-1430),Vector2(0,-1510),Vector2(26,-1570),Vector2(-26,-1630),
 		Vector2(0,-1690),Vector2(0,-1790)]
 	var points: Array[Vector3] = []
@@ -24,16 +27,17 @@ func _ready() -> void:
 		points.append(Vector3(p.x,height_at_z(p.y),p.y))
 	curve = make_curve(points)
 	length = curve.get_baked_length()
+	_bake_banks()
 	for z in Rules.kart.jump_z:
 		gaps.append({"front_z":float(z),"back_z":float(z)-float(Rules.kart.jump_gap_length)})
-	branches.append(make_curve([Vector3(0,height_at_z(-500),-500),Vector3(0,height_at_z(-720),-720)]))
-	branches.append(make_curve([Vector3(0,height_at_z(-950),-950),Vector3(0,height_at_z(-1290),-1290)]))
+	branches.append(make_curve([Vector3(0,height_at_z(-500),-500),Vector3(0,height_at_z(-550),-550)]))
+	branches.append(make_curve([Vector3(0,height_at_z(-1040),-1040),Vector3(0,height_at_z(-1090),-1090)]))
 	for choice in 3:
 		var route_points: Array[Vector3] = []
 		for p in points:
-			if choice==1 and p.z< -500 and p.z> -720:
+			if choice==1 and p.z< -500 and p.z> -550:
 				continue
-			if choice==2 and p.z< -950 and p.z> -1290:
+			if choice==2 and p.z< -1040 and p.z> -1090:
 				continue
 			route_points.append(p)
 		routes.append(make_curve(route_points))
@@ -41,7 +45,7 @@ func _ready() -> void:
 	for branch in branches:
 		_build_road(branch,true)
 	var b := LevelBuilder.new(self)
-	b.signpost(Vector3(4,height_at_z(-970)+4,-970),"SKY THREAD\nVery narrow tape shortcut")
+	b.signpost(Vector3(4,height_at_z(-1048)+4,-1048),"SKY THREAD\nVery narrow tape shortcut")
 	b.signpost(Vector3(4,height_at_z(-520)+4,-520),"NEEDLE'S EYE\nBalance on the sticky tape")
 	for gap in gaps:
 		var z: float = gap.front_z
@@ -49,7 +53,16 @@ func _ready() -> void:
 		b.signpost(approach+Vector3(-5,3,11),"JUMP THE GAP\nA / Space")
 		var marker := b.box(approach+Vector3.UP*0.03,Vector3(4.6,0.04,0.18),Color("f3c441"),[],0)
 		marker.rotation.x = -atan((float(Rules.kart.start_height)-float(Rules.kart.finish_height))/(float(Rules.kart.start_z)-float(Rules.kart.end_z)))
-	b.signpost(Vector3(-5,height_at_z(-1320)+3,-1320),"THE SQUEEZE\nB / Q: charge into other marbles")
+	for section in Rules.kart.narrow_sections:
+		var z: float = section.front+10
+		var point := curve.sample_baked(curve.get_closest_offset(Vector3(0,height_at_z(z),z)))
+		b.signpost(point+Vector3(-5,3,0),"QUICK SQUEEZE\nLT / S: brake   B / Q: charge")
+	var bowl := curve.sample_baked(curve.get_closest_offset(Vector3(-42,height_at_z(-600),-600)))
+	b.signpost(bowl+Vector3(-6,4,0),"BUTTON BOWL\nBanked passing bend")
+	for zone in Rules.kart.technical_zones:
+		var z: float = zone.front+22
+		var p := curve.sample_baked(curve.get_closest_offset(Vector3(0,height_at_z(z),z)))
+		b.signpost(p+Vector3(-6,3,0),"BANKED HAIRPIN\nLT / S: brake - tape cuts inside")
 	_scenery(b)
 
 static func make_curve(points: Array[Vector3]) -> Curve3D:
@@ -57,18 +70,54 @@ static func make_curve(points: Array[Vector3]) -> Curve3D:
 	c.bake_interval = 1.0
 	for i in points.size():
 		var handle := (points[mini(points.size()-1,i+1)]-points[maxi(0,i-1)])/6.0
-		if points[i].z in [-500.0,-720.0,-950.0,-1290.0]:
+		if points[i].z in Rules.kart.tape_joins:
 			# Matching, downhill fork tangents for road and narrow tape.
-			handle = Vector3(0,-25.0*(float(Rules.kart.start_height)-float(Rules.kart.finish_height))/(float(Rules.kart.start_z)-float(Rules.kart.end_z)),-25)
+			handle = Vector3(0,-float(Rules.kart.fork_handle_length)*(float(Rules.kart.start_height)-float(Rules.kart.finish_height))/(float(Rules.kart.start_z)-float(Rules.kart.end_z)),-float(Rules.kart.fork_handle_length))
 		c.add_point(points[i],-handle,handle)
 	return c
 
 func tangent(c: Curve3D, s: float) -> Vector3:
 	return (c.sample_baked(minf(c.get_baked_length(),s+1))-c.sample_baked(maxf(0,s-1))).normalized()
 
+func _bake_banks() -> void:
+	var raw: Dictionary = {}
+	var c := Rules.kart
+	for z in range(int(c.start_z),int(c.end_z)-1,-1):
+		var s := curve.get_closest_offset(Vector3(0,height_at_z(z),z))
+		var a := tangent(curve,maxf(0,s-8))
+		var b := tangent(curve,minf(length,s+8))
+		a.y = 0
+		b.y = 0
+		var curvature := a.normalized().signed_angle_to(b.normalized(),Vector3.UP)/16.0
+		raw[z] = clampf(curvature*float(c.bank_curvature_scale),-deg_to_rad(float(c.bank_max_degrees)),deg_to_rad(float(c.bank_max_degrees)))
+	for z in raw:
+		var sum := 0.0
+		var count := 0
+		for dz in range(-int(c.bank_smoothing),int(c.bank_smoothing)+1):
+			if raw.has(z+dz):
+				sum += float(raw[z+dz])
+				count += 1
+		var mask := 1.0
+		for fork in c.tape_joins:
+			mask = minf(mask,clampf((absf(float(z)-float(fork))-float(c.bank_fork_clearance))/float(c.bank_fork_fade),0,1))
+		for jump_z in c.jump_z:
+			var distance := minf(absf(float(z)-float(jump_z)),absf(float(z)-float(jump_z)+float(c.jump_gap_length)))
+			mask = minf(mask,clampf((distance-10)/10,0,1))
+		bank_by_z[z] = sum/maxi(1,count)*mask
+
+func bank_at_z(z: float) -> float:
+	var lo := int(floorf(z))
+	return lerpf(float(bank_by_z.get(lo,0)),float(bank_by_z.get(lo+1,0)),z-lo)
+
 func road_up(c: Curve3D, s: float) -> Vector3:
+	var p := c.sample_baked(s)
 	var slope := (float(Rules.kart.start_height)-float(Rules.kart.finish_height))/(float(Rules.kart.start_z)-float(Rules.kart.end_z))
-	return Vector3(0,1,-slope).normalized()
+	var bank := bank_at_z(p.z)
+	for branch in branches:
+		if p.distance_to(branch.sample_baked(branch.get_closest_offset(p)))<0.1:
+			bank = 0
+	var right := tangent(c,s).cross(Vector3.UP).normalized()
+	return Vector3(-right.x*tan(bank),1,-slope-right.z*tan(bank)).normalized()
 
 func nearest_road(p: Vector3) -> Vector3:
 	var best := curve.sample_baked(curve.get_closest_offset(p))
@@ -89,8 +138,15 @@ func lane_factor(z: float) -> float:
 
 func width_at_z(z: float) -> float:
 	var c := Rules.kart
-	var distance := maxf(0,maxf(z-float(c.pinch_start_z),float(c.pinch_end_z)-z))
-	return lerpf(float(c.pinch_width),float(c.track_width),clampf(distance/float(c.pinch_taper),0,1))
+	var width := float(c.track_width)
+	for section in c.narrow_sections:
+		var distance := maxf(0,maxf(z-float(section.front),float(section.back)-z))
+		width = minf(width,lerpf(float(section.width),float(c.track_width),clampf(distance/float(c.pinch_taper),0,1)))
+	for section in c.passing_sections:
+		var distance := maxf(0,maxf(z-float(section.front),float(section.back)-z))
+		if distance<12:
+			width = maxf(width,lerpf(float(section.width),float(c.track_width),clampf(distance/12,0,1)))
+	return width
 
 func _build_road(c: Curve3D, branch: bool) -> void:
 	var b := LevelBuilder.new(self)
@@ -120,8 +176,8 @@ func _build_road(c: Curve3D, branch: bool) -> void:
 			_flush_deck(deck,material,branch,c)
 			deck.clear()
 		var wall_ok := floor_ok and not branch
-		for fork in [-500.0,-720.0,-950.0,-1290.0]:
-			if absf(z-fork)<24:
+		for fork in Rules.kart.tape_joins:
+			if absf(z-float(fork))<10:
 				wall_ok = false
 		if wall_ok:
 			if walls.is_empty():
@@ -139,7 +195,9 @@ func _build_road(c: Curve3D, branch: bool) -> void:
 				continue
 			for side in [-1.0,1.0]:
 				var foot: Vector3 = p+tangent(c,s).cross(Vector3.UP).normalized()*float(side)*(width_at_z(p.z)/2-0.2)
-				b.box(foot-Vector3(0,4,0),Vector3(0.4,8,0.4),Color("a88252"),[],0)
+				foot.y = height_at_z(foot.z)+float(side)*(width_at_z(p.z)/2-0.2)*tan(bank_at_z(p.z))
+				var support_h := 8.0+foot.y-height_at_z(foot.z)
+				b.box(foot-Vector3(0,support_h/2,0),Vector3(0.4,support_h,0.4),Color("a88252"),[],0)
 
 func _flush_deck(path: Array[Vector3], material: Material, branch: bool, c: Curve3D) -> void:
 	if path.size()<2:
@@ -165,12 +223,14 @@ func _sweep(path: Array[Vector3], profile: Array, material: Material, groups: Ar
 		var width := width_at_z(p.z)
 		if branch:
 			var s := c.get_closest_offset(p)
-			width = lerpf(float(Rules.kart.track_width),float(Rules.kart.shortcut_width),clampf(minf(s,c.get_baked_length()-s)/20,0,1))
+			width = lerpf(float(Rules.kart.track_width),float(Rules.kart.shortcut_width),clampf(minf(s,c.get_baked_length()-s)/float(Rules.kart.tape_flare_length),0,1))
 		for q: Vector2 in profile:
 			st.set_uv(Vector2(q.x,float(i)*0.2))
 			var vertex := p+right*q.x*(1.0 if fixed_width else width/2)
-			# Every deck shares one descending plane, including overlapping fork joins.
-			vertex.y = height_at_z(vertex.z)+q.y
+			# Forks/tape share a flat join; actual curved decks tilt up on the outside.
+			var bank := 0.0 if branch else bank_at_z(p.z)
+			var lateral := q.x*(1.0 if fixed_width else width/2)
+			vertex.y = height_at_z(vertex.z)+lateral*tan(bank)+q.y
 			st.add_vertex(vertex)
 	var m := profile.size()
 	for i in path.size()-1:
@@ -232,5 +292,8 @@ func _scenery(b: LevelBuilder) -> void:
 	b.signpost(Vector3(0,11,-1800), "THE SEWING BOX")
 	for x in [-6,6]:
 		b.box(Vector3(x,13,-1765),Vector3(0.6,10,0.6),Color("e5c384"),[],0)
-	b.box(Vector3(0,17.5,-1765),Vector3(13,2,0.3),Color("30b6bb"),[],0)
+	var finish_bar := b.box(Vector3(0,17.5,-1765),Vector3(13,2,0.3),Color("30b6bb"),[],0)
+	(finish_bar.get_child(1) as MeshInstance3D).material_override = CraftMat.felt(Color("30b6bb"))
+	for child in finish_bar.get_children().slice(2):
+		child.queue_free()
 	b.signpost(Vector3(0,18,-1764),"FINISH")

@@ -4,7 +4,7 @@
   "boost_speed": 36.0,
   "wall_min_outward_speed": 2.5,
   "wall_cooldown": 0.18,
-  "floor_snap": 0.25,
+  "floor_snap": 0.4,
   "air_control": 0.32,
   "recovery_speed_keep": 0.7,
   "recovery_min_speed": 10.0,
@@ -15,23 +15,23 @@
   "bump_cooldown": 0.2,
   "ai_lookahead": 7.0,
   "rival_speeds": [
-    24.5,
-    24.0,
-    23.5
+    30.0,
+    29.0,
+    18.0
   ],
   "rival_offsets": [
     -0.45,
-    0.0,
-    0.45
+    0.35,
+    0.55
   ],
   "countdown_seconds": 3.0,
   "losses_before_skip": 3,
   "track_width": 4.8,
   "shortcut_width": 1.4,
   "wall_height": 1.1,
-  "camera_distance": 7.0,
-  "camera_height": 4.0,
-  "camera_lookahead": 11.0,
+  "camera_distance": 7.5,
+  "camera_height": 3.6,
+  "camera_lookahead": 9.0,
   "camera_follow": 7.0,
   "camera_fov": 72.0,
   "camera_boost_fov": 80.0,
@@ -46,11 +46,9 @@
   "ball_restitution": 0.8,
   "ai_response": 3.0,
   "ai_corner_margin": 0.9,
-  "ai_min_speed": 18.0,
+  "ai_min_speed": 10.0,
   "pinch_width": 1.75,
-  "pinch_start_z": -1340.0,
-  "pinch_end_z": -1430.0,
-  "pinch_taper": 18.0,
+  "pinch_taper": 6.0,
   "jump_trigger_distance": 2.2,
   "jump_gap_length": 8.0,
   "jump_z": [
@@ -62,8 +60,82 @@
   "finish_height": 8.0,
   "start_z": 20.0,
   "end_z": -1790.0,
-  "ai_tape_entry_speed": 12.0,
-  "ai_tape_brake_before": 35.0,
-  "ai_tape_brake_after": 14.0,
-  "ai_curvature_distance": 14.0
+  "ai_tape_entry_speed": 18.0,
+  "ai_tape_brake_before": 12.0,
+  "ai_tape_brake_after": 6.0,
+  "ai_curvature_distance": 14.0,
+  "accelerate_force": 14.0,
+  "brake_deceleration": 32.0,
+  "camera_heading_follow": 5.5,
+  "bank_max_degrees": 28.0,
+  "bank_curvature_scale": 18.0,
+  "bank_sample_step": 2.0,
+  "bank_smoothing": 8,
+  "bank_fork_clearance": 4.0,
+  "bank_fork_fade": 10.0,
+  "tape_joins": [
+    -500.0,
+    -550.0,
+    -1040.0,
+    -1090.0
+  ],
+  "tape_flare_length": 8.0,
+  "fork_handle_length": 4.0,
+  "narrow_sections": [
+    {
+      "front": -278.0,
+      "back": -294.0,
+      "width": 1.8
+    },
+    {
+      "front": -750.0,
+      "back": -766.0,
+      "width": 1.85
+    },
+    {
+      "front": -1355.0,
+      "back": -1373.0,
+      "width": 1.75
+    },
+    {
+      "front": -1401.0,
+      "back": -1417.0,
+      "width": 1.85
+    }
+  ],
+  "passing_sections": [
+    {
+      "front": -590.0,
+      "back": -690.0,
+      "width": 6.8
+    },
+    {
+      "front": -1130.0,
+      "back": -1215.0,
+      "width": 6.4
+    }
+  ],
+  "rival_corner_margins": [
+    1.12,
+    1.02,
+    0.55
+  ],
+  "rival_responses": [
+    3.8,
+    3.5,
+    2.0
+  ],
+  "rival_charge_distance": 3.0,
+  "technical_speed": 10.0,
+  "technical_brake_before": 45.0,
+  "technical_zones": [
+    {
+      "front": -500.0,
+      "back": -550.0
+    },
+    {
+      "front": -1040.0,
+      "back": -1090.0
+    }
+  ]
 }
