@@ -18,7 +18,7 @@
   "sections": [
     {
       "title": "Warp Footing",
-      "hint": "Roll with Shift; hold Q to charge and release to launch. Blink through threads, narrow beams",
+      "hint": "On foot, Q blinks through threads. Roll between the beams. Blink through threads, narrow beams",
       "steps": [
         [
           0.5,
@@ -94,7 +94,7 @@
     },
     {
       "title": "First Thread",
-      "hint": "Roll with Shift; hold Q to charge and release to launch. Blink through threads, narrow beams",
+      "hint": "On foot, Q blinks through threads. Roll between the beams. Blink through threads, narrow beams",
       "steps": [
         [
           -0.5,
@@ -170,7 +170,7 @@
     },
     {
       "title": "Silver Beams",
-      "hint": "Roll with Shift; hold Q to charge and release to launch. Blink through threads, narrow beams",
+      "hint": "On foot, Q blinks through threads. Roll between the beams. Blink through threads, narrow beams",
       "steps": [
         [
           0.5,
@@ -246,7 +246,7 @@
     },
     {
       "title": "Blink Loom",
-      "hint": "Roll with Shift; hold Q to charge and release to launch. Blink through threads, narrow beams",
+      "hint": "On foot, Q blinks through threads. Roll between the beams. Blink through threads, narrow beams",
       "steps": [
         [
           -0.5,
@@ -322,7 +322,7 @@
     },
     {
       "title": "Violet Spindles",
-      "hint": "Roll with Shift; hold Q to charge and release to launch. Blink through threads, narrow beams",
+      "hint": "On foot, Q blinks through threads. Roll between the beams. Blink through threads, narrow beams",
       "steps": [
         [
           0.5,
@@ -398,7 +398,7 @@
     },
     {
       "title": "Top Shuttle",
-      "hint": "Roll with Shift; hold Q to charge and release to launch. Blink through threads, narrow beams",
+      "hint": "On foot, Q blinks through threads. Roll between the beams. Blink through threads, narrow beams",
       "steps": [
         [
           -0.5,
