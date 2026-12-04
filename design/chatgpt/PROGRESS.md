@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Sunken Jewellery Box (23), then Kelp Thread Forest (24), Pearl Throne (25). Finish Bead Reef before Lantern Quilt.
+**Next:** Kelp Thread Forest (24), then Pearl Throne (25). Finish Bead Reef before Lantern Quilt.
 
 ## Done
 
@@ -21,6 +21,7 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 20 Ribbon Lagoon: all seven images saved and deployed. Open ribbon paths, a climbable bead-spiral shell, stage miniatures, two hidden nooks and three raised secret routes. Full hub checks passed (15 checks with the first stage door present, failed=0; the deliberate fall verifies local recovery). The new onward door from Paper Skies also passed in the 25-check hub run. Rendered and inspected.
 - 21 Coral Towers: all seven images saved and deployed. Six sections climb round bead towers in a spiral, with two pin-swing chasms. All sections, three secrets and continuous run passed: 18 checks, failed=0, zero deaths (8,020 continuous ticks); tests also verify a real latch and swing. Render inspection caught a decorative bead protruding through the opening floor; moved every support below its landing before saving.
 - 22 Sequin Shallows: seven images saved and deployed. Six silver/lilac sections swing across open ribbon-water chasms between low sequin pads, around a sequin whale. All sections, secrets and continuous run passed: 22 checks, failed=0, zero deaths (8,095 continuous ticks), including real swing checks in every section. Rendered and inspected.
+- 23 The Sunken Jewellery Box: seven images saved and deployed. Six rising switchback sections of gold clasps and chain-trimmed ledges, two swing chasms, three secrets, and a clockwork flower dancer in the open box. Full test: 18 checks, failed=0, zero deaths (7,935 continuous ticks). Rendered and inspected; dancer motion is driven by physics ticks and resets with each attempt.
 
 ## Choices made
 
@@ -32,7 +33,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 2026-12-03: Raised walking bridges now meet the near edge of their landing, and cut gates sit on level bridge spans. This fixes the little vertical lip that blocked the original Confetti Canyon gate test.
 - 2026-12-03: Turning courses now orient the camera and spawn toward the outgoing route, with gentle guidance at landings. The test driver converts its intended world direction into normal camera-relative stick input. Tests retain the real controls and movement rules.
 - 2026-12-03: Hubs now mix sheltered ground secrets and stepped high secrets; large hub sculptures have matching collision hulls. Arrival terraces give a wider landmark view. Bead pins are grabbed after jumping, so a swing does not accidentally open pin-firing mode.
+- 2026-12-04: Sky strips now use their full image rather than a magnified corner, and the camera's draw distance includes the whole backdrop. This removes the blank rectangular horizon gap on long courses. Distant art is softened to keep nearby landings distinct.
 
 ## Problems
 
-- Remaining 21 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 20 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

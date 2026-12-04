@@ -160,7 +160,9 @@ func _build() -> void:
 	scenery.landmark(Vector3(-22, -2, -12), config.landmark, 0.5)
 	var center := (route_min + route_max) * 0.5
 	center.y = -14
-	scenery.backdrop(center, maxf(100.0, maxf(route_max.x - route_min.x, route_max.z - route_min.z) * 0.65), route_max.y + 45.0)
+	var scenery_extent := maxf(100.0, maxf(route_max.x - route_min.x, route_max.z - route_min.z) * 0.65)
+	rig.cam.far = maxf(500.0, scenery_extent * 4.0 + route_max.y * 2.0 + 100.0)
+	scenery.backdrop(center, scenery_extent, route_max.y + 45.0)
 	kill_y = minf(-15, cursor.y - 24)
 
 func _physics_process(delta: float) -> void:
