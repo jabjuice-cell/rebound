@@ -9,6 +9,7 @@ var folder: String
 var top_mat: Material
 var side_mat: StandardMaterial3D
 var route_motif := ""
+var _lantern_materials: Dictionary = {}
 
 func _init(owner_level: Node3D, config: Dictionary) -> void:
 	level = owner_level
@@ -31,6 +32,10 @@ func _init(owner_level: Node3D, config: Dictionary) -> void:
 			var sky_mat := env.sky.sky_material as ProceduralSkyMaterial
 			sky_mat.sky_top_color = Color(cfg.sky)
 			sky_mat.sky_horizon_color = Color(cfg.sky).lightened(0.2)
+			if cfg.biome == "lantern-quilt" or cfg.slug == "aurora-cardigan":
+				sky_mat.sky_horizon_color = Color(cfg.sky).lightened(0.06)
+				sky_mat.ground_horizon_color = Color(cfg.sky)
+				sky_mat.ground_bottom_color = Color(cfg.sky).darkened(0.25)
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			env.ambient_light_color = Color("fff1d6")
 			env.ambient_light_energy = 0.65
@@ -59,6 +64,19 @@ func craft(color: Color) -> StandardMaterial3D:
 		"bead-reef": return level.b.mat(color)
 	return CraftMat.felt(color)
 
+func accepts_pins() -> bool:
+	return cfg.biome != "bead-reef" or cfg.landmark in ["jewellery", "kelp"]
+
+func lantern_material(color: Color) -> StandardMaterial3D:
+	var key := color.to_html()
+	if _lantern_materials.has(key): return _lantern_materials[key]
+	var material: StandardMaterial3D = CraftMat.paper(color.lightened(0.1)).duplicate() as StandardMaterial3D
+	material.emission_enabled = true
+	material.emission = Color("ffc166")
+	material.emission_energy_multiplier = 0.65
+	_lantern_materials[key] = material
+	return material
+
 func mesh(at: Vector3, shape: Mesh, material: Material, scale_: Vector3 = Vector3.ONE) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = shape
@@ -71,6 +89,7 @@ func mesh(at: Vector3, shape: Mesh, material: Material, scale_: Vector3 = Vector
 func cube(at: Vector3, size: Vector3, color: Color, solid: bool = false) -> Node3D:
 	if solid:
 		var body: StaticBody3D = level.b.box(at, size, color)
+		if accepts_pins(): body.add_to_group("soft")
 		for child in body.get_children():
 			if child is MeshInstance3D: child.material_override = craft(color)
 		return body
@@ -99,6 +118,7 @@ func orb(at: Vector3, size: Vector3, color: Color, solid: bool = false) -> MeshI
 		body.add_child(collision)
 		level.add_child(body)
 		body.position = at
+		if accepts_pins(): body.add_to_group("soft")
 	return visual
 
 func rod(a: Vector3, to: Vector3, radius: float, color: Color) -> MeshInstance3D:
@@ -147,6 +167,7 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 	else:
 		top.size = Vector3(width, 0.012, depth)
 	mesh(at + Vector3(0, 0.008, 0), top, top_mat)
+	if accepts_pins(): body.add_to_group("soft")
 	# Structural craft silhouettes under the quiet, collision-matched landing surface.
 	# These make the route itself belong to its location, rather than floating generic boxes.
 	match route_motif if route_motif != "" else String(cfg.landmark):
@@ -179,7 +200,7 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 		"oyster":
 			orb(at - Vector3(0, 1.6, 0), Vector3(width * 1.3, 2.7, depth * 1.3), Color("ebe6d6"))
 		"dragon":
-			orb(at - Vector3(0, 1.8, 0), Vector3(width * 1.5, 3, depth * 1.5), palette[1])
+			orb(at - Vector3(0, 1.8, 0), Vector3(width * 1.5, 3, depth * 1.5), palette[1]).material_override = lantern_material(palette[1])
 			for side in [-1, 1]: fold(at + Vector3(side * (width / 2.0 + 0.8), -0.5, 0), Vector3(1.5, 2.0, 1.5), palette[2])
 		"yeti":
 			orb(at - Vector3(0, 2.5, 0), Vector3(width * 1.5, 4.5, depth * 1.5), Color("e6e2d5"))
@@ -300,7 +321,7 @@ func prop(at: Vector3, index: int) -> void:
 		"lantern-quilt":
 			rod(at, at + Vector3(0, 4, 0), 0.08, palette[2])
 			var lamp := orb(at + Vector3(0, 3.4, 0), Vector3(1.4, 1.8, 1.4), color)
-			lamp.material_override = level.b.mat(color.lightened(0.4), "glow")
+			lamp.material_override = lantern_material(color)
 		"woolly-winter":
 			rod(at, at + Vector3(0, 2.5, 0), 0.15, palette[2])
 			orb(at + Vector3(0, 2.5, 0), Vector3.ONE * 2, color)
@@ -328,14 +349,27 @@ func hub_details() -> void:
 				var ribbon := cube(Vector3(sin(angle) * 24, 0.025, cos(angle) * 24), Vector3(5, 0.025, 28), palette[1])
 				ribbon.rotation.y = angle
 		"lantern-quilt":
+			var jump_height := float(Rules.physics.foot.jump_height)
+			var house_height := jump_height * 2.5
+			var roof_height := jump_height * 1.25
 			for x in [-30, -15, 15, 30]:
 				for z in [-12, 7]:
-					var p := Vector3(x, 3, z)
-					cube(p, Vector3(8, 6, 8), palette[posmod(x + z, 3)], true)
-					fold(p + Vector3(0, 4.1, 0), Vector3(10, 3, 10), palette[1])
+					var p := Vector3(x, house_height * 0.5, z)
+					cube(p, Vector3(8, house_height, 8), palette[posmod(x + z, 3)], true)
+					var roof := PrismMesh.new()
+					roof.size = Vector3(10, roof_height, 10)
+					var roof_at := Vector3(x, house_height - 0.15 + roof_height * 0.5, z)
+					mesh(roof_at, roof, craft(palette[1]))
+					var roof_body := StaticBody3D.new()
+					var roof_collision := CollisionShape3D.new()
+					roof_collision.shape = roof.create_convex_shape()
+					roof_body.add_child(roof_collision)
+					level.add_child(roof_body)
+					roof_body.position = roof_at
+					roof_body.add_to_group("soft")
 					for side in [-1, 1]: cube(p + Vector3(side * 2, 0, 4.05), Vector3(1.5, 2, 0.08), palette[2])
 			for x in [-40, 0, 40]:
-				for z in [-35, 20, 43]: prop(Vector3(x, 0, z), posmod(x + z, 3))
+				for z in [-35, 20, 43]: prop(Vector3(8 if x == 0 else x, 0, z), posmod(x + z, 3))
 		"woolly-winter":
 			for side in [-1, 1]:
 				var slope: StaticBody3D = level.b.ramp(Vector3(side * 43, 0, 30), Vector3(side * 43, 4, 5), 8, palette[0])
@@ -369,8 +403,12 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 			saved.remove_child(child)
 			miniature.add_child(child)
 			if scale_ < 1.0:
-				if child is CollisionObject3D: child.collision_layer = 0
-				for body in child.find_children("*", "CollisionObject3D", true, false): body.collision_layer = 0
+				if child is CollisionObject3D:
+					child.collision_layer = 0
+					if child.is_in_group("soft"): child.remove_from_group("soft")
+				for body in child.find_children("*", "CollisionObject3D", true, false):
+					body.collision_layer = 0
+					if body.is_in_group("soft"): body.remove_from_group("soft")
 		miniature.scale = Vector3.ONE * scale_
 		miniature.rotation.y = yaw_
 		return
@@ -460,8 +498,11 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 				for y in [9, 15]: orb(at + Vector3(x, y, 1.6), Vector3.ONE * 1.5, a)
 		"dragon":
 			for i in 24:
-				orb(at + Vector3(sin(i * 0.4) * 12, 3 + i * 0.7, cos(i * 0.4) * 9), Vector3(6, 4, 5), palette[i % 3])
+				orb(at + Vector3(sin(i * 0.4) * 12, 3 + i * 0.7, cos(i * 0.4) * 9), Vector3(6, 4, 5), palette[i % 3]).material_override = lantern_material(palette[i % 3])
 			fold(at + Vector3(0, 23, -8), Vector3(10, 5, 8), g)
+			for side in [-1, 1]:
+				orb(at + Vector3(side * 2.3, 24, -3.8), Vector3(1.2, 1.2, 0.4), Color("fff1cf"))
+				orb(at + Vector3(side * 2.3, 24, -3.55), Vector3(0.5, 0.5, 0.2), Color("383252"))
 		"mitten", "hat":
 			orb(at + Vector3(0, 7, 0), Vector3(18, 18, 12), a)
 			if kind == "mitten": orb(at + Vector3(10, 6, 0), Vector3(8, 10, 10), c)

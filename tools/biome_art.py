@@ -21,12 +21,19 @@ def manifest():
             palette=colors.split(',')[0] if stem=='04-top' else colors
             prompt=STYLE+f'{materials[n//10-1]}. Palette: {palette}. '+desc+' No jelly pink or red-and-black decoration.'
             if stem in ['02-wall','03-sky','04-top','05-side']: prompt+=' Flat even lighting, no shadows, no perspective, fills the whole frame, seamless repeating pattern.'
+            if biome=='lantern-quilt':
+                if stem=='01-concept':prompt+=' Set at NIGHT: deep indigo nocturnal sky, tissue lanterns glowing warm amber. Every landing is brightly lit and easy to read. No dark paths or silhouettes.'
+                if stem=='02-wall':prompt+=' Night-town motif on indigo patchwork fabric with warm cream and amber lantern decorations.'
+                if stem=='03-sky':prompt+=' NIGHT panorama only: deep indigo textile sky, small soft stars and distant warm lanterns. No sun, daylight or large foreground platforms. Fill the full height.'
+                if stem in ['06-props','07-landmark']:prompt+=' Luminous craft lanterns photographed in flat studio light on PURE WHITE; no cast shadows.'
             entries.append(dict(biome=biome,number=n,slug=slug,stem=stem,path=f'{base}/{stem}-v1.png',prompt=prompt))
     for i,biome in enumerate(names):
         subjects=[e for e in entries if e['biome']==biome and e['stem']=='01-concept']
         places='; '.join(e['prompt'].split('miniature scene seen from a platformer camera: ')[-1].split('Clear plain')[0] for e in subjects)
         for stem,desc in [('key-art','Wide 16:9 key art, warm light, tilt-shift miniature feel.'),('map','Map-like aerial view of all six distinct places, no labels.'),('materials','Shared material swatch sheet, square calm seamless textures, flat even lighting.'),('props','Eight shared props, pure white background, separate, clean outlines, no shadows.')]:
-            entries.append(dict(biome=biome,number=i*10+10,slug='shared',stem=stem,path=f'output/imagegen/biomes/{biome}/shared/{stem}-v1.png',prompt=STYLE+materials[i]+'. '+desc+' Places: '+places+' No pink or red-and-black decoration.'))
+            prompt=STYLE+materials[i]+'. '+desc+' Places: '+places+' No pink or red-and-black decoration.'
+            if biome=='lantern-quilt' and stem in ['key-art','map']:prompt+=' Set at NIGHT: deep indigo sky, glowing tissue lanterns, every landing warmly and brightly lit.'
+            entries.append(dict(biome=biome,number=i*10+10,slug='shared',stem=stem,path=f'output/imagegen/biomes/{biome}/shared/{stem}-v1.png',prompt=prompt))
     return entries
 
 def install(entry, source, variant='v1'):

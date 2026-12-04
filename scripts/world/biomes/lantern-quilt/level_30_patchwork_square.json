@@ -1,0 +1,25 @@
+{
+  "id": 30,
+  "title": "Patchwork Square",
+  "biome": "lantern-quilt",
+  "slug": "patchwork-square",
+  "hub": 30,
+  "hub_title": "Patchwork Square",
+  "colors": [
+    "6374a4",
+    "e8b65c",
+    "fff0d0"
+  ],
+  "sky": "242c55",
+  "landmark": "clock",
+  "tool": "tape",
+  "layout": "streets",
+  "round": false,
+  "preview": [
+    "chimney",
+    "fish",
+    "quilt",
+    "moon",
+    "dragon"
+  ]
+}

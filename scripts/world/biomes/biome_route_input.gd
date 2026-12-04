@@ -14,6 +14,7 @@ var used_swing := false
 var used_ball := false
 var used_paint := false
 var used_bounce := false
+var used_tape := false
 var recording: Array = []
 var run: float
 
@@ -24,6 +25,8 @@ func _init(p: Player, points: Array) -> void:
 
 func sample() -> InputFrame:
 	var f := _next_frame()
+	if player.form == Player.Form.MARBLE: used_ball = true
+	if player.taping: used_tape = true
 	# Route coordinates are world-space; the real controller still receives camera-relative stick input.
 	var world_move := Vector3(f.move.x, 0, f.move.y)
 	var right := player.camera_basis.x
@@ -62,6 +65,9 @@ func _next_frame() -> InputFrame:
 	var half_depth: float = float(prev.get("depth", 6.0)) / 2.0
 	var edge := minf(half_width / maxf(absf(travel.x), 0.001), half_depth / maxf(absf(travel.y), 0.001))
 	if mode == "walk": return f
+	if mode == "duck":
+		f.curl_held = true
+		return f
 	if mode == "thread":
 		if action_age == 0 and from_center >= Vector2(pos.x - source.x, pos.z - source.z).length() * 0.5 - 1.0:
 			f.b_pressed = true
@@ -95,7 +101,6 @@ func _next_frame() -> InputFrame:
 			f.checker_pressed = action_age == 8
 			return f
 		f.curl_held = true
-		used_ball = true
 		for pad in player.get_tree().get_nodes_in_group("paintable"):
 			if pad.get("painted"): used_paint = true
 		if player.velocity.y > sqrt(2.0 * Rules.gravity_up * float(Rules.physics.foot.jump_height)):
@@ -106,7 +111,6 @@ func _next_frame() -> InputFrame:
 		return f
 	if mode == "roll" or mode == "charge":
 		f.curl_held = true
-		used_ball = true
 	if mode == "charge":
 		if from_center >= edge - 1.2 and action_age == 0: action_age = 1
 		if action_age > 0:

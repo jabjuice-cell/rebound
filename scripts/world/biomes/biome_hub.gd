@@ -53,11 +53,27 @@ func _build() -> void:
 			doors.append({"pos": pos, "id": id})
 		# Physical miniature previews, offset from the door and its sightline.
 		scenery.landmark(pos + Vector3(8, 0, -7), config.preview[i], 0.3)
-		for pi in 5: b.pip(anchor.lerp(pos, float(pi + 1) / 6.0) + Vector3(0, 1, 0), self)
+		for pi in 5:
+			var pip_offset := Vector3(3.2 if i == 2 else 0, 1, 0)
+			b.pip(anchor.lerp(pos, float(pi + 1) / 6.0) + pip_offset, self)
 		var height: float = [0.0, 1.1, 2.0, 0.0, 2.7][i]
 		var secret := pos + Vector3(-6, height, 6)
 		var steps: Array = []
-		if height > 0:
+		if config.biome == "lantern-quilt" and i == 1:
+			var jump_height := float(Rules.physics.foot.jump_height)
+			var jump_range := float(Rules.physics._derived_reference.flat_jump_max_distance)
+			steps.append({"pos": Vector3(0, 0, 20), "mode": "walk"})
+			steps.append({"pos": Vector3(0, 0, 7), "mode": "walk"})
+			for stair in 4:
+				var y := jump_height * 0.6 * float(stair + 1)
+				if stair == 3: y = jump_height * 2.5 - 0.15
+				var stair_at := Vector3(-(jump_range * 0.58 + stair * jump_range * 0.38), y, 7)
+				scenery.platform(stair_at, jump_range * 0.56, jump_range * 0.56)
+				steps.append({"pos": stair_at, "width": jump_range * 0.56, "depth": jump_range * 0.56, "mode": "jump"})
+				b.pip(stair_at + Vector3(0, 1, 0), self)
+			secret = Vector3(-15, jump_height * 3.75 - 0.15, 7)
+			steps.append({"pos": secret, "width": 10.0, "depth": 10.0, "mode": "walk"})
+		elif height > 0:
 			var step := pos + Vector3(-3, height * 0.4, 6)
 			scenery.platform(step, 3.0, 3.0)
 			steps.append({"pos": step, "width": 3.0, "depth": 3.0, "mode": "jump"})

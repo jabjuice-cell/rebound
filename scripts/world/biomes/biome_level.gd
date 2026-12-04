@@ -73,6 +73,7 @@ func _build() -> void:
 		var points: Array = [{"pos": cursor, "width": 7.0, "depth": 7.0, "mode": "walk"}]
 		scenery.platform(cursor, 7, 7)
 		_section("%d · %s" % [si + 1, desc.title], _section_hint(desc), cursor, Vector2(5, 5), cursor + Vector3(0, 0.85, 0), config.tool)
+		var section_sign: Label3D = find_children("*", "Label3D", true, false).back() as Label3D
 		for ei in desc.steps.size():
 			var step: Array = desc.steps[ei]
 			var mode: String = step[3]
@@ -96,8 +97,8 @@ func _build() -> void:
 			var center_distance := (float(previous.width) + width) / 2.0 + gap
 			var dy := rise * float(step[1])
 			if layout in ["ring", "spiral"] and mode != "charge": dy = maxf(dy, rise * 0.22)
-			if mode in ["cut", "tape", "swing", "thread"]: dy = 0.0
-			if mode in ["cut", "walk"]: center_distance = 7.0
+			if mode in ["cut", "tape", "swing", "thread", "duck"]: dy = 0.0
+			if mode in ["cut", "walk", "duck"]: center_distance = 7.0
 			if mode == "tape": center_distance = (float(previous.width) + width) / 2.0 + float(Rules.physics.tape.bridge_range) * float(step[2])
 			if mode == "swing": center_distance = (float(previous.width) + width) / 2.0 + jump_range * 1.6
 			if mode == "paint":
@@ -108,13 +109,24 @@ func _build() -> void:
 			route_min = route_min.min(cursor)
 			route_max = route_max.max(cursor)
 			scenery.platform(cursor, width, depth, config.get("round", false))
-			if mode in ["walk", "cut"]:
+			if mode in ["walk", "cut", "duck"]:
 				var bridge_width := minf(float(previous.width), width) * (0.3 if config.landmark == "crane" else 0.6)
 				var end := cursor - heading * (width * 0.5 - 0.05)
-				if mode == "walk" and (config.landmark == "kelp" or scenery.route_motif == "kelp"):
+				if mode == "walk" and (config.landmark in ["kelp", "quilt"] or scenery.route_motif in ["kelp", "quilt"]):
 					var rope := b.tightrope(source, end, scenery.palette[2])
 					rope.remove_from_group("resettable")  # this is permanent scenery, not a player-laid temporary stitch
 				else: b.ramp(source, end, bridge_width, scenery.palette[0])
+			if mode == "duck":
+				var mid := source.lerp(cursor, 0.5)
+				var side := Vector3(-heading.z, 0, heading.x)
+				var roof: Node3D = scenery.cube(mid + Vector3(0, float(foot.jump_height) * 0.705, 0), Vector3(width + 1.5, 0.4, 2.2), scenery.palette[1], true)
+				roof.rotation.y = atan2(-heading.x, -heading.z)
+				for direction in [-1, 1]:
+					var post: Node3D = scenery.cube(mid + side * direction * (width * 0.5 + 0.4) + Vector3(0, 0.75, 0), Vector3(0.3, 1.5, 2.2), scenery.palette[2], true)
+					post.rotation.y = roof.rotation.y
+				var cue := b.signpost(mid - side * (width * 0.5 + 1.5) + Vector3(0, 2.6, 0), "Curl under")
+				cue.font_size = 24
+				cue.pixel_size = 0.003
 			if mode == "cut":
 				var mid := source.lerp(cursor, 0.5)
 				var wall := b.paper_wall(mid.x - 3, mid.x + 3, mid.y, mid.y + rise * 2.5, mid.z - 0.1, mid.z + 0.1)
@@ -140,8 +152,7 @@ func _build() -> void:
 		var spawn_transform: Transform3D = sections[si].spawn
 		spawn_transform.basis = Basis(Vector3.UP, atan2(-spawn_direction.x, -spawn_direction.z))
 		sections[si].spawn = spawn_transform
-		var signs := find_children("*", "Label3D", true, false)
-		var sign: Label3D = signs.back() as Label3D
+		var sign: Label3D = section_sign
 		var sign_side := Vector3(-spawn_direction.z, 0, spawn_direction.x).normalized()
 		sign.position = points[0].pos - sign_side * 6.5 + spawn_direction.normalized() * 2.0 + Vector3(0, 2, 0)
 		sign.text = desc.title
@@ -340,7 +351,8 @@ func _autotest_tick() -> void:
 	var modes: Array = []
 	for point in _driver.route: modes.append(point.get("mode", "walk"))
 	if "swing" in modes: check(_driver.used_swing, "real pin latch and swing used")
-	if "roll" in modes or "charge" in modes: check(_driver.used_ball, "Marble used on the rolling route")
+	if "roll" in modes or "charge" in modes or "duck" in modes: check(_driver.used_ball, "real Marble form used on the route")
+	if "tape" in modes: check(_driver.used_tape, "real sticky tape bridge laid")
 	if "paint" in modes: check(_driver.used_paint and _driver.used_bounce, "painted primed pad and took a real jelly bounce")
 	if _test_case >= routes.size() and _test_case < routes.size() + secret_routes.size():
 		var secret: Node = secrets[_test_case - routes.size()]

@@ -26,3 +26,4 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | ../biomes/bead-reef | The Sunken Jewellery Box | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/bead-reef/23-the-sunken-jewellery-box |
 | ../biomes/bead-reef | Kelp Thread Forest | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/bead-reef/24-kelp-thread-forest |
 | ../biomes/bead-reef | The Pearl Throne | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/bead-reef/25-the-pearl-throne |
+| ../biomes/lantern-quilt | Patchwork Square | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/lantern-quilt/30-patchwork-square |

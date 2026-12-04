@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Lantern Quilt shared kit and Patchwork Square (30), then Rooftop Row (31), Night Market (32), Washing Line Lane (33), Moon Canal (34), Festival of Lanterns (35). Keep the night sky dark and the paths warm and clear.
+**Next:** Rooftop Row (31), then Night Market (32), Washing Line Lane (33), Moon Canal (34), Festival of Lanterns (35). Keep the night sky dark and the paths warm and clear.
 
 ## Done
 
@@ -25,6 +25,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 24 Kelp Thread Forest: seven images saved and deployed. Six rising green/amber sections mix tall swings and the game's real 0.3 m yarn tightropes. The fixed strands survive checkpoint resets. All section routes, three secrets and continuous run passed: 22 checks, failed=0, zero deaths (8,103 continuous ticks); each section verifies a real swing. Rendered and inspected.
 - 25 The Pearl Throne: all seven images saved and deployed. Eight sections combine bead tops, long swings, chain ledges and a tightrope; a four-step approach ends on the real pearl's crown. Full test: 26 checks, failed=0, zero deaths. The continuous run also passed after rotating the finish flag to face the approach (11,352 ticks; four follow-up checks). Start and pearl-crown views inspected.
 - **Bead Reef complete:** six playable places, 46 art slots and 36 deployed assets. All 129 biome checks passed, as did Board 1, movement and debug-menu regressions. Evidence: `design/chatgpt/test-results/bead-reef.json`. Shared sheets, concepts, in-game views and repeated-tile previews were inspected; dimension and edge checks report zero issues in `output/biome-review/bead-reef/`.
+- Lantern Quilt shared kit: all four images saved, explicitly set at night with warm, readable paths.
+- 30 Patchwork Square: seven images saved and deployed. A night town with real sloping roof collision, a lantern clock tower, five secrets including a rooftop route, and stage-preview miniatures. All initial exploration checks passed (13 checks, failed=0; one deliberate fall). The new onward connection from Ribbon Lagoon also passed. Arrival view rendered and inspected; street lamps and pips were moved off the central sightline.
 
 ## Choices made
 
@@ -38,7 +40,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 2026-12-03: Hubs now mix sheltered ground secrets and stepped high secrets; large hub sculptures have matching collision hulls. Arrival terraces give a wider landmark view. Bead pins are grabbed after jumping, so a swing does not accidentally open pin-firing mode.
 - 2026-12-04: Sky strips now use their full image rather than a magnified corner, and the camera's draw distance includes the whole backdrop. This removes the blank rectangular horizon gap on long courses. Distant art is softened to keep nearby landings distinct.
 - 2026-12-04: World signs now show just the section name, placed outside the route; the HUD gives one short action and Help retains the full explanation. Finales have visible approaches onto their landmark crowns, and finish flags face the incoming path.
+- 2026-12-04: Lantern Quilt uses a genuinely dark sky and ground horizon, cream-lit landings and warm paper lantern materials. Soft paper, wool and cloth surfaces accept pins; tiny decorative stage previews do not advertise fake pin targets.
 
 ## Problems
 
-- Remaining 18 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 17 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
