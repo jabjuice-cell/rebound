@@ -342,7 +342,11 @@ func prop(at: Vector3, index: int) -> void:
 			for i in 5: rod(at + Vector3(-0.8 + i * 0.4, 3, 0), at + Vector3(-0.8 + i * 0.4, 0.7 + (i % 3) * 0.4, 0), 0.06, palette[1])
 			return
 		"cardigan":
-			LevelBuilder.sewing_button(level, at + Vector3(0, 0.3, 0), 1.2, color)
+			# Upright button flowers cannot be mistaken for a second jump route.
+			rod(at, at + Vector3(0, 1.5, 0), 0.045, palette[1])
+			orb(at + Vector3(0, 1.5, 0), Vector3(2.4, 2.4, 0.25), color)
+			for x in [-0.3, 0.3]:
+				for y in [-0.3, 0.3]: orb(at + Vector3(x, 1.5 + y, 0.15), Vector3(0.2, 0.2, 0.04), Color("3b4962"))
 			return
 		"chalk":
 			for i in 3: cube(at + Vector3((i - 1) * 0.55, 1 + i * 0.2, 0), Vector3(0.45, 2 + i * 0.4, 0.45), palette[i])
@@ -571,7 +575,12 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 			for puff in 3: orb(at + Vector3(puff * 0.5, 15 + puff * 2.2, -6), Vector3.ONE * (2.5 + puff * 0.5), Color("fff1d6"))
 		"cardigan":
 			cube(at + Vector3(0, 12, 0), Vector3(20, 28, 5), a)
-			for i in 7: orb(at + Vector3(0, 2 + i * 4, 3), Vector3(3, 3, 0.5), g)
+			cube(at + Vector3(0, 12, 2.6), Vector3(3.5, 28, 0.15), c)
+			for i in 7:
+				orb(at + Vector3(0, 2 + i * 4, 3), Vector3(3, 3, 0.5), g)
+				for x in [-0.4, 0.4]:
+					for y in [-0.4, 0.4]: orb(at + Vector3(x, 2 + i * 4 + y, 3.28), Vector3(0.25, 0.25, 0.05), Color("3b4962"))
+			for side in [-1, 1]: cube(at + Vector3(side * 6, 5, 2.65), Vector3(4, 4, 0.2), c)
 			for side in [-1, 1]: rod(at + Vector3(side * 8, 22, 0), at + Vector3(side * 18, 10, 0), 3.4, c)
 		"yeti":
 			orb(at + Vector3(0, 8, 0), Vector3(24, 16, 20), a)

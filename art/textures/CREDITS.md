@@ -36,3 +36,4 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | ../biomes/woolly-winter | Pom-Pom Slopes | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/woolly-winter/41-pom-pom-slopes |
 | ../biomes/woolly-winter | Icicle Loom | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/woolly-winter/42-icicle-loom |
 | ../biomes/woolly-winter | Scarf Railway | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/woolly-winter/43-scarf-railway |
+| ../biomes/woolly-winter | Aurora Cardigan | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/woolly-winter/44-aurora-cardigan |

@@ -26,6 +26,8 @@ def manifest():
                 if stem=='02-wall':prompt+=' Night-town motif on indigo patchwork fabric with warm cream and amber lantern decorations.'
                 if stem=='03-sky':prompt+=' NIGHT panorama only: deep indigo textile sky, small soft stars and distant warm lanterns. No sun, daylight or large foreground platforms. Fill the full height.'
                 if stem in ['06-props','07-landmark']:prompt+=' Luminous craft lanterns photographed in flat studio light on PURE WHITE; no cast shadows.'
+            if n==44 and stem in ['01-concept','02-wall','03-sky']:
+                prompt+=' Set at NIGHT under northern lights: dark navy textile sky, sweeping aurora-green and lilac wool ribbons. Button landing faces stay warmly lit, plain and easy to see. No daylight or sun.'
             entries.append(dict(biome=biome,number=n,slug=slug,stem=stem,path=f'{base}/{stem}-v1.png',prompt=prompt))
     for i,biome in enumerate(names):
         subjects=[e for e in entries if e['biome']==biome and e['stem']=='01-concept']

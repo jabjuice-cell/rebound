@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Aurora Cardigan (44), then The Knitted Yeti (45).
+**Next:** The Knitted Yeti (45), then Woolly Winter review and regressions.
 
 ## Done
 
@@ -47,6 +47,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 43 Scarf Railway: seven images saved and deployed. Six forest-green/mustard/cream sections roll along three narrow wool scarf roads per section, hop train-car landings and charge over drops. The locomotive has a rounded boiler, cab windows, wheels and wool smoke. All sections, three secrets and continuous route passed: 29 checks, failed=0, zero deaths (9,628 continuous ticks). Imported, rendered and inspected.
 
+- 44 Aurora Cardigan: seven images saved and deployed, with explicit night skies and green/lilac aurora ribbons. Six climbing sections use round button landings and foot jumps; upright button flowers mark the sides without suggesting false landing pads. The real 3D cardigan has a placket, pockets and four-hole buttons. All sections, three secrets and continuous route passed: 15 checks, failed=0, zero deaths (8,003 continuous ticks). Imported, rendered and inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -72,4 +74,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- Remaining 8 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 7 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
