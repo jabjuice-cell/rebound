@@ -12,6 +12,8 @@ def save(n):
     data=next((ROOT/'scripts/world/biomes').glob(f'*/level_{n}_*.json'))
     cfg=json.loads(data.read_text(encoding='utf-8'))
     paths=['design/chatgpt/PROGRESS.md','art/textures/CREDITS.md','scripts/world/board_base.gd']
+    report=f'design/chatgpt/test-results/{cfg["biome"]}.json'
+    if (ROOT/report).exists():paths.append(report)
     paths += [p.relative_to(ROOT).as_posix() for p in data.parent.glob(f'level_{n}_*')]
     paths += [p.relative_to(ROOT).as_posix() for p in (ROOT/'scenes/levels').glob(f'level_{n}_*.tscn')]
     paths += [f'art/biomes/{cfg["biome"]}/{cfg["slug"]}']

@@ -18,7 +18,9 @@ func _init(owner_level: Node3D, config: Dictionary) -> void:
 		palette.append(Color(c))
 	var plain := ShaderMaterial.new()
 	plain.shader = load("res://shaders/biome_top.gdshader")
-	plain.set_shader_parameter("paper_tint", palette[0].lightened(0.25))
+	var landing_color := palette[0].lightened(0.25)
+	if cfg.biome == "lantern-quilt": landing_color = palette[1].lerp(Color("fff1c9"), 0.65)
+	plain.set_shader_parameter("paper_tint", landing_color)
 	var top_path := folder + "04-top.jpg"
 	if ResourceLoader.exists(top_path): plain.set_shader_parameter("source_texture", load(top_path))
 	top_mat = plain
@@ -81,7 +83,7 @@ func orb(at: Vector3, size: Vector3, color: Color, solid: bool = false) -> MeshI
 	shape.radius = 0.5
 	shape.height = 1.0
 	var visual := mesh(at, shape, craft(color), size)
-	if int(cfg.id) % 10 == 0 and (solid or maxf(size.x, maxf(size.y, size.z)) > 3.0):
+	if solid or (int(cfg.id) % 10 == 0 and maxf(size.x, maxf(size.y, size.z)) > 3.0):
 		# Explorers can stand on the large hub sculptures; previews disable these hulls below.
 		var body := StaticBody3D.new()
 		var collision := CollisionShape3D.new()
@@ -411,7 +413,7 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 				var bead_pos := Vector3(cos(angle) * (3 + t * 9), 3 + sin(t * PI) * 6, sin(angle) * (3 + t * 9))
 				if kind == "shell": bead_pos = Vector3(cos(angle) * (3 + t * 9), 11 + sin(angle) * (3 + t * 9), cos(t * PI) * 2)
 				orb(at + bead_pos, Vector3.ONE * (1.6 + t * (1.0 if kind == "shell" else 2.0)), c if i % 2 else a, true)
-			orb(at + Vector3(0, 11 if kind == "shell" else 7, 0), Vector3.ONE * 5, g)
+			orb(at + Vector3(0, 11 if kind == "shell" else 7, 0), Vector3.ONE * 5, a if kind == "oyster" else g, true)
 		"coral":
 			for branch in 7:
 				for j in 8:

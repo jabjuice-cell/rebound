@@ -1,0 +1,242 @@
+[
+  {
+    "label": "level-20",
+    "passed": true,
+    "seconds": 41.94,
+    "summaries": [
+      "AUTOTEST DONE deaths=1 checks=23 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: door 21 points to a real scene",
+      "CHECK OK: door 22 points to a real scene",
+      "CHECK OK: door 23 points to a real scene",
+      "CHECK OK: door 24 points to a real scene",
+      "CHECK OK: door 25 points to a real scene",
+      "CHECK OK: door 0 points to a real scene",
+      "CHECK OK: hub route 1 reached safely",
+      "CHECK OK: hub route 2 reached safely",
+      "CHECK OK: hub route 3 reached safely",
+      "CHECK OK: hub route 4 reached safely",
+      "CHECK OK: hub route 5 reached safely",
+      "CHECK OK: hub route 6 reached safely",
+      "CHECK OK: hub route 7 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 8 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 9 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 10 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 11 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: fall recovery stays local"
+    ]
+  },
+  {
+    "label": "level-21",
+    "passed": true,
+    "seconds": 67.89,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=18 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1268 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1288 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1363 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 4 arrived standing, no deaths (1326 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1395 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 6 arrived standing, no deaths (1364 ticks)",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (8020 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-22",
+    "passed": true,
+    "seconds": 64.04,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=22 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1303 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 2 arrived standing, no deaths (1321 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 3 arrived standing, no deaths (1337 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 4 arrived standing, no deaths (1355 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 5 arrived standing, no deaths (1373 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 6 arrived standing, no deaths (1390 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (8095 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-23",
+    "passed": true,
+    "seconds": 60.46,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=18 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1256 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1275 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1367 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 4 arrived standing, no deaths (1314 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1379 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 6 arrived standing, no deaths (1352 ticks)",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (7935 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-24",
+    "passed": true,
+    "seconds": 83.61,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=22 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1310 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 2 arrived standing, no deaths (1325 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 3 arrived standing, no deaths (1341 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 4 arrived standing, no deaths (1356 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 5 arrived standing, no deaths (1372 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 6 arrived standing, no deaths (1386 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (8103 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-25",
+    "passed": true,
+    "seconds": 101.83,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=26 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1310 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 2 arrived standing, no deaths (1332 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 3 arrived standing, no deaths (1346 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 4 arrived standing, no deaths (1366 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 5 arrived standing, no deaths (1381 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 6 arrived standing, no deaths (1402 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 7 arrived standing, no deaths (1398 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 8 arrived standing, no deaths (1802 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 11 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 12 arrived standing, no deaths (11352 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "autotest-board",
+    "passed": true,
+    "seconds": 19.56,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=10 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: S1 solved t=854",
+      "CHECK OK: S2 solved t=365",
+      "CHECK OK: S3 solved t=606",
+      "CHECK OK: S4 solved t=589",
+      "CHECK OK: S5 solved t=1424",
+      "CHECK OK: S6 solved t=1017",
+      "CHECK OK: board-clear card shown",
+      "CHECK OK: T1 notch reachable t=41",
+      "CHECK OK: T2 nook reachable t=315",
+      "CHECK OK: T3 skyline reachable t=168"
+    ]
+  },
+  {
+    "label": "autotest",
+    "passed": true,
+    "seconds": 2.89,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=1 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: move check: no deaths and a PERFECT tap (deaths=0)"
+    ]
+  },
+  {
+    "label": "autotest-debug",
+    "passed": true,
+    "seconds": 2.04,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=2 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: F2 opens the menu and pauses the game",
+      "CHECK OK: Esc closes it and the game carries on",
+      "CHECK OK: picking Yeo-Yo switches character",
+      "CHECK OK: gamepad: both sticks open the menu",
+      "CHECK OK: gamepad: B closes it",
+      "CHECK OK: gamepad: D-pad and A pick Knit",
+      "CHECK OK: picking Board 1 loads it",
+      "CHECK OK: still Yeo-Yo, not paused",
+      "CHECK OK: picking the Move Lab loads it",
+      "CHECK OK: still Yeo-Yo, straight into play (no opening menu)"
+    ]
+  }
+]

@@ -40,6 +40,16 @@ func _ready() -> void:
 		player.respawn(sections[review_section].spawn, 0)
 		_face_route(review_section)
 		rig.snap_to_target()
+	if "--review-goal" in args and not "--autotest-level" in args:
+		# Visual inspection only: autotests always start at real checkpoints and traverse every obstacle.
+		var last_route: Array = routes.back()
+		var review_direction: Vector3 = last_route[-1].pos - last_route[-2].pos
+		review_direction.y = 0
+		var review_yaw := atan2(-review_direction.x, -review_direction.z)
+		enter_section(sections.size() - 1, true)
+		player.respawn(Transform3D(Basis(Vector3.UP, review_yaw), last_route[-2].pos + Vector3(0, 0.85, 0)), 0)
+		rig.yaw = review_yaw
+		rig.snap_to_target()
 	if "--no-ui" in args: hud.visible = false
 	_autotest = "--autotest-level" in args
 	_trace = "--trace" in args
@@ -62,7 +72,7 @@ func _build() -> void:
 			if not motifs.is_empty(): scenery.route_motif = motifs[si % motifs.size()]
 		var points: Array = [{"pos": cursor, "width": 7.0, "depth": 7.0, "mode": "walk"}]
 		scenery.platform(cursor, 7, 7)
-		_section("%d · %s" % [si + 1, desc.title], desc.hint, cursor, Vector2(5, 5), cursor + Vector3(0, 0.85, 0), config.tool)
+		_section("%d · %s" % [si + 1, desc.title], _section_hint(desc), cursor, Vector2(5, 5), cursor + Vector3(0, 0.85, 0), config.tool)
 		for ei in desc.steps.size():
 			var step: Array = desc.steps[ei]
 			var mode: String = step[3]
@@ -130,6 +140,13 @@ func _build() -> void:
 		var spawn_transform: Transform3D = sections[si].spawn
 		spawn_transform.basis = Basis(Vector3.UP, atan2(-spawn_direction.x, -spawn_direction.z))
 		sections[si].spawn = spawn_transform
+		var signs := find_children("*", "Label3D", true, false)
+		var sign: Label3D = signs.back() as Label3D
+		var sign_side := Vector3(-spawn_direction.z, 0, spawn_direction.x).normalized()
+		sign.position = points[0].pos - sign_side * 6.5 + spawn_direction.normalized() * 2.0 + Vector3(0, 2, 0)
+		sign.text = desc.title
+		sign.font_size = 24
+		sign.pixel_size = 0.004
 		# Optional secret: three independent out-and-back detours, always from a checkpoint.
 		if si in [0, section_count / 2, section_count - 1]:
 			var start: Dictionary = points[0]
@@ -141,8 +158,32 @@ func _build() -> void:
 			secret_routes.append({"section": si, "points": [start, {"pos": secret_pos, "width": 4.0, "depth": 4.0, "mode": "jump"}, return_pad]})
 			scenery.prop(secret_pos + Vector3(-3, 0, 0), si)
 			# The prop on the secret shelf is its clue; route pips stay at twenty per section.
+	# Final landmarks have a short visible approach onto their crown, rather than a flag beside a prop.
+	var finale_direction := Vector3.ZERO
+	if int(config.id) % 10 == 5 and config.landmark != "castle":
+		finale_direction = cursor - (route_min + route_max) * 0.5
+		finale_direction.y = 0
+		if finale_direction.length() < 1: finale_direction = Vector3.FORWARD
+		finale_direction = finale_direction.normalized()
+		scenery.route_motif = config.landmark
+		for i in 4:
+			cursor += finale_direction * 3.75 + Vector3(0, 0.625, 0)
+			var width := 3.0 if i == 3 else 4.0
+			scenery.platform(cursor, width, width, true)
+			routes.back().append({"pos": cursor, "width": width, "depth": width, "mode": "jump"})
+			route_min = route_min.min(cursor)
+			route_max = route_max.max(cursor)
 	# Last route ends on a broad rest pad and a flag; no invisible exit conditions.
+	var finish_group := Node3D.new()
+	add_child(finish_group)
+	finish_group.position = cursor
+	var finish_child_start := get_child_count()
 	b.finish(cursor, self)
+	var finish_parts := get_children().slice(finish_child_start)
+	for part in finish_parts: part.reparent(finish_group, true)
+	var finish_route: Array = routes.back()
+	var finish_direction: Vector3 = finish_route[-1].pos - finish_route[-2].pos
+	finish_group.rotation.y = atan2(-finish_direction.x, -finish_direction.z)
 	var landmark_pos := cursor + Vector3(14, -3, -7)
 	if config.get("layout", "") in ["ring", "spiral", "switchback"]:
 		landmark_pos = (route_min + route_max) * 0.5
@@ -155,6 +196,13 @@ func _build() -> void:
 		final_direction = final_direction.normalized()
 		landmark_pos = cursor + final_direction * 12.0 + Vector3(0, -0.6, 0)
 		landmark_yaw = atan2(-final_direction.x, -final_direction.z)
+		match String(config.landmark):
+			"oyster":
+				landmark_pos = cursor - Vector3(0, 9.5, 0)
+				landmark_yaw += PI  # shell ribs rise beyond the pearl, clear of its approach
+			"dragon": landmark_pos = cursor - Vector3(0, 25.5, -8).rotated(Vector3.UP, landmark_yaw)
+			"yeti": landmark_pos = cursor - Vector3(0, 29, -8).rotated(Vector3.UP, landmark_yaw)
+			"easel": landmark_pos = cursor - Vector3(0, 32, 0)
 	scenery.landmark(landmark_pos, config.landmark, 1.0, landmark_yaw)
 	# A preview beside the opening checkpoint gives even a long course a landmark to aim for.
 	scenery.landmark(Vector3(-22, -2, -12), config.landmark, 0.5)
@@ -168,6 +216,19 @@ func _build() -> void:
 func _physics_process(delta: float) -> void:
 	_ticks += 1
 	super(delta)
+
+func _section_hint(desc: Dictionary) -> String:
+	var modes: Array = []
+	for step in desc.steps: modes.append(step[3])
+	var key := "Follow the pips; jump at the gaps."
+	if "cut" in modes: key = "X snips the dotted gate."
+	elif "swing" in modes: key = "Jump first; hold X beneath the pin."
+	elif "tape" in modes: key = "X at the edge lays a tape bridge."
+	elif "paint" in modes: key = "X paints the pad; curl to bounce."
+	elif "thread" in modes: key = "Release Shift; Q blinks through threads."
+	elif "charge" in modes: key = "Shift rolls; hold and release Q to launch."
+	elif "roll" in modes: key = "Shift curls into the Marble; steer the roll."
+	return key + "\n" + String(desc.hint)
 
 func _begin_section(i: int) -> void:
 	for p in pips_pending:
