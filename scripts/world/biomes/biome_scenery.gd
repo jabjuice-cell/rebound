@@ -10,6 +10,7 @@ var top_mat: Material
 var side_mat: StandardMaterial3D
 var route_motif := ""
 var _lantern_materials: Dictionary = {}
+var _winter_materials: Dictionary = {}
 
 func _init(owner_level: Node3D, config: Dictionary) -> void:
 	level = owner_level
@@ -39,9 +40,15 @@ func _init(owner_level: Node3D, config: Dictionary) -> void:
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			env.ambient_light_color = Color("fff1d6")
 			env.ambient_light_energy = 0.65
+			if cfg.biome == "woolly-winter":
+				env.ambient_light_color = Color("fff7e9")
+				env.ambient_light_energy = 0.55
 		if child is DirectionalLight3D:
 			child.light_energy = 1.1
 			child.light_color = Color("fff0d0")
+			if cfg.biome == "woolly-winter":
+				child.light_energy = 1.0
+				child.light_color = Color("fff7e9")
 
 func texture_material(stem: String, tint: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -60,7 +67,15 @@ func texture_material(stem: String, tint: Color) -> StandardMaterial3D:
 func craft(color: Color) -> StandardMaterial3D:
 	match cfg.biome:
 		"paper-skies", "paintbox-falls": return CraftMat.creased_paper(color)
-		"woolly-winter": return CraftMat.wool(color)
+		"woolly-winter":
+			var key := color.to_html()
+			if not _winter_materials.has(key):
+				var knitted: StandardMaterial3D = CraftMat.wool(color).duplicate()
+				# Keep the established knit normal/roughness maps, with neutral diffuse colour:
+				# the global orange photograph would turn cream, lilac and blue into brown.
+				knitted.albedo_texture = null
+				_winter_materials[key] = knitted
+			return _winter_materials[key]
 		"bead-reef": return level.b.mat(color)
 	return CraftMat.felt(color)
 
@@ -524,7 +539,12 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 				orb(at + Vector3(side * 2.3, 24, -5.55), Vector3(0.5, 0.5, 0.2), Color("383252"))
 		"mitten", "hat":
 			orb(at + Vector3(0, 7, 0), Vector3(18, 18, 12), a)
-			if kind == "mitten": orb(at + Vector3(10, 6, 0), Vector3(8, 10, 10), c)
+			if kind == "mitten":
+				orb(at + Vector3(10, 6, 0), Vector3(8, 10, 10), c)
+				for side in [-1, 1]:
+					orb(at + Vector3(side * 3, 8, 5.85), Vector3(2.6, 2.6, 0.18), palette[1])
+					orb(at + Vector3(side * 3, 8, 5.98), Vector3(2.0, 2.0, 0.12), Color("ffdb8c"))
+					rod(at + Vector3(side * 3, 7, 6.08), at + Vector3(side * 3, 9, 6.08), 0.06, palette[1])
 			else: orb(at + Vector3(0, 18, 0), Vector3.ONE * 7, g)
 			cube(at, Vector3(20, 3, 14), c, true)
 		"loom":

@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Woolly Winter: shared kit and Mitten Village (40), then stages 41-44 and The Knitted Yeti (45).
+**Next:** Pom-Pom Slopes (41), then Icicle Loom (42), Scarf Railway (43), Aurora Cardigan (44) and The Knitted Yeti (45).
 
 ## Done
 
@@ -38,6 +38,9 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 35 Festival of Lanterns: seven images saved and deployed. Eight spiral sections combine roofs, market stalls, washing lines, low bridges and a glowing dragon spine, ending on its head. All sections, three secrets and the continuous route passed: 28 checks, failed=0, zero deaths (16,498 continuous ticks). Start and crown views inspected; lowered side fins and shortened the head decoration after spotting overlap with the approach.
 - **Lantern Quilt complete:** six playable places, 46 art slots and 36 deployed assets. All 146 biome checks passed, plus Board 1, movement and debug-menu regressions. Earlier tape courses and all five hub doors were rechecked. Evidence: `design/chatgpt/test-results/lantern-quilt.json`; shared art, per-place art and repeated-tile previews inspected, with zero dimension or edge issues in `output/biome-review/lantern-quilt/`.
 
+- Woolly Winter shared kit: key art, six-place map, material sheet and props saved with exact prompts.
+- 40 Mitten Village: seven images saved and deployed. Open snowy knit hub, two rolling hills, five secrets including a real Marble hill ascent and a stepped climb onto the physical mitten thumb. Full hub test passed 14 checks, failed=0 (one deliberate recovery fall); the onward Lantern Quilt door passed its 25-check hub run. Imported, rendered and inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -56,6 +59,9 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 2026-12-04: Opening landmark previews now sit ahead of each course in its actual starting direction, so angled courses show their destination motif immediately.
 
+- 2026-12-04: Winter scenery retains the global knit normal and roughness maps but uses neutral diffuse colour, preserving cream/lilac/blue instead of inheriting the orange wool photograph. Global felt and other gameplay materials are untouched. The winter arrival camera includes the full mitten; travel doors sit outside that view.
+- 2026-12-04: Mitten secret routes follow the actual hill and spaced thumb steps. A buried hill token and overlapping early stairs were corrected before saving; the full exploration test passes.
+
 ## Problems
 
-- Remaining 12 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 11 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

@@ -1,0 +1,25 @@
+{
+  "id": 40,
+  "title": "Mitten Village",
+  "biome": "woolly-winter",
+  "slug": "mitten-village",
+  "hub": 40,
+  "hub_title": "Mitten Village",
+  "colors": [
+    "f2e5ce",
+    "9b79b3",
+    "9dc9df"
+  ],
+  "sky": "acd4df",
+  "landmark": "mitten",
+  "tool": "pins",
+  "layout": "hills",
+  "round": false,
+  "preview": [
+    "hat",
+    "loom",
+    "train",
+    "cardigan",
+    "yeti"
+  ]
+}

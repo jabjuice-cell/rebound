@@ -12,6 +12,8 @@ var _case := -1
 var _case_start := 0
 var _case_deaths := 0
 var _door_requested := -999
+var _trace := false
+var _only := -1
 
 func definition() -> Dictionary:
 	return {}
@@ -33,6 +35,10 @@ func _ready() -> void:
 	player.respawn(Transform3D(Basis.IDENTITY, _safe), 0)
 	rig.snap_to_target()
 	_autotest = "--autotest-level" in OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
+	_trace = "--trace" in args
+	var only_at := args.find("--only")
+	if only_at >= 0 and only_at + 1 < args.size(): _only = int(args[only_at + 1]) - 1
 	if "--no-ui" in OS.get_cmdline_user_args(): hud.visible = false
 
 func _build() -> void:
@@ -40,7 +46,7 @@ func _build() -> void:
 	scenery.platform(Vector3.ZERO, 100, 100, config.biome in ["bead-reef", "paintbox-falls"])
 	scenery.landmark(Vector3(0, 0, -3), config.landmark)
 	scenery.hub_details()
-	b.camera_zone(Vector3(0, 2, 24), Vector3(18, 6, 16), 0, -0.05, 13, false, rig)
+	b.camera_zone(Vector3(0, 2, 24), Vector3(18, 6, 16), 0, 0.0 if config.biome == "woolly-winter" else -0.05, 20 if config.biome == "woolly-winter" else 13, false, rig)
 	for i in 5:
 		var angle := -PI * 0.8 + float(i) * TAU / 5.0
 		var pos := Vector3(sin(angle) * 38, 0, cos(angle) * 38)
@@ -73,6 +79,26 @@ func _build() -> void:
 				b.pip(stair_at + Vector3(0, 1, 0), self)
 			secret = Vector3(-15, jump_height * 3.75 - 0.15, 7)
 			steps.append({"pos": secret, "width": 10.0, "depth": 10.0, "mode": "walk"})
+		elif config.biome == "woolly-winter" and i == 1:
+			# The west secret belongs on the hill, not underneath its ramp.
+			steps.append({"pos": Vector3(-36, 0, 32), "mode": "walk"})
+			steps.append({"pos": Vector3(-43, 0, 32), "mode": "walk"})
+			secret = Vector3(-43, (30.0 - 12.0) / 25.0 * 4.0, 12)
+			steps.append({"pos": secret, "mode": "duck"})
+		elif config.biome == "woolly-winter" and i == 2:
+			# A real high secret on the mitten's thumb, approached from its open right side.
+			steps.append({"pos": Vector3(20, 0, 20), "mode": "walk"})
+			steps.append({"pos": Vector3(18, 0, 25), "mode": "walk"})
+			var jump_height := float(Rules.physics.foot.jump_height)
+			for stair in 7:
+				var stair_at := Vector3(18, jump_height * 0.6 * float(stair + 1), 19 - stair * 3.5)
+				scenery.platform(stair_at, 2.8, 2.8)
+				steps.append({"pos": stair_at, "width": 2.8, "depth": 2.8, "mode": "jump"})
+				b.pip(stair_at + Vector3(0, 1, 0), self)
+			var thumb_step := Vector3(14.5, jump_height * 4.7, -3)
+			scenery.platform(thumb_step, 2.5, 2.5)
+			steps.append({"pos": thumb_step, "width": 2.5, "depth": 2.5, "mode": "jump"})
+			secret = Vector3(10, 11, -3)
 		elif height > 0:
 			var step := pos + Vector3(-3, height * 0.4, 6)
 			scenery.platform(step, 3.0, 3.0)
@@ -87,12 +113,13 @@ func _build() -> void:
 	# Move Lab and onward travel are on the safe southern terrace.
 	scenery.platform(Vector3(0, 0, 32), 20, 14)
 	b.ramp(Vector3(0, 0, 16), Vector3(0, 0, 32), 10, scenery.palette[0])
-	b.board_door(Vector3(-6, 0, 34), 0, "Move Lab", self)
-	doors.append({"pos": Vector3(-6, 0, 34), "id": 0})
+	var travel_offset := 12.0 if config.biome == "woolly-winter" else 6.0
+	b.board_door(Vector3(-travel_offset, 0, 34), 0, "Move Lab", self)
+	doors.append({"pos": Vector3(-travel_offset, 0, 34), "id": 0})
 	var next: int = int(config.id) + 10
 	if BOARDS.has(next):
-		b.board_door(Vector3(6, 0, 34), next, LEVEL_NAMES[next], self)
-		doors.append({"pos": Vector3(6, 0, 34), "id": next})
+		b.board_door(Vector3(travel_offset, 0, 34), next, LEVEL_NAMES[next], self)
+		doors.append({"pos": Vector3(travel_offset, 0, 34), "id": next})
 	scenery.backdrop(Vector3(0, -12, 0), 70)
 
 func pip_collected(p: Node) -> void:
@@ -132,12 +159,16 @@ func _start_case(i: int) -> void:
 	var route: Array = [{"pos": start, "mode": "walk"}]
 	if i < doors.size():
 		var p: Vector3 = doors[i].pos
-		route.append({"pos": Vector3(p.x, 0, 24), "mode": "walk"})
+		var travel_x := 32.0 if config.biome == "woolly-winter" and p.x > 14 and p.x < 25 and p.z < 0 else p.x
+		route.append({"pos": Vector3(travel_x, 0, 24), "mode": "walk"})
+		route.append({"pos": Vector3(travel_x, 0, p.z + 5), "mode": "walk"})
 		route.append({"pos": p + Vector3(0, 0, 5), "mode": "walk"})
 		route.append({"pos": p, "mode": "walk"})
 	else:
 		var secret: Dictionary = secrets[i - doors.size()]
-		route.append({"pos": Vector3(secret.island.x, 0, 24), "mode": "walk"})
+		var travel_x: float = 32.0 if config.biome == "woolly-winter" and i - doors.size() == 4 else secret.island.x
+		route.append({"pos": Vector3(travel_x, 0, 24), "mode": "walk"})
+		route.append({"pos": Vector3(travel_x, 0, secret.island.z + 6), "mode": "walk"})
 		route.append({"pos": secret.island + Vector3(0, 0, 6), "mode": "walk"})
 		route.append_array(secret.steps)
 		route.append({"pos": secret.pos, "width": 3.5, "depth": 4.0, "mode": "jump" if secret.pos.y > 0 else "walk"})
@@ -152,18 +183,23 @@ func _autotest_tick() -> void:
 	if _tick < 10: return
 	if _case < 0:
 		for door in doors: check(int(door.id) == 0 or ResourceLoader.exists(BOARDS[int(door.id)]), "door %d points to a real scene" % door.id)
-		_start_case(0)
+		_start_case(maxi(0, _only))
 		return
+	if _trace and _tick % 60 == 0: print("HUB TRACE case=%d t=%d waypoint=%d pos=%s floor=%s" % [_case + 1, _tick - _case_start, _driver.index, player.position, player.is_on_floor()])
 	var success := _driver.done
 	if _case < doors.size(): success = _door_requested == int(doors[_case].id)
 	var timeout := _tick - _case_start > 120 * 25
 	if not success and not timeout and player.deaths == _case_deaths: return
 	check(success and player.is_on_floor() and player.deaths == _case_deaths, "hub route %d reached safely" % (_case + 1))
-	if _case >= doors.size(): check(secrets[_case - doors.size()].node.banked, "hub secret actually collected")
+	if _case >= doors.size():
+		check(secrets[_case - doors.size()].node.banked, "hub secret actually collected")
+		if config.biome == "woolly-winter" and _case - doors.size() == 1:
+			check(_driver.used_ball, "real Marble roll used on the knitted hill")
 	if _case + 1 == doors.size() + secrets.size():
 		# Fall recovery uses the last real grounded spot, without resetting to the hub entrance.
 		var before := _safe
 		player.die()
 		check(player.global_position.distance_to(before) < 0.1, "fall recovery stays local")
 		autotest_done()
+	elif _only >= 0: autotest_done()
 	else: _start_case(_case + 1)
