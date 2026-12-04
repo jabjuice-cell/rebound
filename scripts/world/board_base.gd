@@ -118,16 +118,6 @@ func check(ok: bool, what: String) -> bool:
 	return ok
 
 
-## Design rule: no two turrets' bullet patterns may touch (data/rules/design.json).
-func check_bullet_gaps() -> void:
-	var es := get_tree().get_nodes_in_group("emitter")
-	var least := INF
-	for i in es.size():
-		for j in range(i + 1, es.size()):
-			least = minf(least, BulletEmitter.pattern_gap(es[i], es[j]))
-	check(least >= float(Rules.design["bullets"]["min_pattern_gap"]) - 0.01, "bullet patterns never touch (closest %.1f m apart)" % least)
-
-
 ## True if any feedback pop so far started with `prefix`.
 func seen(prefix: String) -> bool:
 	for t in _seen:
@@ -138,7 +128,6 @@ func seen(prefix: String) -> bool:
 
 ## Ends an autotest: prints the summary and quits with exit code 1 if any check failed.
 func autotest_done() -> void:
-	check_bullet_gaps()
 	print("AUTOTEST DONE deaths=%d checks=%d failed=%d" % [player.deaths, _check_count, _check_fails.size()])
 	for f in _check_fails:
 		print("  FAILED: " + f)
@@ -199,7 +188,7 @@ func token_collected(t: Node) -> void:
 	hud.flash("Token! (banked at the next section)", LevelBuilder.GOLD)
 
 
-func place_checker(center: Vector3, style: Dictionary = {}) -> void:
+func place_checker(center: Vector3) -> void:
 	if _autotest:
 		print("[t=%d] place checker at %s" % [_tick, center])
 	var best: Node3D = null
@@ -213,15 +202,15 @@ func place_checker(center: Vector3, style: Dictionary = {}) -> void:
 			if best == null or cn.global_position.y > best.global_position.y:
 				best = cn
 	if best != null:
-		b.placed_checker(best.global_position + Vector3(0, 0.3, 0), true, style)
+		b.placed_checker(best.global_position + Vector3(0, 0.3, 0), true)
 	else:
-		b.placed_checker(center, false, style)
+		b.placed_checker(center, false)
 
 
-func toss_checker(pos: Vector3, vel: Vector3, style: Dictionary = {}) -> void:
+func toss_checker(pos: Vector3, vel: Vector3) -> void:
 	if _autotest:
 		print("[t=%d] toss from %s vel %s" % [_tick, pos, vel])
-	b.tossed_checker(pos, vel, self, style)
+	b.tossed_checker(pos, vel, self)
 
 
 # ---------------------------------------------------------------- Knit's pins and tape
@@ -233,8 +222,6 @@ func fire_pin(origin: Vector3, vel: Vector3) -> void:
 func pin_stuck(pos: Vector3, normal: Vector3, collider: Node) -> void:
 	var pin := b.player_pin(pos, normal)
 	pin.set_meta("stuck_in", collider)
-	pin.set_meta("hit", pos)
-	pin.set_meta("normal", normal)
 	if collider.has_method("pin_down"):
 		collider.call("pin_down")
 		hud.flash("Pinned down!", player.yarn_col)
@@ -263,9 +250,7 @@ func pin_bounced(_pos: Vector3) -> void:
 
 func pull_pin(node: Node3D, from: Vector3) -> void:
 	var held: Object = node.get_meta("stuck_in", null)
-	b.return_pin(node.get_meta("hit", node.global_position), node.get_meta("normal", Vector3.UP), player)
 	if is_instance_valid(held):
-		b.yank(held, from - node.global_position)
 		if held.has_method("pull_toward"):
 			held.call("pull_toward", from)
 			hud.flash("Heave!", player.yarn_col)
@@ -281,10 +266,6 @@ func pull_pin(node: Node3D, from: Vector3) -> void:
 	_remove_pin(node)
 	player.give_pin()
 	hud.flash("Pin pulled back", player.yarn_col)
-
-
-func return_pin(pos: Vector3, normal: Vector3) -> void:
-	b.return_pin(pos, normal, player)
 
 
 ## The pin was left out of reach too long: it goes back to Knit's hand.

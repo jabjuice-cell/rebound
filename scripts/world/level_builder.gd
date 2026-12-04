@@ -526,7 +526,7 @@ func glass(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> 
 	return box((lo + hi) * 0.5, hi - lo, Color.WHITE, ["glass", "resettable"], LAYER_WORLD, GlassPane.new())
 
 
-func placed_checker(center: Vector3, kinged: bool, style: Dictionary = {}) -> StaticBody3D:
+func placed_checker(center: Vector3, kinged: bool) -> StaticBody3D:
 	var body := PlacedChecker.new()
 	body.collision_layer = LAYER_WORLD
 	body.collision_mask = 0
@@ -537,7 +537,7 @@ func placed_checker(center: Vector3, kinged: bool, style: Dictionary = {}) -> St
 	cs.shape = sh
 	body.add_child(cs)
 	var mi := MeshInstance3D.new()  # a real sewing button (art/blender/build_button.py), in one of six styles
-	var bst := style if not style.is_empty() else button_style(true)
+	var bst := take_style()
 	mi.mesh = bst["mesh"]
 	mi.material_override = button_material(bst["color"])
 	body.add_child(mi)
@@ -592,6 +592,16 @@ static func button_meshes() -> Array:
 			cm.height = 0.3
 			_button_meshes.append(cm)
 	return _button_meshes
+
+
+## The look of the button about to be put down (set just before the level places it); empty = the next new one.
+static var next_style := {}
+
+
+static func take_style() -> Dictionary:
+	var st := next_style if not next_style.is_empty() else button_style(true)
+	next_style = {}
+	return st
 
 
 ## The style and colour for a new button: {"mesh", "color"}. advance = false peeks at the next one (a tossed button
@@ -923,7 +933,7 @@ func rook_turret(pos: Vector3, opts: Dictionary) -> BulletEmitter:
 
 
 ## A checker tossed from the ground: flies in an arc and becomes a placed checker where it lands.
-func tossed_checker(pos: Vector3, vel: Vector3, level: Node, style: Dictionary = {}) -> void:
+func tossed_checker(pos: Vector3, vel: Vector3, level: Node) -> void:
 	var t := TossedChecker.new()
 	t.vel = vel
 	t.level = level
@@ -931,7 +941,7 @@ func tossed_checker(pos: Vector3, vel: Vector3, level: Node, style: Dictionary =
 	t.g_down = Rules.gravity_down
 	t.add_to_group("resettable")
 	var mi := MeshInstance3D.new()
-	var bst := style if not style.is_empty() else button_style(false)  # it lands looking the same
+	var bst := take_style()  # it lands looking the same
 	t.style = bst
 	mi.mesh = bst["mesh"]
 	mi.material_override = button_material(bst["color"])
@@ -970,6 +980,8 @@ func player_pin(hit: Vector3, normal: Vector3) -> Node3D:
 	holder.add_to_group("pullable_pin")
 	holder.add_to_group("player_pin")
 	holder.set_meta("overhead", normal.y < 0.5)
+	holder.set_meta("hit", hit)
+	holder.set_meta("normal", normal)
 	root.add_child(holder)
 	holder.global_position = hit + normal * 0.6
 	_pin_mesh(hit + normal * 0.3, normal, 0.6, holder)
@@ -2008,7 +2020,8 @@ class TossedChecker extends Node3D:
 				var n: Vector3 = hit["normal"]
 				if n.y > 0.6:
 					var hp: Vector3 = hit["position"]
-					level.call("place_checker", hp + Vector3.UP * 0.15, style)
+					LevelBuilder.next_style = style
+					level.call("place_checker", hp + Vector3.UP * 0.15)
 					queue_free()
 					return
 				vel = vel.bounce(n) * 0.4  # glance off walls

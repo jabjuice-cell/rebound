@@ -858,6 +858,8 @@ func _aim_test_tick() -> void:
 
 
 func _autotest_tick() -> void:
+	if _tick == 3:
+		check(BulletEmitter.least_gap(get_tree()) >= float(Rules.design["bullets"]["min_pattern_gap"]) - 0.01, "bullet patterns never touch (closest %.1f m)" % BulletEmitter.least_gap(get_tree()))
 	if "--autotest-gaps" in OS.get_cmdline_user_args():
 		var pz := player.global_position
 		if _tick == 2:

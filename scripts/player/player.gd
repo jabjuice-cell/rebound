@@ -1126,7 +1126,8 @@ func _recall_pin() -> void:
 	var flying := _live_node("thrown_pin")
 	if flying != null:
 		_fx_streak(global_position + Vector3.UP * 0.2, flying.global_position, Color(yarn_col, 0.95), 0.25, 0.05)
-		get_tree().get_first_node_in_group("level").call("return_pin", flying.global_position, Vector3.ZERO)
+		var fb := get_tree().get_first_node_in_group("level").get("b") as LevelBuilder
+		fb.return_pin(flying.global_position, Vector3.ZERO, self)
 		flying.queue_free()
 		give_pin()
 		return
@@ -1147,6 +1148,10 @@ func _pull_pin() -> void:
 	_fx_streak(global_position + Vector3.UP * 0.2, node.global_position, Color(yarn_col, 0.95), 0.25, 0.05)
 	_play(_snd_crack, 2.0, -10.0)
 	if level != null:
+		var lb := level.get("b") as LevelBuilder  # the pin strains, pops out and whips home; its cork (or crate) yanks
+		lb.return_pin(node.get_meta("hit", node.global_position), node.get_meta("normal", Vector3.UP), self)
+		if is_instance_valid(node.get_meta("stuck_in", null)):
+			lb.yank(node.get_meta("stuck_in"), global_position - node.global_position)
 		level.call("pull_pin", node, global_position)
 
 
@@ -1870,6 +1875,7 @@ func _checker_drop() -> void:
 	if level == null:
 		return
 	var style := next_button()
+	LevelBuilder.next_style = style
 	if button_styles.is_empty():
 		LevelBuilder.button_style(true)
 	else:
@@ -1877,14 +1883,14 @@ func _checker_drop() -> void:
 	if is_on_floor():
 		var flat_v := Vector3(velocity.x, 0.0, velocity.z)
 		var toss := facing * 8.0 + Vector3.UP * 5.0 + flat_v * 0.4
-		level.call("toss_checker", global_position + Vector3.UP * 0.4 + facing * 0.6, toss, style)
+		level.call("toss_checker", global_position + Vector3.UP * 0.4 + facing * 0.6, toss)
 		_play(_snd_crack, 1.4, -10.0)
 	else:
 		var feet := global_position.y - _half_height()
 		var lead := Vector3(velocity.x, 0.0, velocity.z) * checker_lead
 		if lead.length() > 0.6:  # fast after a charge or pop: never fling it far ahead
 			lead = lead.normalized() * 0.6
-		level.call("place_checker", Vector3(global_position.x, feet - 0.16, global_position.z) + lead, style)
+		level.call("place_checker", Vector3(global_position.x, feet - 0.16, global_position.z) + lead)
 		_play(_snd_crack, 0.55, -4.0)
 	_btn_hide = 0.25
 	if not infinite_checkers:

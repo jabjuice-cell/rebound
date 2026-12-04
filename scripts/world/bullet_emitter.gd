@@ -62,6 +62,16 @@ static func _ball_bearing_mesh() -> Mesh:
 	return sm
 
 
+## The closest any two turrets' patterns come in this level (design rule: never under min_pattern_gap).
+static func least_gap(tree: SceneTree) -> float:
+	var es := tree.get_nodes_in_group("emitter")
+	var least := INF
+	for i in es.size():
+		for j in range(i + 1, es.size()):
+			least = minf(least, pattern_gap(es[i], es[j]))
+	return least
+
+
 ## The flat (x, z) area this turret's bullets ever cover: {"c": centre, "half": Vector2, "r": rounding}.
 func cover() -> Dictionary:
 	var c := Vector2(global_position.x, global_position.z)
