@@ -1,54 +1,63 @@
 # Marble-run racing: instructions for ChatGPT
 
-## Current direction — user revision, 2026-12-03
+## Current direction — user revision, 2026-12-04
 
-Travel races are **marble runs**, replacing the original cotton-reel kart prototype. The user asked for rollercoaster-like ups and downs, tight winding tracks, very narrow sticky-tape shortcuts, A to jump, and B to drift while the ball becomes oblong and leaves a visible skid effect. These instructions supersede the original kart controls and timed rebound mechanic.
+Travel races are **downhill marble runs**. The user rejected the previous uphill/downhill coaster and the way holding forward automatically followed its centre. The current requirements supersede the older kart, rebound-tap and B-drift designs:
 
-**Build and refine one track, then stop for the user's playtest.** Do not build track 61 until the user says the first is fun. Make routine choices without pausing, and record them in `KART-PROGRESS.md`. Later destinations must exist before adding their races.
+- The track only descends. Include actual gaps that the player must jump.
+- Movement should behave like a real marble run: gravity, inertia, wall bounces and ball-to-ball momentum. Controls apply nudging force, not automatic path alignment.
+- Holding forward must not follow the centre line. Do not rotate the input frame with the track or camera.
+- A / Space jumps. B / Q is a short charge that hits and knocks other balls. It is not drift.
+- Once during the run, narrow the track and put walls on both sides so marbles collide in a single-file squeeze.
+- Retain tight winding roads and very narrow sticky-tape shortcuts.
+
+**Refine one track, then stop for the user's playtest.** Do not build track 61 until the user says the first is fun. Record decisions and tests in `KART-PROGRESS.md`; make routine choices without pausing for questions.
 
 ## Read first
 
 - `CLAUDE.md` and `C:/GameDesign/CLAUDE.md`: project rules, engine source and git workflow.
-- `LEVEL-GUIDE.md`: testing, saving work and readable craft geometry.
-- `BIOMES.md`: material language and art rules.
+- `LEVEL-GUIDE.md`: testing, readable geometry and saving work.
+- `BIOMES.md`: craft art and shared surface language.
 - `design/14-variety-modes.md`: travel-race context.
 - `scripts/world/board_base.gd` and `scripts/world/board_sewing_box.gd`: shared level machinery.
 
-## Controls and motion
+## Controls and physics
 
 | Action | Gamepad | Keyboard |
 |---|---|---|
-| Roll / steer | Left stick | WASD |
+| Steer / nudge | Left stick | WASD |
 | Jump | A | Space |
-| Drift | Hold B | Hold Q |
+| Short contact charge | Press B | Press Q |
 | Recover to track | Back | Backspace |
 
-Use direct, camera-relative Marble movement, with momentum, slope acceleration and opposite-direction braking. Releasing the stick coasts. Read the game's existing Marble acceleration, steering, braking, slope gain, gravity and jump from `Rules.physics`; do not change `physics.json` or the on-foot controller to suit a race.
+Gravity rolls the ball with no movement input. The stick applies acceleration to its existing velocity; releasing it preserves momentum subject to rolling resistance. The chase camera has fixed yaw, and forward is always the same world direction. Only rivals and test drivers may use track-following logic.
 
-- A always means jump. There is no timed rebound button. Wall bounces happen automatically; they do not award a tap boost.
-- Holding B initiates drift, tightens turning, stretches the visible ball into an oblong, and leaves paired skid streaks at ground contact. Releasing B restores the round ball. A modest charged drift-release burst is retained.
-- Jelly bounces the marble upward and felt absorbs wall bounces, using the global surface rules.
-- Recover quickly onto the road, facing forward, after a fall.
-- Driving, camera, rivals, deformation and skid fade run on the 120 Hz physics tick. No randomness or frame-time-based gameplay.
-- Keep racing-specific tuning in `data/rules/kart.json` / `Rules.kart`. The historical file and class names remain internal compatibility details.
+B immediately lunges briefly in the input direction, or the current rolling direction if the stick is neutral. Contact during the burst imparts extra knockback to the other ball, with a small recoil, a visible ring and a cooldown. Holding B does not repeat the charge. A remains a jump, never a timed rebound trigger.
+
+Use equal-mass collision impulses with restitution for normal marble contacts. Resolve overlap against world collision, so walls constrain the squeeze. Preserve physical slope momentum; do not erase speed by repeatedly projecting a zeroed vertical velocity. Shared gravity, jump, slope gain and surface behaviour come from `Rules.physics`; race-specific forces and dimensions live in `data/rules/kart.json` / `Rules.kart`. Do not change the on-foot controller or `physics.json`.
+
+Jelly bounces upward, and felt absorbs wall rebounds. Recover at the last grounded checkpoint, centred on the actual road or tape. Keep the checkpoint before a jump gap until the marble really lands on the other side; falling must not teleport it past a missed jump.
+
+Run driving, rivals, collisions, charge feedback and camera on the 120 Hz physics tick. No randomness or frame-time-based gameplay.
 
 ## First track — Cotton Reel Run, level 60
 
-Move Lab → Board 1, the Sewing Box. One point-to-point run, around 75–90 seconds at a decent pace.
+Move Lab → Board 1, the Sewing Box. One point-to-point race, around 90 seconds for a clean run.
 
-- A raised, tightly winding ruler road with repeated rollercoaster climbs and drops. The current road is 4.8 m wide, with about 31 m of elevation range and wooden trestles underneath.
-- Four parts: Roller Rise introduces the hills; switchbacks test steering and drift; elevated tape splits test balance; the home stretch combines turns and drops toward a giant open sewing box.
-- Two visible, unrailed, **1.25 m-wide** sticky-tape shortcuts: Needle's Eye and Sky Thread. Small tapered joins connect them to the road. Their challenge is balance; no rebound-operated gate.
-- Road and camera must make the route ahead readable. Keep scenery outside the racing line. Graph paper and pencils transition into felt, thread reels and giant buttons.
-- Three differently coloured marble rivals use the same controller, distinct speeds and offsets, and can be bumped. No weapons, items, random steering or rubber-banding. Good driving must win.
-- Top two win and unlock Board 1. Results show place, time, best time, Continue and Race Again. After three losses, Skip Race opens Board 1 exactly as a win does.
-- After unlocking, offer instant travel or a replay. Keep the original Move Lab door directly to Board 1 while this race is awaiting user acceptance.
+- Winding ruler road, 4.8 m wide, descending continuously from height 180 to 8. Every deck and tape join lies on the same descending plane, avoiding collision edges from mismatched slopes.
+- Three real missing-deck gaps, each approximately 8 m long, around Z = -340, -820 and -1470. Yellow takeoff markers and side signs show A / Space. A jump is required; no automatic player jump.
+- Needle's Eye and Sky Thread: unrailed **1.4 m-wide** sticky-tape shortcuts with tapered joins. Both bypass wider detours and save time; balance and controlled entry speed are the challenge.
+- **The Squeeze:** a **1.75 m-wide** walled corridor from Z = -1340 to -1430, with tapered entries. Balls are 1.1 m in diameter, so two cannot pass side by side. B charges transfer extra momentum here.
+- Graph-paper and pencil scenery transitions into felt, thread reels and giant buttons. The finish landmark is a giant open sewing box. Road ahead, jump landings and camera clearance must be readable.
+- Three coloured rival marbles use the same force-based controller and collision rules. No weapons, item boxes, random steering or rubber-banding.
+- Top two unlock Board 1. Results show place, time, best time, Continue and Race Again. After three losses, Skip Race opens Board 1 as a win does. An existing unlock offers instant travel or a replay.
+- Keep the original Move Lab door directly to Board 1 while the race awaits user acceptance.
 
-## Implementation and tests
+## Implementation and validation
 
-The race is in `scripts/kart/`, with scene `scenes/levels/level_60_cotton_reel_run.tscn`. The legacy `ReelKart` class is now a rolling marble; `KartInput` contains a movement vector, jump, drift and recovery. `marble_skid.gd` builds the ground streaks. The on-foot player remains available to the debug menu and preserves the selected character for onward travel, but is hidden and disabled during the race.
+Scene: `scenes/levels/level_60_cotton_reel_run.tscn`. Race code: `scripts/kart/`. Historical file/class names remain internal compatibility details. The on-foot player stays available to the debug menu and preserves character choice for onward travel, but is hidden and disabled during racing.
 
-The small save is `user://kart.json`. Track version 2 preserves the old travel unlock/losses while discarding incomparable flat-kart best times. Automated tests use a separate process-specific file and delete it.
+Production save: `user://kart.json`, course version 3. Preserve unlock/loss history and clear obsolete best times from previous layouts. Tests use a process-specific separate file and delete it. Preview/capture modes also use a separate path.
 
 ```powershell
 C:/GameDesign/Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
@@ -56,24 +65,25 @@ C:/GameDesign/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-
 C:/GameDesign/Godot_v4.7.2-stable_win64.exe --path . -- --board 60
 ```
 
-The test must drive the real controller through input frames, without teleporting past route obstacles, and prove:
+Drive real bodies through input frames, without teleporting past route obstacles. Prove:
 
-1. The full main route finishes without recovery in 60–120 seconds, including its actual elevation change.
-2. Every rival finishes.
-3. Both narrow tape shortcuts are drivable, without recovery, and faster than the main road.
-4. Replaying recorded inputs from the same grid gives the same finish tick.
-5. A jumps, automatic wall bounces need no button, and felt absorbs them.
-6. Holding B visibly elongates the ball and builds actual skid geometry; releasing B restores its round shape.
-7. Opposite input brakes, jelly bounces upward, and falling recovers quickly facing forward.
-8. Save reload, top-two travel unlock, the skip button after three losses, and actually loading Board 1 all work.
+1. Full main route in 60–120 seconds without recovery; every rival finishes and jumps all three gaps.
+2. Both tape shortcuts are drivable without recovery and faster than the main route.
+3. Recorded-input replay from the same grid gives the identical finish tick.
+4. The main road and both shortcuts never climb.
+5. No-input gravity rolling works; holding actual W input hits the outside rail instead of following the centre.
+6. Not jumping falls into a physical gap and returns before it; A clears the same gap.
+7. Normal ball contacts transfer momentum, and B contact charges impart stronger knockback. The burst ends, restores the round shape and has a cooldown.
+8. The walled squeeze is too narrow for two marbles side by side. Felt, jelly and fast forward-facing recovery work.
+9. Save reload, top-two unlock, three-loss skip and actually loading Board 1 through the skip button work.
 
-Pass means `AUTOTEST DONE ... failed=0` and no script errors. Also run `--autotest`, `--autotest-board` and `--autotest-debug`. Capture and inspect the hills, narrow tape, chase camera and oblong skid pose; automatic completion cannot prove human driving feel.
+Pass means `AUTOTEST DONE ... failed=0`, with no script errors. Also run `--autotest`, `--autotest-board` and `--autotest-debug`. Capture and inspect actual jumping and charging between the walls. These checks establish the mechanics, not whether the driving is fun for a person.
 
 ## Working alongside biome development
 
-Do not touch biome levels, biome art or `PROGRESS.md`. Keep shared edits small and stage only your own files and lines by name. Never `git add .`, reset or force-push. When the revised first track passes, pull, commit and push `main`, then tell the user how to try it through F2 → Cotton Reel Run.
+Do not touch biome levels, biome art or `PROGRESS.md`. Keep shared edits small; stage only your own files and lines by name. Never `git add .`, reset or force-push. After the revised first track passes, pull, commit and push `main`, and tell the user how to try it via F2 → Cotton Reel Run.
 
-## Later — only after the user says the first run is fun
+## Later — after the user says this first run is fun
 
 | Level | From | To |
 |---|---|---|
@@ -83,4 +93,4 @@ Do not touch biome levels, biome art or `PROGRESS.md`. Keep shared edits small a
 | 64 | Lantern Quilt | Woolly Winter |
 | 65 | Woolly Winter | Paintbox Falls |
 
-Give each later marble run its own idea, building only when its destination exists. Split-screen, ghosts and cosmetic customisation remain later work.
+Each destination must exist before its run is built. Split-screen, ghosts and cosmetics remain later work.

@@ -20,3 +20,8 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | ../biomes/paper-skies | Paper Plane Harbour and Confetti Canyon | Built-in ChatGPT imagegen, project-owned; exact prompts beside originals in output/imagegen/biomes/paper-skies |
 | ../biomes/paper-skies | Letter Post Cliffs | Built-in ChatGPT imagegen, project-owned; exact prompts beside originals in output/imagegen/biomes/paper-skies/14-letter-post-cliffs |
 | ../biomes/paper-skies | The Great Pop-Up Castle; corrected blank floor swatches for Open Book, Harbour and Castle | Built-in ChatGPT imagegen, project-owned; exact prompts and versioned originals in output/imagegen/biomes/paper-skies |
+| ../biomes/bead-reef | Ribbon Lagoon | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/bead-reef; deployed with tools/biome_art.py |
+| ../biomes/bead-reef | Coral Towers | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/bead-reef/21-coral-towers |
+| ../biomes/bead-reef | Sequin Shallows | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/bead-reef/22-sequin-shallows |
+| ../biomes/bead-reef | The Sunken Jewellery Box | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/bead-reef/23-the-sunken-jewellery-box |
+| ../biomes/bead-reef | Kelp Thread Forest | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/bead-reef/24-kelp-thread-forest |

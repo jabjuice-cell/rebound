@@ -100,7 +100,11 @@ func _build() -> void:
 			scenery.platform(cursor, width, depth, config.get("round", false))
 			if mode in ["walk", "cut"]:
 				var bridge_width := minf(float(previous.width), width) * (0.3 if config.landmark == "crane" else 0.6)
-				b.ramp(source, cursor - heading * (width * 0.5 - 0.05), bridge_width, scenery.palette[0])
+				var end := cursor - heading * (width * 0.5 - 0.05)
+				if mode == "walk" and (config.landmark == "kelp" or scenery.route_motif == "kelp"):
+					var rope := b.tightrope(source, end, scenery.palette[2])
+					rope.remove_from_group("resettable")  # this is permanent scenery, not a player-laid temporary stitch
+				else: b.ramp(source, end, bridge_width, scenery.palette[0])
 			if mode == "cut":
 				var mid := source.lerp(cursor, 0.5)
 				var wall := b.paper_wall(mid.x - 3, mid.x + 3, mid.y, mid.y + rise * 2.5, mid.z - 0.1, mid.z + 0.1)
@@ -117,7 +121,9 @@ func _build() -> void:
 			for pi in 2:
 				b.pip(source.lerp(cursor, float(pi + 1) / 3.0) + Vector3(0, 1.15, 0), self)
 				pips_total += 1
-			if ei % 2 == 0: scenery.prop(cursor + Vector3(width / 2.0 + 2, -0.4, 0), ei + si)
+			if ei % 2 == 0:
+				var side := Vector3(-heading.z, 0, heading.x)
+				scenery.prop(cursor + side * (width / 2.0 + 3.0) - Vector3(0, 0.4, 0), ei + si)
 		routes.append(points)
 		var spawn_direction: Vector3 = points[1].pos - points[0].pos
 		spawn_direction.y = 0
@@ -154,7 +160,9 @@ func _build() -> void:
 	scenery.landmark(Vector3(-22, -2, -12), config.landmark, 0.5)
 	var center := (route_min + route_max) * 0.5
 	center.y = -14
-	scenery.backdrop(center, maxf(100.0, maxf(route_max.x - route_min.x, route_max.z - route_min.z) * 0.65))
+	var scenery_extent := maxf(100.0, maxf(route_max.x - route_min.x, route_max.z - route_min.z) * 0.65)
+	rig.cam.far = maxf(500.0, scenery_extent * 4.0 + route_max.y * 2.0 + 100.0)
+	scenery.backdrop(center, scenery_extent, route_max.y + 45.0)
 	kill_y = minf(-15, cursor.y - 24)
 
 func _physics_process(delta: float) -> void:
@@ -268,6 +276,11 @@ func _autotest_tick() -> void:
 	var timed_out := _tick - _test_start > 120 * (180 if _test_case == routes.size() + secret_routes.size() else 40)
 	if not _driver.done and not timed_out and player.deaths == _deaths_start: return
 	check(_driver.done and player.is_on_floor() and player.deaths == _deaths_start, "route %d arrived standing, no deaths (%d ticks)" % [_test_case + 1, _tick - _test_start])
+	var modes: Array = []
+	for point in _driver.route: modes.append(point.get("mode", "walk"))
+	if "swing" in modes: check(_driver.used_swing, "real pin latch and swing used")
+	if "roll" in modes or "charge" in modes: check(_driver.used_ball, "Marble used on the rolling route")
+	if "paint" in modes: check(_driver.used_paint and _driver.used_bounce, "painted primed pad and took a real jelly bounce")
 	if _test_case >= routes.size() and _test_case < routes.size() + secret_routes.size():
 		var secret: Node = secrets[_test_case - routes.size()]
 		check(secret.held or secret.banked, "secret collected by actual movement")

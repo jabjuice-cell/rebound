@@ -58,6 +58,7 @@ def make_steps(bi,stage,si,finale=False):
         width=7.0 if ei==len(dirs)-1 else [4.8,4.4,4.2,4.0,3.8][stage-1]
         gap=(.30+.035*stage+.012*min(si,5)) if bi==0 and stage<3 else (.34+.045*stage+.025*min(si,5)+.015*bi)
         height=([.25,.12,.0,.4,.22][stage-1] if bi!=3 else .15)
+        if bi==1 and stage==3:height=.2
         if ei%3==2:height=-.12
         mode='jump'
         if bi==0 and stage==1 and ei in [1,5,8]:mode='walk'
@@ -65,6 +66,7 @@ def make_steps(bi,stage,si,finale=False):
         if bi==0 and stage==2 and ei==3:mode='walk';height=-.2
         if bi==1 and ei==2 and (stage in [2,4,5] or si in [2,4]):mode='swing';d=0;height=0
         if bi==1 and stage==4 and ei==4:mode='walk';height=.15
+        if bi==1 and stage==5 and si%5==3 and ei==4:mode='walk';height=.15
         if bi==2 and ei==2:mode='tape';d=0;gap=.5+.04*min(si,5);height=0
         if bi==2 and stage==4 and ei==4:mode='walk';height=-.1
         if bi==3:

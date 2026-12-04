@@ -12,6 +12,8 @@ var jumped := false
 var done := false
 var used_swing := false
 var used_ball := false
+var used_paint := false
+var used_bounce := false
 var recording: Array = []
 var run: float
 
@@ -94,9 +96,13 @@ func _next_frame() -> InputFrame:
 			return f
 		f.curl_held = true
 		used_ball = true
+		for pad in player.get_tree().get_nodes_in_group("paintable"):
+			if pad.get("painted"): used_paint = true
+		if player.velocity.y > sqrt(2.0 * Rules.gravity_up * float(Rules.physics.foot.jump_height)):
+			used_bounce = true
 		f.jump_pressed = action_age == 35
 		f.jump_held = action_age >= 35 and action_age < 100
-		if player.global_position.y < source.y + 3.8: f.move = Vector2.ZERO
+		if player.global_position.y < pos.y + 0.8: f.move = Vector2.ZERO
 		return f
 	if mode == "roll" or mode == "charge":
 		f.curl_held = true
@@ -111,16 +117,18 @@ func _next_frame() -> InputFrame:
 		return f
 	if mode == "swing":
 		f.select_tool = "pins"
-		if not player.is_on_floor() and from_center < Vector2(pos.x - source.x, pos.z - source.z).length() / 2.0 + 1.0:
-			f.checker_pressed = not airborne
-			f.checker_held = true
+		if jumped and not player.is_on_floor() and (from_center < Vector2(pos.x - source.x, pos.z - source.z).length() / 2.0 + 3.5 or player.global_position.y < pos.y + 0.9):
+			action_age += 1
+			f.checker_pressed = action_age == 8
+			f.checker_held = action_age >= 8
 			airborne = true
 		if player.latched: used_swing = true
-	if not jumped and player.is_on_floor() and from_center >= edge - 1.0:
+	var jump_at := edge - 1.0
+	if pos.y > source.y + 0.15:
+		var target_radius: float = float(target.get("width", 6.0)) / 2.0
+		jump_at = minf(jump_at, Vector2(pos.x - source.x, pos.z - source.z).length() - target_radius - 0.8)
+	if not jumped and player.is_on_floor() and from_center >= maxf(0.0, jump_at):
 		f.jump_pressed = true
 		jumped = true
-		if mode == "swing":
-			f.checker_pressed = true
-			f.checker_held = true
 	f.jump_held = jumped and player.velocity.y >= 0.0
 	return f

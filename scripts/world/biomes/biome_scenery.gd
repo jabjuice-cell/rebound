@@ -76,11 +76,28 @@ func cube(at: Vector3, size: Vector3, color: Color, solid: bool = false) -> Node
 	shape.size = size
 	return mesh(at, shape, craft(color))
 
-func orb(at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+func orb(at: Vector3, size: Vector3, color: Color, solid: bool = false) -> MeshInstance3D:
 	var shape := SphereMesh.new()
 	shape.radius = 0.5
 	shape.height = 1.0
-	return mesh(at, shape, craft(color), size)
+	var visual := mesh(at, shape, craft(color), size)
+	if int(cfg.id) % 10 == 0 and (solid or maxf(size.x, maxf(size.y, size.z)) > 3.0):
+		# Explorers can stand on the large hub sculptures; previews disable these hulls below.
+		var body := StaticBody3D.new()
+		var collision := CollisionShape3D.new()
+		var hull := ConvexPolygonShape3D.new()
+		var points := PackedVector3Array()
+		for latitude in 9:
+			var phi := PI * float(latitude) / 8.0
+			for longitude in 16:
+				var theta := TAU * float(longitude) / 16.0
+				points.append(Vector3(sin(phi) * cos(theta), cos(phi), sin(phi) * sin(theta)) * size * 0.5)
+		hull.points = points
+		collision.shape = hull
+		body.add_child(collision)
+		level.add_child(body)
+		body.position = at
+	return visual
 
 func rod(a: Vector3, to: Vector3, radius: float, color: Color) -> MeshInstance3D:
 	var shape := CylinderMesh.new()
@@ -139,7 +156,7 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 			cube(at - Vector3(0, 1.0, 0), Vector3(width, 1.2, depth), palette[0])
 			fold(at + Vector3(0, -0.65, depth / 2 + 0.02), Vector3(width, 0.8, 0.04), palette[2])
 		"coral":
-			for j in 4: orb(at - Vector3(0, 1.2 + j * 1.8, 0), Vector3.ONE * (width * 0.65), palette[j % 3])
+			for j in 4: orb(at - Vector3(0, width * 0.325 + 0.85 + j * width * 0.6, 0), Vector3.ONE * (width * 0.65), palette[j % 3])
 		"jewellery":
 			for x in [-1, 1]: rod(at + Vector3(x * width / 2, -0.6, depth / 2), at + Vector3(x * width / 2, -0.6, -depth / 2), 0.12, palette[2])
 		"chimney":
@@ -169,7 +186,7 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 			cube(at - Vector3(0, 0.7, 0), Vector3(width + 1, 0.5, depth + 1), palette[1])
 	return body
 
-func backdrop(center: Vector3, extent: float) -> void:
+func backdrop(center: Vector3, extent: float, required_top: float = 40.0) -> void:
 	# Four enclosing straight art walls: horizontal texture repeats without diagonal seams.
 	for i in 4:
 		var angle := float(i) * PI / 2.0
@@ -185,9 +202,13 @@ func backdrop(center: Vector3, extent: float) -> void:
 		sky.cull_mode = BaseMaterial3D.CULL_DISABLED
 		sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		sky.uv1_triplanar = false
+		sky.uv1_scale = Vector3.ONE
+		sky.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sky.albedo_color = Color(1, 1, 1, 0.6)
 		var sq := QuadMesh.new()
-		sq.size = Vector2(extent * 2.0, extent * 0.67)
-		var sm := mesh(center + Vector3(sin(angle) * extent, 12 + extent / 3.0, cos(angle) * extent), sq, sky)
+		var sky_height := maxf(extent * 0.67, required_top - center.y - 12.0)
+		sq.size = Vector2(extent * 2.0, sky_height)
+		var sm := mesh(center + Vector3(sin(angle) * extent, 12 + sky_height * 0.5, cos(angle) * extent), sq, sky)
 		sm.rotation.y = angle + PI
 	# The white-backed prop and landmark art becomes distant paper scenery. Main landmarks stay 3D.
 	for spec in [["06-props", -extent * 0.7], ["07-landmark", extent * 0.7]]:
@@ -203,6 +224,70 @@ func backdrop(center: Vector3, extent: float) -> void:
 
 func prop(at: Vector3, index: int) -> void:
 	var color := palette[index % palette.size()]
+	match String(cfg.landmark):
+		"crane":
+			fold(at + Vector3(0, 1, 0), Vector3(1.4, 1.6, 2.2), color)
+			for side in [-1, 1]: fold(at + Vector3(side * 1.2, 1.5, 0), Vector3(2.3, 0.4, 1.7), palette[1])
+			rod(at + Vector3(0, 1.4, -0.7), at + Vector3(0, 2.6, -1.1), 0.1, color)
+			return
+		"plane":
+			rod(at, at + Vector3(0, 3, 0), 0.08, palette[2])
+			for i in 4: orb(at + Vector3(i * 0.4, 2.8 - i * 0.08, 0), Vector3(0.5, 0.65 - i * 0.08, 0.65 - i * 0.08), palette[i % 3])
+			return
+		"punch":
+			rod(at, at + Vector3(0, 2, 0), 0.08, palette[2])
+			for i in 4:
+				var blade := cube(at + Vector3(sin(i * PI / 2.0) * 0.6, 2 + cos(i * PI / 2.0) * 0.6, 0), Vector3(0.7, 1, 0.08), palette[i % 3])
+				blade.rotation.z = i * PI / 2.0 + 0.4
+			return
+		"letters":
+			cube(at + Vector3(0, 1, 0), Vector3(2.3, 1.6, 0.3), color)
+			fold(at + Vector3(0, 1.2, 0.2), Vector3(2.1, 0.8, 0.04), palette[2])
+			orb(at + Vector3(0, 0.95, 0.26), Vector3(0.4, 0.4, 0.06), palette[1])
+			return
+		"whale":
+			orb(at + Vector3(0, 1.3, 0), Vector3(2.2, 1, 0.5), color)
+			fold(at + Vector3(1.3, 1.3, 0), Vector3(0.9, 1.3, 0.15), palette[1])
+			for i in 3: orb(at + Vector3(-0.5 + i * 0.5, 1.35, 0.25), Vector3(0.38, 0.38, 0.05), palette[2])
+			return
+		"jewellery":
+			for i in 4:
+				var ring := TorusMesh.new()
+				ring.inner_radius = 0.25
+				ring.outer_radius = 0.4
+				mesh(at + Vector3(sin(i) * 0.3, 0.4 + i * 0.6, 0), ring, craft(palette[2])).rotation.x = PI / 2.0
+			return
+		"kelp":
+			rod(at, at + Vector3(0, 4, 0), 0.05, palette[2])
+			for i in 5: orb(at + Vector3(sin(i * 2) * 0.6, 0.7 + i * 0.6, 0), Vector3(1.4, 0.5, 0.12), palette[i % 2])
+			return
+		"fish":
+			for side in [-1, 1]: rod(at + Vector3(side * 1.4, 0, 0), at + Vector3(side * 1.4, 2.5, 0), 0.08, palette[2])
+			fold(at + Vector3(0, 2.8, 0), Vector3(3.4, 0.8, 2.5), color)
+			orb(at + Vector3(0, 1.8, 0), Vector3(0.8, 1, 0.8), palette[1])
+			return
+		"quilt":
+			rod(at + Vector3(-1.5, 3, 0), at + Vector3(1.5, 3, 0), 0.04, palette[2])
+			for i in 3: cube(at + Vector3(i - 1, 2, 0), Vector3(0.8, 1.4, 0.08), palette[i])
+			return
+		"moon":
+			fold(at + Vector3(0, 0.5, 0), Vector3(3, 1, 1.6), color)
+			rod(at + Vector3(0, 0.5, 0), at + Vector3(0, 3, 0), 0.06, palette[2])
+			fold(at + Vector3(0.6, 2, 0), Vector3(1.2, 1.7, 0.05), palette[1])
+			return
+		"loom":
+			rod(at + Vector3(-1, 3, 0), at + Vector3(1, 3, 0), 0.1, palette[2])
+			for i in 5: rod(at + Vector3(-0.8 + i * 0.4, 3, 0), at + Vector3(-0.8 + i * 0.4, 0.7 + (i % 3) * 0.4, 0), 0.06, palette[1])
+			return
+		"cardigan":
+			LevelBuilder.sewing_button(level, at + Vector3(0, 0.3, 0), 1.2, color)
+			return
+		"chalk":
+			for i in 3: cube(at + Vector3((i - 1) * 0.55, 1 + i * 0.2, 0), Vector3(0.45, 2 + i * 0.4, 0.45), palette[i])
+			return
+		"washout":
+			for i in 3: cube(at + Vector3(i * 0.35, 0.1 + i * 0.08, 0), Vector3(2, 0.06, 2), palette[i].lightened(i * 0.25))
+			return
 	match cfg.biome:
 		"paper-skies":
 			fold(at + Vector3(0, 1, 0), Vector3(3, 2, 2), color)
@@ -319,11 +404,14 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 				cube(p, Vector3(14 - i, 2.8, 8), a if i % 2 == 0 else c, true)
 				fold(p + Vector3(0, 0, 4.1), Vector3(10 - i, 2.5, 0.3), g)
 		"shell", "oyster":
-			for i in 18:
-				var t := float(i) / 17.0
+			var bead_count := 48 if kind == "shell" else 18
+			for i in bead_count:
+				var t := float(i) / float(bead_count - 1)
 				var angle := t * TAU * (1.8 if kind == "shell" else 0.5)
-				orb(at + Vector3(cos(angle) * (3 + t * 9), 3 + sin(t * PI) * 6, sin(angle) * (3 + t * 9)), Vector3.ONE * (2 + t * 3), c if i % 2 else a)
-			orb(at + Vector3(0, 7, 0), Vector3.ONE * 5, g)
+				var bead_pos := Vector3(cos(angle) * (3 + t * 9), 3 + sin(t * PI) * 6, sin(angle) * (3 + t * 9))
+				if kind == "shell": bead_pos = Vector3(cos(angle) * (3 + t * 9), 11 + sin(angle) * (3 + t * 9), cos(t * PI) * 2)
+				orb(at + bead_pos, Vector3.ONE * (1.6 + t * (1.0 if kind == "shell" else 2.0)), c if i % 2 else a, true)
+			orb(at + Vector3(0, 11 if kind == "shell" else 7, 0), Vector3.ONE * 5, g)
 		"coral":
 			for branch in 7:
 				for j in 8:
@@ -338,6 +426,15 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 			lid.rotation.x = -0.25
 			rod(at + Vector3(0, 6, 0), at + Vector3(0, 15, 0), 0.7, a)
 			orb(at + Vector3(0, 16, 0), Vector3(3, 3, 3), a)
+			# A wind-up flower dancer: motion is deterministic and restarts with a checkpoint attempt.
+			var dancer := Clockwork.new()
+			level.add_child(dancer)
+			dancer.position = at + Vector3(0, 11, 0)
+			for i in 6:
+				var angle := float(i) * TAU / 6.0
+				var petal := orb(Vector3(cos(angle) * 1.8, 0, sin(angle) * 1.8), Vector3(3.0, 0.5, 1.1), palette[i % 3])
+				petal.rotation.y = -angle
+				petal.reparent(dancer, false)
 		"kelp":
 			for strand in 5:
 				for i in 12:
@@ -413,3 +510,14 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 			for side in [-1, 1]: rod(at + Vector3(side * 12, 0, 0), at + Vector3(side * 6, 32, 0), 0.8, g)
 			cube(at + Vector3(0, 20, 0), Vector3(24, 24, 1), Color("fff5dc"))
 			for i in 7: cube(at + Vector3(sin(i) * 6, 12 + i * 2.5, 0.6), Vector3(9, 2, 0.2), palette[i % 3])
+
+class Clockwork extends Node3D:
+	var ticks := 0
+	func _ready() -> void:
+		add_to_group("resettable")
+	func _physics_process(_delta: float) -> void:
+		ticks += 1
+		rotation.y = float(ticks) * TAU / (float(Engine.physics_ticks_per_second) * 10.0)
+	func reset() -> void:
+		ticks = 0
+		rotation = Vector3.ZERO

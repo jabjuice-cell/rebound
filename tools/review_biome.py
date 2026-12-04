@@ -11,11 +11,15 @@ def review(biome):
     folder=ROOT/'output/biome-review'/biome;folder.mkdir(parents=True,exist_ok=True)
     sheet=Image.new('RGB',(1400,len(places)*170),(242,239,228));draw=ImageDraw.Draw(sheet)
     issues=[];entries=[]
+    if len(places)!=6:issues.append(f'{len(places)}/6 places have art')
     for row,place in enumerate(places):
         active={}
         for p in sorted(place.glob('*.png')):active[p.name.split('-v')[0]]=p
         images=list(active.values())
         if len(images)!=7:issues.append(f'{place.name}: {len(images)}/7 originals')
+        game=ROOT/'art/biomes'/biome/place.name.split('-',1)[1]
+        for stem in ['02-wall','03-sky','04-top','05-side','06-props','07-landmark']:
+            if not (game/(stem+'.jpg')).exists():issues.append(f'{place.name}: missing deployed {stem}')
         for column,p in enumerate(images):
             im=Image.open(p).convert('RGB')
             preview=ImageOps.contain(im,(192,140))
@@ -25,6 +29,24 @@ def review(biome):
             if not p.with_suffix('.prompt.txt').exists():issues.append(f'{p.name}: missing prompt')
         draw.text((4,row*170+157),place.name,fill=(20,20,20))
     sheet.save(folder/'art-sheet.jpg',quality=92)
+    shared_sheet=Image.new('RGB',(1400,250),(242,239,228));sd=ImageDraw.Draw(shared_sheet)
+    for i,p in enumerate(sorted((original/'shared').glob('*.png'))):
+        if i>=4:break
+        shared_sheet.paste(ImageOps.contain(Image.open(p).convert('RGB'),(340,220)),(i*350,0))
+        sd.text((i*350+4,225),p.stem,fill=(20,20,20))
+    shared_sheet.save(folder/'shared-sheet.jpg',quality=92)
+    tile_sheet=Image.new('RGB',(1200,len(places)*330),(242,239,228));td=ImageDraw.Draw(tile_sheet)
+    for row,place in enumerate(places):
+        game=ROOT/'art/biomes'/biome/place.name.split('-',1)[1]
+        for column,stem in enumerate(['02-wall','03-sky','04-top','05-side']):
+            p=game/(stem+'.jpg')
+            if not p.exists():continue
+            tile=ImageOps.contain(Image.open(p).convert('RGB'),(150,150))
+            x=column*300;y=row*330
+            for a in range(2):
+                for b in range(2 if column>1 else 1):tile_sheet.paste(tile,(x+a*tile.width,y+b*tile.height))
+            td.text((x+2,y+304),place.name[:28]+' '+stem,fill=(20,20,20))
+    tile_sheet.save(folder/'tile-sheet.jpg',quality=94)
     for p in sorted((ROOT/'art/biomes'/biome).glob('*/*.jpg')):
         im=Image.open(p);a=np.asarray(im).astype(float)
         maximum=2048 if p.name.startswith('03') else 1024

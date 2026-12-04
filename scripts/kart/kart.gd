@@ -1,12 +1,16 @@
 class_name ReelKart
 extends CharacterBody3D
-## Legacy class name. A rolling marble, with the game's shared Marble movement rules.
+## A force-steered rolling marble. No path following or heading correction in this controller.
 var track: KartTrack
 var speed := 0.0
 var heading := 0.0
-var boost_left := 0.0
-var drift_time := 0.0
-var drift_amount := 0.0
+var charge_left := 0.0
+var charge_wait := 0.0
+var charge_hits := 0
+var hit_flash := 0.0
+var last_safe_progress := 0.0
+var safe_position := Vector3.ZERO
+var safe_heading := 0.0
 var wall_wait := 0.0
 var bump_wait := 0.0
 var progress := 0.0
@@ -23,14 +27,15 @@ var max_height := -INF
 var thread_color := Color("22b5be")
 var visual: Node3D
 var orb: Node3D
-var skid: MarbleSkid
+var charge_ring: MeshInstance3D
 var crack: AudioStreamPlayer3D
 
 func _ready() -> void:
 	collision_layer = 16
 	collision_mask = 1
 	floor_snap_length = float(Rules.kart.floor_snap)
-	floor_constant_speed = true
+	floor_constant_speed = false
+	floor_stop_on_slope = false
 	var cs := CollisionShape3D.new()
 	var shape := SphereShape3D.new()
 	shape.radius = float(Rules.kart.body_radius)
@@ -75,8 +80,17 @@ func _ready() -> void:
 		band.material_override = mat
 		band.rotation = Vector3(0.65*i,0.45*i,0.65)
 		orb.add_child(band)
-	skid = MarbleSkid.new()
-	add_child(skid)
+	charge_ring = MeshInstance3D.new()
+	var pulse := TorusMesh.new()
+	pulse.inner_radius = shape.radius*1.1
+	pulse.outer_radius = shape.radius*1.3
+	charge_ring.mesh = pulse
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color("fff2a3")
+	charge_ring.material_override = glow
+	add_child(charge_ring)
+	charge_ring.visible = false
 	crack = AudioStreamPlayer3D.new()
 	crack.stream = preload("res://audio/sfx/crack.wav")
 	crack.max_distance = 45
@@ -87,23 +101,26 @@ func forward() -> Vector3:
 	return Vector3(sin(heading),0,-cos(heading))
 
 func _road_up(s: float) -> Vector3:
-	var t := track.tangent(track.curve,s)
-	return t.cross(Vector3.UP).normalized().cross(t).normalized()
+	return track.road_up(track.curve,s)
 
 func reset_at(s: float, side: float = 0.0) -> void:
 	progress = s
+	last_safe_progress = s
 	var t := track.tangent(track.curve,s)
 	position = track.curve.sample_baked(s) + t.cross(Vector3.UP).normalized()*side + _road_up(s)*float(Rules.kart.body_center_height)
 	heading = atan2(t.x,-t.z)
+	safe_position = position
+	safe_heading = heading
 	velocity = Vector3.ZERO
 	# Clear CharacterBody's previous floor/platform state before replaying a grid.
 	collision_mask = 0
 	move_and_slide()
 	collision_mask = 1
 	speed = 0
-	boost_left = 0
-	drift_time = 0
-	drift_amount = 0
+	charge_left = 0
+	charge_wait = 0
+	charge_hits = 0
+	hit_flash = 0
 	wall_wait = 0
 	bump_wait = 0
 	finish_tick = 0
@@ -119,28 +136,29 @@ func reset_at(s: float, side: float = 0.0) -> void:
 	visual.scale = Vector3.ONE
 	visual.rotation = Vector3(0,-heading,0)
 	orb.basis = Basis.IDENTITY
-	skid.reset()
+	charge_ring.visible = false
 
 func recover() -> void:
 	if "--trace" in OS.get_cmdline_user_args():
 		print("MARBLE RECOVERY at ",position," progress=",progress)
-	var t := track.tangent(track.curve,progress)
-	position = track.curve.sample_baked(progress) + _road_up(progress)*float(Rules.kart.body_center_height)
-	heading = atan2(t.x,-t.z)
-	velocity = t*maxf(float(Rules.kart.recovery_min_speed),speed*float(Rules.kart.recovery_speed_keep))
-	boost_left = 0
+	progress = last_safe_progress
+	position = safe_position
+	heading = safe_heading
+	velocity = forward()*maxf(float(Rules.kart.recovery_min_speed),speed*float(Rules.kart.recovery_speed_keep))
+	charge_left = 0
 	jump_buffer = 0
 	ground_age = 100
 	recoveries += 1
-	skid.reset()
+	charge_ring.visible = false
 
 func step(f: KartInput, dt: float) -> void:
 	var c := Rules.kart
 	var marble: Dictionary = Rules.physics.marble
-	var steering: Dictionary = marble.steering
 	wall_wait = maxf(0,wall_wait-dt)
 	bump_wait = maxf(0,bump_wait-dt)
-	boost_left = maxf(0,boost_left-dt)
+	charge_left = maxf(0,charge_left-dt)
+	charge_wait = maxf(0,charge_wait-dt)
+	hit_flash = maxf(0,hit_flash-dt)
 	jump_buffer = maxf(0,jump_buffer-dt)
 	ground_age += dt
 	if f.recover:
@@ -154,52 +172,34 @@ func step(f: KartInput, dt: float) -> void:
 		air_time += dt
 	if f.jump:
 		jump_buffer = float(Rules.physics.foot.jump_buffer)
-	var flat := Vector3(velocity.x,0,velocity.z)
-	var wish := Vector3(f.move.x,0,f.move.y).limit_length(1.0)
-	var drifting := f.drift and flat.length()>float(c.minimum_drift_speed)
-	if drifting and grounded:
-		drift_time += dt
-	elif not f.drift and drift_time>0:
-		if drift_time>=float(c.drift_min_time):
-			boost_left = float(c.drift_boost_time)*minf(1,drift_time/float(c.drift_charge_time))
-			flat = flat.normalized()*maxf(flat.length(),float(c.drift_boost_speed))
-		drift_time = 0
-	var limit := float(c.drift_boost_speed) if boost_left>0 else float(c.top_speed)
-	var strength := 1.0 if grounded else float(c.air_control)
-	if wish.length()>0.1:
-		var current_speed := flat.length()
-		if current_speed>0.5:
-			var dir := flat/current_speed
-			var angle := dir.signed_angle_to(wish.normalized(),Vector3.UP)
-			if absf(angle)>deg_to_rad(float(steering.brake_angle_deg)):
-				current_speed = maxf(0,current_speed-float(steering.brake_decel)*strength*dt)
-			else:
-				var turn := float(steering.turn_rate)*strength*(float(c.drift_turn_multiplier) if drifting else 1.0)*dt
-				dir = dir.rotated(Vector3.UP,clampf(angle,-turn,turn))
-			flat = dir*current_speed
-		if flat.length()<limit*wish.length():
-			flat += wish*float(marble.roll_accel)*strength*dt
-	elif grounded and absf(n.y-1.0)<0.02:
-		flat = flat.move_toward(Vector3.ZERO,float(steering.coast_decel)*dt)
-	velocity.x = flat.x
-	velocity.z = flat.z
+	var wish := Vector3(f.move.x,0,f.move.y).limit_length(1)
+	var force := wish*float(c.steer_acceleration)
+	if f.charge and charge_wait<=0:
+		var dir := wish.normalized() if wish.length()>0.2 else forward()
+		if grounded:
+			dir = dir.slide(n).normalized()
+		velocity += dir*float(c.charge_speed_add)
+		charge_left = float(c.charge_duration)
+		charge_wait = float(c.charge_cooldown)
+		crack.play()
 	if grounded:
-		var along := Vector3.DOWN*Rules.gravity_up
-		along -= n*along.dot(n)
-		velocity += along*float(marble.slope_gain)*dt
-		if jump_buffer>0 and ground_age<=float(Rules.physics.foot.coyote_time):
-			velocity.y = Rules.jump_velocity
-			jump_buffer = 0
-			ground_age = 100
-			grounded = false
-			air_time = dt
-			jumps += 1
-			crack.play()
+		# CharacterBody clears grounded vertical speed; restore the slope tangent without losing horizontal momentum.
+		velocity.y = -(n.x*velocity.x+n.z*velocity.z)/maxf(n.y,0.1)
+		var gravity := (Vector3.DOWN*Rules.gravity_up).slide(n)
+		velocity += (gravity*float(marble.slope_gain)+force.slide(n))*dt
+		var drag := float(c.rolling_resistance)+float(c.rolling_drag)*velocity.length_squared()
+		velocity = velocity.move_toward(Vector3.ZERO,drag*dt)
 	else:
+		velocity += force*float(c.air_control)*dt
 		velocity.y -= (Rules.gravity_up if velocity.y>0 else Rules.gravity_down)*dt
-	# Gravity still presses a grounded ball onto the curved floor.
-	if grounded:
-		velocity -= n*Rules.gravity_up*dt
+	if jump_buffer>0 and ground_age<=float(Rules.physics.foot.coyote_time):
+		velocity.y = Rules.jump_velocity
+		jump_buffer = 0
+		ground_age = 100
+		grounded = false
+		air_time = dt
+		jumps += 1
+		crack.play()
 	var horizontal := Vector2(velocity.x,velocity.z)
 	if horizontal.length()>float(c.boost_speed):
 		horizontal = horizontal.normalized()*float(c.boost_speed)
@@ -234,9 +234,24 @@ func step(f: KartInput, dt: float) -> void:
 	var road := track.nearest_road(position)
 	if position.y<road.y-float(c.fall_depth) or Vector2(position.x-road.x,position.z-road.z).length()>float(c.offroad_distance):
 		recover()
-	var stretch: Array = c.drift_shape
-	drift_amount = move_toward(drift_amount,1.0 if drifting else 0.0,float(c.drift_response)*dt)
-	visual.scale = Vector3.ONE.lerp(Vector3(stretch[0],stretch[1],stretch[2]),drift_amount)
+	if is_on_floor() and track.has_floor_at_z(position.z):
+		var approach := false
+		for gap in track.gaps:
+			approach = approach or (position.z>float(gap.front_z) and position.z<float(gap.front_z)+6)
+		if not approach:
+			last_safe_progress = progress
+			var centre := track.nearest_road(position)
+			safe_position = centre+get_floor_normal()*float(c.body_center_height)
+			var path := track.curve
+			for branch in track.branches:
+				if centre.distance_to(branch.sample_baked(branch.get_closest_offset(centre)))<0.05:
+					path = branch
+			var t := track.tangent(path,path.get_closest_offset(centre))
+			safe_heading = atan2(t.x,-t.z)
+	var pulse := charge_left/float(c.charge_duration)
+	visual.scale = Vector3.ONE.lerp(Vector3(0.94,0.94,1.13),pulse)
+	charge_ring.visible = charge_left>0 or hit_flash>0
+	charge_ring.scale = Vector3.ONE*(1+0.25*pulse)
 	visual.rotation.y = -heading
 	var travel := position-before
 	if travel.length()>0.001 and travel.length()<2.0:
@@ -244,7 +259,5 @@ func step(f: KartInput, dt: float) -> void:
 		if local_axis.length()>0.001:
 			orb.rotate(local_axis.normalized(),travel.length()/float(c.body_radius))
 		orb.basis = orb.basis.orthonormalized()
-	var floor_n := get_floor_normal() if is_on_floor() else Vector3.UP
-	skid.step(drifting and is_on_floor(),position-floor_n*float(c.body_radius)+floor_n*0.035,forward().cross(floor_n).normalized(),dt)
 	min_height = minf(min_height,position.y)
 	max_height = maxf(max_height,position.y)

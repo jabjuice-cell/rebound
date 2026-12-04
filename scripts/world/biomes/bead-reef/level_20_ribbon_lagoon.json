@@ -1,0 +1,25 @@
+{
+  "id": 20,
+  "title": "Ribbon Lagoon",
+  "biome": "bead-reef",
+  "slug": "ribbon-lagoon",
+  "hub": 20,
+  "hub_title": "Ribbon Lagoon",
+  "colors": [
+    "55c9c1",
+    "ffeccc",
+    "df9150"
+  ],
+  "sky": "6dc9d2",
+  "landmark": "shell",
+  "tool": "pins",
+  "layout": "lagoon",
+  "round": true,
+  "preview": [
+    "coral",
+    "whale",
+    "jewellery",
+    "kelp",
+    "oyster"
+  ]
+}
