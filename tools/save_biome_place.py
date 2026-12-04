@@ -18,6 +18,7 @@ def save(n):
     paths += [p.relative_to(ROOT).as_posix() for p in (ROOT/'scenes/levels').glob(f'level_{n}_*.tscn')]
     paths += [f'art/biomes/{cfg["biome"]}/{cfg["slug"]}']
     paths += ['scripts/world/biomes/'+name+'.gd' for name in ['biome_hub','biome_level','biome_route_input','biome_scenery']]
+    paths += [p.relative_to(ROOT).as_posix() for p in (ROOT/'shaders').glob('biome_*.gdshader')]
     paths += ['tools/'+name for name in ['biome_art.py','build_biomes.py','review_biome.py','test_biomes.py','save_biome_place.py']]
     pull=git('pull','--ff-only',required=False)
     if pull.returncode:print('Pull needs attention: '+pull.stderr.strip(),flush=True)

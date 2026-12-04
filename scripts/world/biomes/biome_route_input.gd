@@ -17,6 +17,7 @@ var used_bounce := false
 var used_tape := false
 var used_charge := false
 var used_launch := false
+var used_blink := false
 var was_charging := false
 var settle_ticks := 0
 var tape_path: Array = []
@@ -34,6 +35,7 @@ func sample() -> InputFrame:
 	if player.form == Player.Form.MARBLE: used_ball = true
 	if player.taping: used_tape = true
 	if player.charging: used_charge = true
+	if player.zip_ticks > 0: used_blink = true
 	if was_charging and not player.charging and Vector2(player.velocity.x, player.velocity.z).length() > float(Rules.physics.marble.roll_max_speed): used_launch = true
 	was_charging = player.charging
 	# Route coordinates are world-space; the real controller still receives camera-relative stick input.

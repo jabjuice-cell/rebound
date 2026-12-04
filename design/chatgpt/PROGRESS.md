@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Icicle Loom (42), then Scarf Railway (43), Aurora Cardigan (44) and The Knitted Yeti (45).
+**Next:** Scarf Railway (43), then Aurora Cardigan (44) and The Knitted Yeti (45).
 
 ## Done
 
@@ -43,6 +43,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 41 Pom-Pom Slopes: seven images saved and deployed. Six white/mint/tangerine descending sections with real rolling ramps, charged gaps, broad launch rest pads and pom-pom supports. All sections, three secrets and continuous route passed: 29 checks, failed=0, zero deaths (9,076 continuous ticks); real charge and launch are asserted. Imported, rendered and inspected.
 
+- 42 Icicle Loom: seven images saved and deployed. Six pale-blue/silver/violet rising sections alternate rolling platforms with narrow beam bridges and real thin-thread barriers. All sections, three secrets and continuous route passed: 29 checks, failed=0, zero deaths (9,299 continuous ticks); actual foot blinks are asserted in every section. Imported, rendered and inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -68,4 +70,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- Remaining 10 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 9 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

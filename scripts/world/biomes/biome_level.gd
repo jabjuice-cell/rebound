@@ -358,6 +358,7 @@ func _autotest_tick() -> void:
 	if "swing" in modes: check(_driver.used_swing, "real pin latch and swing used")
 	if "roll" in modes or "charge" in modes or "duck" in modes or "roll_down" in modes: check(_driver.used_ball, "real Marble form used on the route")
 	if "charge" in modes: check(_driver.used_charge and _driver.used_launch, "real charged Marble launch used")
+	if "thread" in modes: check(_driver.used_blink, "real blink through thin threads used")
 	if "tape" in modes: check(_driver.used_tape, "real sticky tape bridge laid")
 	if "paint" in modes: check(_driver.used_paint and _driver.used_bounce, "painted primed pad and took a real jelly bounce")
 	if _test_case >= routes.size() and _test_case < routes.size() + secret_routes.size():
