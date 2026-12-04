@@ -3,6 +3,19 @@ extends InputSource
 ## Reads the real gamepad / keyboard through the actions registered by InputSetup.
 
 
+func _init() -> void:
+	if InputMap.has_action("fire"):
+		return
+	InputMap.add_action("fire", 0.4)  # RT only (LT also curls): fires the pin while aiming
+	var rt := InputEventJoypadMotion.new()
+	rt.axis = JOY_AXIS_TRIGGER_RIGHT
+	rt.axis_value = 1.0
+	InputMap.action_add_event("fire", rt)
+	var shift := InputEventKey.new()
+	shift.physical_keycode = KEY_SHIFT
+	InputMap.action_add_event("fire", shift)
+
+
 func sample() -> InputFrame:
 	var f := InputFrame.new()
 	f.move = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
