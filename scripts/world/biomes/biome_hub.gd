@@ -23,6 +23,10 @@ func _ready() -> void:
 	kill_y = -8
 	_build()
 	_section(config.title, "Explore freely. Five stage doors surround the landmark.\nFollow gold pips to secret nooks. Backspace returns to your nearest safe spot.", Vector3(0, 0, 24), Vector2(8, 8), Vector3(0, 0.85, 24), config.tool)
+	var signs := find_children("*", "Label3D", true, false)
+	var sign: Label3D = signs.back() as Label3D
+	sign.text = config.title
+	sign.pixel_size = 0.004
 	enter_section(0, true)
 	for door in doors:
 		if int(door.id) == return_from: _safe = door.pos + Vector3(0, 0.85, 4)
