@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Moon Canal (34), then Festival of Lanterns (35). Keep the night sky dark and the paths warm and clear.
+**Next:** Festival of Lanterns (35), then finish the Lantern Quilt review and regression suite. Keep the night sky dark and the paths warm and clear.
 
 ## Done
 
@@ -33,6 +33,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 33 Washing Line Lane: seven images saved and deployed. Hanging duvet platforms, peg details and two narrow washing lines per section contrast with the market stalls. All sections, three secrets and the continuous route passed: 22 checks, failed=0, zero deaths (11,838 continuous ticks). Imported, rendered and inspected.
 
+- 34 Moon Canal: seven images saved and deployed. Six low midnight/silver sections cross boat decks and longer tape gaps, curling under real low bridges above a blue cloth canal. All sections, three secrets and the continuous route passed: 29 checks, failed=0, zero deaths (11,775 continuous ticks); the first section also passed a four-check follow-up after scenery changes. Imported, rendered and inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -49,6 +51,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 2026-12-04: Tape seeks a landing corner automatically; the input driver now follows the actual visible ribbon rather than assuming a straight bridge to the platform centre. The first angled washing-line crossing failed before this correction; the full route now passes.
 
+- 2026-12-04: Opening landmark previews now sit ahead of each course in its actual starting direction, so angled courses show their destination motif immediately.
+
 ## Problems
 
-- Remaining 14 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 13 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.

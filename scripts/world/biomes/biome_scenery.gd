@@ -222,6 +222,11 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 	return body
 
 func backdrop(center: Vector3, extent: float, required_top: float = 40.0) -> void:
+	if cfg.landmark == "moon":
+		# The canal is a sewn blue ribbon below the decks, with no new gameplay surface.
+		cube(center + Vector3(0, 8, 0), Vector3(extent * 2, 0.12, extent * 2), Color("263d69"))
+		for i in range(-6, 7):
+			rod(center + Vector3(-extent * 0.8, 8.08, i * extent / 7.0), center + Vector3(extent * 0.8, 8.08, i * extent / 7.0), 0.035, Color("7a92ac"))
 	# Four enclosing straight art walls: horizontal texture repeats without diagonal seams.
 	for i in 4:
 		var angle := float(i) * PI / 2.0

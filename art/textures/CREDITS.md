@@ -30,3 +30,4 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | ../biomes/lantern-quilt | Rooftop Row | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/lantern-quilt/31-rooftop-row |
 | ../biomes/lantern-quilt | The Night Market | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/lantern-quilt/32-the-night-market |
 | ../biomes/lantern-quilt | Washing Line Lane | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/lantern-quilt/33-washing-line-lane |
+| ../biomes/lantern-quilt | Moon Canal | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/lantern-quilt/34-moon-canal |
