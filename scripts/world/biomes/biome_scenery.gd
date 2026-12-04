@@ -287,7 +287,7 @@ func prop(at: Vector3, index: int) -> void:
 		"fish":
 			for side in [-1, 1]: rod(at + Vector3(side * 1.4, 0, 0), at + Vector3(side * 1.4, 2.5, 0), 0.08, palette[2])
 			fold(at + Vector3(0, 2.8, 0), Vector3(3.4, 0.8, 2.5), color)
-			orb(at + Vector3(0, 1.8, 0), Vector3(0.8, 1, 0.8), palette[1])
+			orb(at + Vector3(0, 1.8, 0), Vector3(0.8, 1, 0.8), palette[1]).material_override = lantern_material(palette[1])
 			return
 		"quilt":
 			rod(at + Vector3(-1.5, 3, 0), at + Vector3(1.5, 3, 0), 0.04, palette[2])
@@ -485,8 +485,10 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 				orb(at + Vector3(0, 17, 3.7), Vector3(5, 5, 0.4), g)
 				rod(at + Vector3(0, 17, 4), at + Vector3(0, 19, 4), 0.1, a)
 		"fish":
-			orb(at + Vector3(0, 12, 0), Vector3(18, 9, 8), g)
-			fold(at + Vector3(11, 12, 0), Vector3(9, 10, 1), c)
+			orb(at + Vector3(0, 12, 0), Vector3(18, 9, 8), c).material_override = lantern_material(c)
+			fold(at + Vector3(11, 12, 0), Vector3(9, 10, 1), g)
+			orb(at + Vector3(-4.5, 13, 4), Vector3(1.8, 1.8, 0.3), Color("fff0cb"))
+			orb(at + Vector3(-4.5, 13, 4.2), Vector3(0.8, 0.8, 0.2), Color("383252"))
 			for i in 7: rod(at + Vector3(i * 2 - 6, 9, 0), at + Vector3(i * 2 - 6, 4, 0), 0.12, a)
 		"quilt":
 			for x in range(-3, 4):

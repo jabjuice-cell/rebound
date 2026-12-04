@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Rooftop Row (31), then Night Market (32), Washing Line Lane (33), Moon Canal (34), Festival of Lanterns (35). Keep the night sky dark and the paths warm and clear.
+**Next:** The Night Market (32), then Washing Line Lane (33), Moon Canal (34), Festival of Lanterns (35). Keep the night sky dark and the paths warm and clear.
 
 ## Done
 
@@ -27,6 +27,7 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - **Bead Reef complete:** six playable places, 46 art slots and 36 deployed assets. All 129 biome checks passed, as did Board 1, movement and debug-menu regressions. Evidence: `design/chatgpt/test-results/bead-reef.json`. Shared sheets, concepts, in-game views and repeated-tile previews were inspected; dimension and edge checks report zero issues in `output/biome-review/bead-reef/`.
 - Lantern Quilt shared kit: all four images saved, explicitly set at night with warm, readable paths.
 - 30 Patchwork Square: seven images saved and deployed. A night town with real sloping roof collision, a lantern clock tower, five secrets including a rooftop route, and stage-preview miniatures. All initial exploration checks passed (13 checks, failed=0; one deliberate fall). The new onward connection from Ribbon Lagoon also passed. Arrival view rendered and inspected; street lamps and pips were moved off the central sightline.
+- 31 Rooftop Row: seven images saved and deployed. Six navy/tangerine/teal sections cross chimney roofs and lay tape over increasing alley gaps. Every section, three secrets and the continuous route passed: 22 checks, failed=0, zero deaths (10,914 continuous ticks), with actual tape-laying checks in every section. Rendered and inspected with warm, plain landing faces against the night sky.
 
 ## Choices made
 
@@ -44,4 +45,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- Remaining 17 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 16 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
