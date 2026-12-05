@@ -20,7 +20,7 @@ static func human(forward: Vector3 = Vector3.FORWARD) -> KartInput:
 	f.recover = Input.is_action_just_pressed("restart")
 	return f
 
-static func follow(k: ReelKart, path: Curve3D, offset: float = 0.0, top: float = -1.0, corner_margin: float = -1.0, response: float = -1.0) -> KartInput:
+static func follow(k: ReelKart, path: Curve3D, offset: float = 0.0, top: float = -1.0, corner_margin: float = -1.0, response: float = -1.0, racing: bool = false) -> KartInput:
 	var f := KartInput.new()
 	var c := Rules.kart
 	if top<0:
@@ -31,19 +31,6 @@ static func follow(k: ReelKart, path: Curve3D, offset: float = 0.0, top: float =
 		response = float(c.ai_response)
 	var lookahead := float(c.ai_lookahead)
 	var s := path.get_closest_offset(k.position)
-	for branch_i in k.track.branches.size():
-		var branch := k.track.branches[branch_i]
-		var front := branch.sample_baked(0).z
-		var back := branch.sample_baked(branch.get_baked_length()).z
-		var uses_tape := path==k.track.routes[branch_i+1]
-		# A cut joins on a broad flared deck: do not brake for the route's short
-		# tangent blend as if it were a tight physical corner.
-		if uses_tape and k.position.z<front+float(c.ai_tape_plan_distance) and k.position.z>back-float(c.ai_tape_plan_distance):
-			corner_margin = maxf(corner_margin,float(c.ai_tape_corner_margin))
-			response = maxf(response,float(c.ai_tape_response))
-			lookahead = float(c.ai_tape_lookahead)
-		if uses_tape and k.position.z<front+float(c.ai_tape_brake_before) and k.position.z>front-float(c.ai_tape_brake_after):
-			top = minf(top,float(c.ai_tape_entry_speed))
 	var ahead := minf(s+lookahead,path.get_baked_length())
 	var t := k.track.tangent(path,ahead)
 	var target := path.sample_baked(ahead)+t.cross(Vector3.UP).normalized()*offset*k.track.lane_factor(k.position.z)
@@ -55,6 +42,18 @@ static func follow(k: ReelKart, path: Curve3D, offset: float = 0.0, top: float =
 	if k.track.guard_at_z(k.position.z)>0.8:
 		corner_speed = maxf(corner_speed,top*float(c.rival_guarded_pace))
 	var target_speed := minf(top,maxf(float(c.ai_min_speed),corner_speed))
+	if racing:
+		# Brake for the future corner using the real brake strength and available distance.
+		for distance in range(6,int(c.rival_brake_lookahead)+1,6):
+			var future := minf(path.get_baked_length(),s+distance)
+			var a := k.track.tangent(path,future)
+			var b := k.track.tangent(path,minf(path.get_baked_length(),future+float(c.ai_curvature_distance)))
+			var bend := absf(Vector2(a.x,a.z).angle_to(Vector2(b.x,b.z)))/float(c.ai_curvature_distance)
+			var pace := sqrt(float(c.steer_acceleration)*corner_margin/maxf(bend,0.001))
+			if k.track.guard_at_z(path.sample_baked(future).z)>0.8:
+				pace = maxf(pace,top*float(c.rival_guarded_pace))
+			var allowed := sqrt(pace*pace+2*float(c.brake_deceleration)*float(c.rival_braking_margin)*maxf(0,distance-6))
+			target_speed = minf(target_speed,allowed)
 	var desired := wanted*target_speed
 	var current := Vector2(k.velocity.x,k.velocity.z)
 	var up := k.track.road_up(path,s)

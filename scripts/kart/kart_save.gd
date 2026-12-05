@@ -2,7 +2,7 @@ class_name KartSave
 extends RefCounted
 ## Tests inject their own path. Production times are never touched by tests.
 var path: String
-var data: Dictionary = {"won": false, "losses": 0, "best_ticks": 0, "course_version": 6, "starts": 0}
+var data: Dictionary = {"won": false, "losses": 0, "best_ticks": 0, "course_version": 7, "starts": 0}
 
 func _init(file: String = "user://kart.json") -> void:
 	path = file
@@ -13,9 +13,9 @@ func _init(file: String = "user://kart.json") -> void:
 				if parsed.has(key):
 					data[key] = parsed[key]
 			# Previous course times are incomparable; retain wins/losses and travel access.
-			if int(parsed.get("course_version",0)) != 6:
+			if int(parsed.get("course_version",0)) != 7:
 				data.best_ticks = 0
-				data.course_version = 6
+				data.course_version = 7
 
 func begin_attempt() -> int:
 	data.starts = int(data.get("starts",0))+1
@@ -39,7 +39,7 @@ func skip() -> void:
 	write()
 
 func write() -> void:
-	data.course_version = 6
+	data.course_version = 7
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(data))

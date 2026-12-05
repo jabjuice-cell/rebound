@@ -1,15 +1,15 @@
-"""Rebuild seamless procedural marble-on-wood/tape/felt loops (original synthesis)."""
+"""Rebuild seamless procedural marble-on-wood/felt loops (original synthesis)."""
 from pathlib import Path
 import wave
 import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 RATE, SECONDS = 22050, 4
-for seed, kind in enumerate(('wood','tape','felt'), 147):
+for kind, seed in {'wood':147, 'felt':149}.items():
     n = RATE * SECONDS
     rng = np.random.default_rng(seed)
     frequencies = np.fft.rfftfreq(n, 1/RATE)
     spectrum = np.fft.rfft(rng.normal(size=n))
-    low, high = {'wood':(55,1800),'tape':(120,2800),'felt':(35,420)}[kind]
+    low, high = {'wood':(55,1800),'felt':(35,420)}[kind]
     envelope = (frequencies/(frequencies+low))**2 / (1+(frequencies/high)**4)
     if kind == 'wood':
         envelope *= 0.6 + 1.2*np.exp(-((frequencies-180)/90)**2) + 0.5*np.exp(-((frequencies-480)/150)**2)

@@ -12,7 +12,6 @@ var countdown: int = 0
 var waiting := false
 var testing := false
 var preview := false
-var test_route := 0
 var test_solo := false
 var status_label: Label
 var hint_label: Label
@@ -28,7 +27,9 @@ var look_frames: int = 0
 var look_age: int = 0
 var recorded: Array[KartInput] = []
 var playback := false
-var weak_slot := 3
+var grid_variant := 0
+var rival_lanes: Array[float] = [0,0,0,0]
+var cosmos: MarbleSpace
 var finish_look := false
 
 func _ready() -> void:
@@ -36,6 +37,9 @@ func _ready() -> void:
 	finish_look = "--finish-look" in OS.get_cmdline_user_args()
 	preview = "--kart-preview" in OS.get_cmdline_user_args() or finish_look
 	setup_world()
+	cosmos = MarbleSpace.new()
+	add_child(cosmos)
+	cosmos.build(self)
 	hud.visible = false
 	hud.set_process_unhandled_input(false)
 	rig.set_physics_process(false)
@@ -54,7 +58,7 @@ func _ready() -> void:
 	add_child(finish_tray)
 	finish_tray.build(track)
 	finish_s = track.curve.get_closest_offset(Vector3(0,0,-1765))
-	var colors := [Color("26b7c1"),Color("efae31"),Color("8c65c5"),Color("62a44a")]
+	var colors := [Color("16cbef"),Color("f53c6a"),Color("ffb91f"),Color("9455ef")]
 	for i in 4:
 		var k := ReelKart.new()
 		k.name = "PlayerKart" if i == 0 else "Rival%d" % i
@@ -141,27 +145,15 @@ func _place_look(stage: int) -> void:
 	chase.step(1.0/120)
 	_update_ui()
 
-static func _weak_for_attempt(attempt: int) -> int:
-	# A seeded shuffle once per attempt; no frame-by-frame randomness in the race.
-	var value := (attempt+17)*1103515245+12345
-	value = value ^ (value>>11)
-	return 1+posmod(value,3)
-
 func _style_for_slot(slot: int) -> int:
-	if slot==weak_slot:
-		return 2
-	var strong: Array[int] = []
-	for i in range(1,4):
-		if i!=weak_slot:
-			strong.append(i)
-	return strong.find(slot)
+	return posmod(slot-1+grid_variant,3)
 
 func _restart(record_attempt: bool = true) -> void:
 	if is_instance_valid(card):
 		card.queue_free()
 		card = null
 	if not testing and not preview and not "--kart-look" in OS.get_cmdline_user_args() and record_attempt:
-		weak_slot = _weak_for_attempt(save.begin_attempt())
+		grid_variant = posmod(save.begin_attempt(),3)
 	finished = false
 	finish_age = 0
 	waiting = false
@@ -171,18 +163,20 @@ func _restart(record_attempt: bool = true) -> void:
 	countdown = int(float(Rules.kart.countdown_seconds) * Engine.physics_ticks_per_second)
 	for i in racers.size():
 		racers[i].reset_at(8.0 if i < 2 else 4.0, -0.8 if i%2 == 0 else 0.8)
+		rival_lanes[i] = 0 if i==0 else float(Rules.kart.rival_offsets[_style_for_slot(i)])
 	chase.initialized = false
 	chase.step(1.0/120)
 	_update_ui()
 	travel_button.visible = save.can_skip()
 
 func _physics_process(dt: float) -> void:
+	cosmos.step(dt,chase)
 	if waiting:
 		if look_stage==5:
 			start_gate.step(dt)
 			look_age += 1
 		if look_stage in [1,2]:
-			var f := _driver(racers[0],0)
+			var f := _driver(racers[0])
 			f.jump = look_stage==1 and look_age==0
 			f.charge = look_stage==2 and look_age==30
 			racers[0].step(f,dt)
@@ -215,21 +209,15 @@ func _physics_process(dt: float) -> void:
 				continue
 			var f: KartInput
 			if i == 0:
-				f = _driver(k, test_route) if testing or preview else KartInput.human(racers[0].forward())
+				f = _driver(k) if testing or preview else KartInput.human(racers[0].forward())
 				if testing and playback and race_ticks <= recorded.size():
 					f = recorded[race_ticks-1]
-				elif testing and not playback and test_route == 0:
+				elif testing and not playback:
 					recorded.append(f)
 				if finished:
 					f = KartInput.new()
 			else:
-				var offsets: Array = Rules.kart.rival_offsets
-				var speeds: Array = Rules.kart.rival_speeds
-				# Two strong styles and one shuffled weak driver, fixed for the entire attempt.
-				var style := _style_for_slot(i)
-				f = KartInput.follow(k,track.curve,float(offsets[style]),float(speeds[style]),float(Rules.kart.rival_corner_margins[style]),float(Rules.kart.rival_responses[style]))
-				if style<2:
-					f.charge = _rival_charge(k)
+				f = _rival_input(k,i,dt)
 			k.step(f,dt)
 			if k.progress >= finish_s and k.position.z < -1763:
 				k.finish_tick = race_ticks
@@ -283,8 +271,26 @@ func _charge_hit(attacker: ReelKart, victim: ReelKart, direction: Vector3) -> vo
 	victim.hit_flash = 0.18
 	victim.crack.play()
 
-func _driver(k: ReelKart, route: int) -> KartInput:
-	return KartInput.follow(k,track.routes[route])
+func _driver(k: ReelKart) -> KartInput:
+	return KartInput.follow(k,track.curve)
+
+func _rival_input(k: ReelKart, slot: int, dt: float) -> KartInput:
+	var c := Rules.kart
+	var style := _style_for_slot(slot)
+	var lane := float(c.rival_offsets[style])
+	if track.width_at_z(k.position.z)>5.8:
+		for other in racers:
+			if other==k or other.finish_tick>0:
+				continue
+			var delta := other.position-k.position
+			var ahead := delta.dot(k.forward())
+			if ahead>1 and ahead<float(c.rival_overtake_distance) and absf(delta.dot(k.forward().cross(Vector3.UP)))<1.2:
+				lane += float(c.rival_lane_shift)*(-1.0 if style%2==0 else 1.0)
+				break
+	rival_lanes[slot] = move_toward(rival_lanes[slot],lane,dt*float(c.rival_lane_shift))
+	var f := KartInput.follow(k,track.curve,rival_lanes[slot],float(c.rival_speeds[style]),float(c.rival_corner_margins[style]),float(c.rival_responses[style]),true)
+	f.charge = _rival_charge(k)
+	return f
 
 func _rival_charge(k: ReelKart) -> bool:
 	if k.charge_wait>0 or not k.is_on_floor():
@@ -370,7 +376,7 @@ func _update_ui() -> void:
 		elif other.progress>k.progress:
 			rank += 1
 	var part := 1 if k.position.z > -320 else (2 if k.position.z > -780 else (3 if k.position.z > -1360 else 4))
-	status_label.text = "MARBLE RUN - COTTON REEL RUN   |   %d / 4\n%s     %.0f m/s     %d%%\n%s" % [rank,_time(k.finish_tick if k.finish_tick>0 else race_ticks),absf(k.speed),clampi(int(k.progress/finish_s*100),0,100),["Downhill switchbacks - steer against your momentum", "Jump the gaps - A / Space", "Short tape cuts - brake, aim, commit", "Quick squeezes - LT brake, B charge"][part-1]]
+	status_label.text = "MARBLE RUN - COTTON REEL RUN   |   %d / 4\n%s     %.0f m/s     %d%%\n%s" % [rank,_time(k.finish_tick if k.finish_tick>0 else race_ticks),absf(k.speed),clampi(int(k.progress/finish_s*100),0,100),["Downhill switchbacks - steer against your momentum", "Jump the gaps - A / Space", "Space run - bank through the planets", "Quick squeezes - LT brake, B charge"][part-1]]
 	if k.finish_tick>0:
 		status_label.text = "MARBLE RUN - COTTON REEL RUN   |   %d / 4\n%s\nFinish - felt catch tray" % [rank,_time(k.finish_tick)]
 	else:
@@ -417,16 +423,15 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 	return button
 
 # Tests drive the real controller one physics tick at a time. No route teleporting.
-func _race_test(route: int, solo: bool = false) -> Dictionary:
+func _race_test(solo: bool = false) -> Dictionary:
 	_restart()
-	test_route = route
 	test_solo = solo
 	while race_ticks < 18000:
 		await get_tree().physics_frame
 		if racers[0].finish_tick > 0 and (solo or racers.all(func(k: ReelKart) -> bool: return k.finish_tick > 0)):
 			break
-	var result := {"ticks":racers[0].finish_tick,"falls":racers[0].recoveries,"height_range":racers[0].max_height-racers[0].min_height,"jumps":racers[0].jumps,"rival_jumps":racers.slice(1).all(func(k: ReelKart) -> bool: return k.jumps>=3),"rival_ticks":[racers[1].finish_tick,racers[2].finish_tick,racers[3].finish_tick],"rivals":racers.slice(1).all(func(k: ReelKart) -> bool: return k.finish_tick > 0)}
-	print("KART ROUTE %d: %s pos=%s" % [route,result,racers[0].position])
+	var result := {"ticks":racers[0].finish_tick,"falls":racers[0].recoveries,"height_range":racers[0].max_height-racers[0].min_height,"jumps":racers[0].jumps,"rival_jumps":racers.slice(1).all(func(k: ReelKart) -> bool: return k.jumps>=3),"rival_ticks":[racers[1].finish_tick,racers[2].finish_tick,racers[3].finish_tick],"rival_falls":racers.slice(1).map(func(k: ReelKart) -> int: return k.recoveries),"rivals":racers.slice(1).all(func(k: ReelKart) -> bool: return k.finish_tick > 0)}
+	print("MARBLE RACE: %s pos=%s" % [result,racers[0].position])
 	return result
 
 func _run_tests() -> void:
@@ -437,17 +442,11 @@ func _run_tests() -> void:
 		await _finish_tray_tests()
 		autotest_done()
 		return
-	var route_arg := OS.get_cmdline_user_args().find("--route-check")
-	if route_arg>=0:
-		var result: Dictionary = await _race_test(int(OS.get_cmdline_user_args()[route_arg+1]))
-		check(int(result.ticks)>0 and int(result.falls)==0 and bool(result.rivals),"selected route finishes without recovery")
-		autotest_done()
-		return
-	var weak_arg := OS.get_cmdline_user_args().find("--rival-check")
-	if weak_arg>=0:
-		weak_slot = int(OS.get_cmdline_user_args()[weak_arg+1])
-		var result: Dictionary = await _race_test(0)
-		check(int(result.ticks)>0 and bool(result.rivals) and bool(result.rival_jumps),"shuffled rival slot %d: every racer finishes and jumps" % weak_slot)
+	var grid_arg := OS.get_cmdline_user_args().find("--rival-check")
+	if grid_arg>=0:
+		grid_variant = int(OS.get_cmdline_user_args()[grid_arg+1])%3
+		var result: Dictionary = await _race_test()
+		check(int(result.ticks)>0 and bool(result.rivals) and bool(result.rival_jumps) and result.rival_falls.all(func(falls: int) -> bool: return falls==0),"rival grid %d: every racer finishes and jumps with no rival recoveries" % grid_variant)
 		autotest_done()
 		return
 	if "--surface-check" in OS.get_cmdline_user_args():
@@ -461,25 +460,23 @@ func _run_tests() -> void:
 		await _marble_run_tests()
 		autotest_done()
 		return
-	var main: Dictionary = await _race_test(0)
+	var main: Dictionary = await _race_test()
 	check(int(main.ticks) >= 7200 and int(main.ticks) <= 14400 and int(main.falls) == 0,"main route driven in 60–120 seconds without recovery")
 	check(bool(main.rivals),"all three rivals finish")
-	check(int(main.rival_ticks[0])>0 and int(main.rival_ticks[1])>0 and int(main.rival_ticks[0])<int(main.ticks) and int(main.rival_ticks[1])<int(main.ticks),"both strong rivals beat the clean baseline driver")
-	check(int(main.rival_ticks[2])>maxi(int(main.rival_ticks[0]),int(main.rival_ticks[1]))+720,"weak rival finishes at least six seconds behind the strong pair")
+	check(main.rival_falls.all(func(falls: int) -> bool: return falls==0),"all three rivals drive the full course without recovery")
+	check(main.rival_ticks.all(func(ticks: int) -> bool: return ticks>0 and ticks<int(main.ticks)),"all three competitive rivals beat the clean baseline driver")
+	check(int(main.rival_ticks[0])<7514,"lead rival is faster than the previous strongest driver")
 	playback = true
-	var repeat: Dictionary = await _race_test(0)
+	var repeat: Dictionary = await _race_test()
 	playback = false
 	check(int(repeat.ticks) == int(main.ticks) and int(main.ticks)>0,"same driving inputs and grid give identical finish tick")
-	var cut1: Dictionary = await _race_test(1)
-	check(int(cut1.ticks)>0 and int(cut1.ticks)<int(main.ticks) and int(cut1.falls)==0,"Needle's Eye is drivable and faster than the main road")
-	var cut2: Dictionary = await _race_test(2)
-	check(int(cut2.ticks)>0 and int(cut2.ticks)<int(main.ticks) and int(cut2.falls)==0,"Sky Thread narrow tape is drivable and saves time")
 	waiting = true
 	check(float(main.height_range)>100.0,"main route physically descends more than one hundred metres")
-	check(float(Rules.kart.track_width)<5.0 and float(Rules.kart.shortcut_width)<1.5,"winding road is tight and tape shortcuts are very narrow")
+	check(track.collision_strips.size()==1,"one physical road remains, with no tape shortcut meshes")
 	check(int(main.jumps)>=3 and bool(main.rival_jumps),"player and every rival jump all three physical gaps")
 	check(_profile_ok(),"profile descends overall with only gentle momentum-fed rises")
 	await _marble_run_tests()
+	await _spin_tests()
 	await _rolling_sound_tests()
 	await _finish_tray_tests()
 	await _new_features_tests()
@@ -547,7 +544,7 @@ func _profile_ok() -> bool:
 	return rising_samples>5 and rising_samples<80
 
 func _new_features_tests() -> void:
-	check(track.branches.all(func(path: Curve3D) -> bool: return path.get_baked_length()<65),"both tape shortcuts are under 65 metres instead of hundreds")
+	check(track.collision_strips.size()==1,"shortcut branches and their signs are removed")
 	var narrow_ok: bool = Rules.kart.narrow_sections.size()>=4
 	for section in Rules.kart.narrow_sections:
 		narrow_ok = narrow_ok and float(section.front)-float(section.back)<=20 and track.width_at_z((float(section.front)+float(section.back))/2)<2.0
@@ -608,10 +605,7 @@ func _surface_flow_tests() -> void:
 		min_width = minf(min_width,track.width_at_z(z))
 		max_width = maxf(max_width,track.width_at_z(z))
 	check(min_width<1.9 and max_width>8.0,"road width ranges from single-file necks to broad passing decks")
-	var slots: Dictionary = {}
-	for attempt in 8:
-		slots[_weak_for_attempt(attempt)] = true
-	check(slots.size()>1,"weak competitor identity varies between attempts")
+	check(Rules.kart.rival_speeds.all(func(pace: float) -> bool: return pace>=34),"every computer marble is competitive; no weak driver")
 	var k := racers[0]
 	for section in [Vector2(-65,-185),Vector2(-514,-537),Vector2(-1053,-1078)]:
 		var start := track.offset_at_z(track.curve,section.x)
@@ -826,30 +820,6 @@ func _rolling_sound_tests() -> void:
 		clip.save_to_wav("res://output/kart/rolling-air.wav")
 		check(_pcm_rms(clip)<0.00001,"airborne recording contains no continuous rolling sound")
 	check(not k.is_on_floor() and k.rolling.gains.values().all(func(gain: float) -> bool: return gain<0.0002),"airborne horizontal speed does not produce a floor rolling sound")
-	var tape := track.branches[0]
-	var tape_s := 0.0
-	var exposure := -INF
-	for branch in track.branches:
-		for s in range(10,int(branch.get_baked_length())-10):
-			var point := branch.sample_baked(s)
-			var road := track.surface_point(track.curve,track.offset_at_z(track.curve,point.z))
-			var free := absf(point.x-road.x)-track.width_at_z(point.z)*0.5
-			if free>exposure:
-				exposure = free
-				tape = branch
-				tape_s = s
-	print("TAPE EXPOSURE ",exposure," at ",tape.sample_baked(tape_s))
-	k.reset_at(track.offset_at_z(track.curve,-525))
-	k.position = track.surface_point(tape,tape_s)+Vector3.UP*float(Rules.kart.body_center_height)
-	for i in 20:
-		await get_tree().physics_frame
-		k.step(KartInput.new(),1.0/120)
-	k.velocity = track.tangent(tape,tape_s)*18
-	for i in 35:
-		await get_tree().physics_frame
-		k.step(KartInput.new(),1.0/120)
-	print("ROLLING TAPE ",k.position," surface=",k.rolling.surface," gains=",k.rolling.gains," floor=",k.is_on_floor())
-	check(k.rolling.surface=="tape" and k.rolling.players.tape.playing and float(k.rolling.gains.wood)<0.001,"real tape floor contact selects its quieter rubbing texture")
 	k.reset_at(wood_s)
 	check(k.rolling.players.values().all(func(player: AudioStreamPlayer3D) -> bool: return not player.playing),"restarting immediately stops old rolling loops")
 
@@ -891,3 +861,39 @@ func _pcm_rms(stream: AudioStreamWAV) -> float:
 		var sample := float(stream.data.decode_s16(i))/32768.0
 		sum += sample*sample
 	return sqrt(sum/maxi(1,stream.data.size()/2))
+
+func _spin_tests() -> void:
+	var k := racers[0]
+	var s := track.offset_at_z(track.curve,-1300)
+	await _settle(k,s)
+	k.velocity = track.tangent(track.curve,s)*12
+	var before := k.orb.basis.get_rotation_quaternion()
+	var start := k.position
+	await get_tree().physics_frame
+	k.step(KartInput.new(),1.0/120)
+	var angle := before.angle_to(k.orb.basis.get_rotation_quaternion())
+	var distance := (k.position-start).slide(k.get_floor_normal()).length()
+	check(angle>0.05 and absf(angle-distance/float(Rules.kart.body_radius))<0.002,"rolling spin advances by travelled distance divided by the marble radius")
+	var resting := k.orb.global_basis.get_rotation_quaternion()
+	k.heading += PI*0.5
+	k.velocity = Vector3.ZERO
+	var brake := KartInput.new()
+	brake.brake = 1
+	await get_tree().physics_frame
+	k.step(brake,1.0/120)
+	check(resting.angle_to(k.orb.global_basis.get_rotation_quaternion())<0.002,"changing steering heading cannot yaw a stationary marble's glass or swirls")
+	k.velocity = track.tangent(track.curve,s)*14
+	for i in 6:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+	var jump := KartInput.new()
+	jump.jump = true
+	await get_tree().physics_frame
+	k.step(jump,1.0/120)
+	var takeoff := k.orb.basis.get_rotation_quaternion()
+	for i in 8:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+	check(not k.is_on_floor() and takeoff.angle_to(k.orb.basis.get_rotation_quaternion())>0.1,"a jumping marble keeps its physical rolling spin in the air")
+	k.reset_at(s)
+	check(k.spin_velocity==Vector3.ZERO and k.orb.basis.is_equal_approx(Basis.IDENTITY),"replay resets angular velocity and orientation cleanly")

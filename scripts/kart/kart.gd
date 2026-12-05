@@ -31,6 +31,7 @@ var charge_ring: MeshInstance3D
 var crack: AudioStreamPlayer3D
 var rolling: MarbleRollingAudio
 var supporting_body: Node
+var spin_velocity := Vector3.ZERO
 
 func _ready() -> void:
 	collision_layer = 16
@@ -55,15 +56,15 @@ func _ready() -> void:
 	var shell := MeshInstance3D.new()
 	shell.mesh = sphere
 	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.91,0.98,1.0,0.2)
+	glass.albedo_color = Color(thread_color.lightened(0.28),0.28)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.roughness = 0.045
+	glass.roughness = 0.025
 	glass.metallic_specular = 0.7
 	glass.refraction_enabled = true
-	glass.refraction_scale = 0.025
+	glass.refraction_scale = 0.045
 	glass.clearcoat_enabled = true
 	glass.clearcoat = 1.0
-	glass.clearcoat_roughness = 0.04
+	glass.clearcoat_roughness = 0.025
 	shell.material_override = glass
 	orb.add_child(shell)
 	# Three twisting cat's-eye ribbons sit inside the glass, with no external bands.
@@ -84,7 +85,7 @@ func _ready() -> void:
 		var ribbon := MeshInstance3D.new()
 		ribbon.mesh = st.commit()
 		var pigment := StandardMaterial3D.new()
-		pigment.albedo_color = thread_color if blade<2 else thread_color.lightened(0.65)
+		pigment.albedo_color = thread_color.darkened(0.18) if blade<2 else thread_color.lightened(0.42)
 		pigment.roughness = 0.22
 		pigment.cull_mode = BaseMaterial3D.CULL_DISABLED
 		ribbon.material_override = pigment
@@ -146,7 +147,8 @@ func reset_at(s: float, side: float = 0.0) -> void:
 	min_height = position.y
 	max_height = position.y
 	visual.scale = Vector3.ONE
-	visual.rotation = Vector3(0,-heading,0)
+	visual.rotation = Vector3.ZERO
+	spin_velocity = Vector3.ZERO
 	orb.basis = Basis.IDENTITY
 	charge_ring.visible = false
 	rolling.reset()
@@ -163,6 +165,7 @@ func recover() -> void:
 	ground_age = 100
 	recoveries += 1
 	rolling.reset()
+	spin_velocity = Vector3.ZERO
 	charge_ring.visible = false
 
 func step(f: KartInput, dt: float) -> void:
@@ -272,23 +275,20 @@ func step(f: KartInput, dt: float) -> void:
 			last_safe_progress = progress
 			var centre := track.nearest_road(position)
 			safe_position = centre+get_floor_normal()*float(c.body_center_height)
-			var path := track.curve
-			for branch in track.branches:
-				if centre.distance_to(branch.sample_baked(branch.get_closest_offset(centre)))<0.05:
-					path = branch
-			var t := track.tangent(path,path.get_closest_offset(centre))
+			var t := track.tangent(track.curve,track.curve.get_closest_offset(centre))
 			safe_heading = atan2(t.x,-t.z)
 	var pulse := charge_left/float(c.charge_duration)
-	visual.scale = Vector3.ONE.lerp(Vector3(0.94,0.94,1.13),pulse)
+	visual.scale = Vector3.ONE.lerp(Vector3(1.05,0.94,1.05),pulse)
 	charge_ring.visible = charge_left>0 or hit_flash>0
 	charge_ring.scale = Vector3.ONE*(1+0.25*pulse)
-	visual.rotation.y = -heading
+	# Rolling orientation is independent of steering yaw. A bank supplies the contact
+	# normal; airborne marbles retain their last angular velocity until landing.
 	var travel := position-before
-	if travel.length()>0.001 and travel.length()<2.0:
-		var local_axis := visual.basis.inverse()*(Vector3.UP.cross(travel).normalized())
-		if local_axis.length()>0.001:
-			orb.rotate(local_axis.normalized(),travel.length()/float(c.body_radius))
-		orb.basis = orb.basis.orthonormalized()
+	if is_on_floor():
+		var tangent_travel := travel.slide(get_floor_normal())
+		spin_velocity = get_floor_normal().cross(tangent_travel)/maxf(dt,0.00001)/float(c.body_radius) if travel.length()<2.0 else Vector3.ZERO
+	if spin_velocity.length()>0.001:
+		orb.basis = (Basis(spin_velocity.normalized(),spin_velocity.length()*dt)*orb.basis).orthonormalized()
 	min_height = minf(min_height,position.y)
 	max_height = maxf(max_height,position.y)
 	# Floor snap contacts are not guaranteed to appear in the slide-collision list.

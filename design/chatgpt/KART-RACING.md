@@ -1,20 +1,18 @@
 # Marble-run racing: instructions for ChatGPT
 
-## Current direction — a physical wooden marble run
+## Current direction — glass marbles racing through space
 
-Latest user playtest direction, 2026-12-05: release the marbles with a wooden plank that rises, use realistic glass marbles, remove sharp turns, widen the unguarded first half, reduce the A jump and improve the sides' textures. Also add speed-sensitive rolling sounds and a physical finish catch tray. Keep banked curves, smooth connected rails, more than half the course open, late braking corners, varied widths and two competitive rivals plus one shuffled weak rival.
+User feedback, 2026-12-05: **"the marble race is great now"**. The current requested revision is distinct coloured glossy glass marbles, correct rolling spin, no sticky tape shortcuts, a space background with shooting stars and massive planets, and substantially stronger computer opponents.
 
-This supersedes the earlier tight hairpins and large jump. Retain short optional narrow tape cuts, three physical gaps, B contact charge, LT brake, RT accelerator and camera behind actual travel.
+The earlier deliberate weak rival and tape-cut requirements are superseded. All three opponents should be competitive. Preserve the accepted driving feel, broad banked bends, wide early open road, small jumps, LT brake, RT accelerate, B charge, rising wooden start gate, speed-sensitive rolling sound, physical finish tray and chase camera.
 
-**Refine only level 60, then stop for playtesting.** Do not build track 61 until the first run is fun. Record work in `KART-PROGRESS.md`; make routine choices without pausing.
+**This request changes level 60 only.** The first run has received positive human feedback; additional tracks have not been requested. Record work in `KART-PROGRESS.md` and make routine choices without pausing.
 
 ## Read first
 
-- `CLAUDE.md` and `C:/GameDesign/CLAUDE.md`: project rules, engine source and git workflow.
-- `LEVEL-GUIDE.md`: testing, readable geometry and saving work.
-- `BIOMES.md`: craft art and shared surface language.
-- `design/14-variety-modes.md`: travel-race context.
-- `scripts/world/board_base.gd` and `scripts/world/board_sewing_box.gd`: shared level machinery.
+- `CLAUDE.md` and `C:/GameDesign/CLAUDE.md`: project rules, engine source reference and git workflow.
+- `LEVEL-GUIDE.md`, `BIOMES.md`, `design/14-variety-modes.md`.
+- `scripts/world/board_base.gd` and the existing `scripts/kart/` implementation.
 
 ## Controls and physics
 
@@ -23,79 +21,63 @@ This supersedes the earlier tight hairpins and large jump. Retain short optional
 | Steer | Left stick left/right | A / D |
 | Accelerate | RT or stick forward | W |
 | Brake | LT or stick back | S |
-| Jump | A | Space |
+| Small jump | A | Space |
 | Short contact charge | Press B | Press Q |
 | Recover | Back | Backspace |
 
-RT/W/forward share one analogue acceleration input; LT/S/back share one brake input. Combine equivalent inputs by maximum strength, not addition. Braking decelerates toward rest without reversing. Preserve existing on-foot actions, including both curl triggers.
+Combine equivalent analogue acceleration/brake inputs by maximum strength. Braking stops without reversing. Preserve on-foot actions, including curl triggers.
 
-The chase camera follows **the actual direction of travel**, with smoothing, just behind and above the marble. It must not look ahead along the track tangent. Human steering applies lateral force relative to the marble's momentum; acceleration pushes along that momentum. Only rivals and test drivers read a desired route. Holding forward is not a centre-line autopilot.
+The camera follows the marble's **actual travel direction**, behind and above it. Human steering applies lateral force relative to momentum; acceleration follows that momentum. Holding forward is not a centre-line autopilot. Only rivals/test drivers read a desired road line.
 
-Gravity still rolls the ball without pressing accelerate. Physical floor normals, banking, inertia, rolling resistance and restitution affect motion. Wooden rails guide tangential momentum smoothly while guarded; open corners need steering and speed control. B lunges for 0.22 s and imparts extra knockback on contact, with a pulse ring, small recoil and 1.2 s cooldown. A makes a race-only 0.75 m hop using shared gravity; on-foot jump tuning is unchanged. Normal ball contacts exchange equal-mass restitution impulses and resolve overlap against actual walls. For the racing marble only, disable CharacterBody floor-block-on-wall behaviour and wall minimum slide angle, and process every contact in a collision result; humanoid blocking and ignoring secondary contacts caused the hard stops.
+Use shared `Rules.physics` gravity, slope gain and surface rules. Race-specific tuning lives in `data/rules/kart.json`. Do not alter `physics.json` or the on-foot controller. A makes a 0.75 m race-only hop. B is a 0.22 s contact lunge with a 1.2 s cooldown, pulse ring and extra collision impulse. Equal-mass contacts exchange momentum. Jelly bounces; felt absorbs.
 
-Use `Rules.physics` for shared gravity, slope gain and global surface behaviour. Race-specific forces and geometry live in `data/rules/kart.json` / `Rules.kart`. Do not modify `physics.json` or the on-foot controller.
+Race marbles disable CharacterBody floor-block-on-wall and wall minimum slide angle, process every contact in each collision, restore grounded vertical slope velocity, and retain tangential momentum along wooden rails. These fixes prevent the previous dead stops. Recover at the actual last grounded road checkpoint, before a missed gap.
 
-Jelly bounces upward; felt absorbs rebounds. Recover centred at the last grounded road/tape checkpoint, facing forward. A missed jump must return before its gap. Driving, camera, bank geometry, rivals and effects use the 120 Hz tick; no randomness or frame-time gameplay.
+## Track and presentation
 
-## First track — Cotton Reel Run, level 60
+- Level 60 remains Cotton Reel Run, Move Lab → Board 1. Preserve its accepted road shape: overall descent from 180 to 8, two gentle rises, broad continuous curves with minimum radius over 25 m and four brief walled squeezes.
+- About 70% of the main road is unguarded. Early open road is 6.6 m wide; later open ribbons are 3.0–3.2 m, guarded deck 4.8 m, squeezes 1.75–1.85 m and passing bays 7.4/8.2 m. Brake on exposed later bends. Guarded banks carry speed smoothly.
+- Floor and rails share matching physical vertices and curve frames. Bank sampling follows ordered track/Z coordinates. Keep the existing bank flattening at selected transitions without introducing alternate routes.
+- Three real 5.5 m gaps require the small hop at normal race pace. **No tape shortcut meshes, alternate routes, shortcut signs or tape-driving logic.**
+- A real wooden plank holds the pack through the countdown, then lifts 2.5 m over 0.65 s. A continuous starting trough keeps the pack on the road.
+- Player is cyan; opponents are ruby, amber and violet. The clear, tinted glass shells have refraction, low roughness, polished clearcoat and internal coloured cat's-eye ribbons. Keep colours distinguishable in actual runtime lighting.
+- Glass and internal swirls roll from physical surface distance/radius around the contact normal. Steering heading must not yaw their orientation. Conserve angular velocity in the air; clear it on reset/recovery. The charge pulse can squash the shell slightly, independently of spin.
+- The wooden run floats in deep space. Replace workshop table/grid, pencils, reels and distant chest with a dark starfield/nebula, enormous shaded planets, a ringed world and animated shooting-star trails. Preserve readable wood, the release gate, finish arch and felt tray. Space effects are decorative and local to level 60.
+- Use procedural sky/material geometry, not external stock images. The static sky supplies glass reflections; positional meteor trails animate separately, avoiding continuous reflection-map regeneration.
+- Rolling audio is positional and follows actual grounded tangential speed. Faster is louder/higher; felt is softer. Fade in the air/at rest and stop on reset. Detect the actual supporting floor, including floor-snap contacts. Original wood/felt loops and their rebuild source live under `audio/sfx/` and `tools/audio/`.
+- After the line, marbles continue moving/colliding into the 34 m felt-lined wooden receiver, flaring to 12 m. Its mouth matches road floor/bank/rails. Felt slows and retains the pack. Play a chime and show results after 3.2 s once the player reaches the tray. Keep camera behind motion and replace racing HUD instructions at the finish.
 
-Move Lab → Board 1, the Sewing Box. A clean test run takes about 82 seconds.
+## Computer opponents
 
-- Predominantly descending from height 180 to 8, with two small momentum-fed rises after straights near Z = -1420 and -1740. Banked curves have stronger banking where guarded and gentler banking where open.
-- About **70% of actual track length is unguarded**. Bare narrow ribbons and open bends demand LT/S braking; do not put rails back around the whole course.
-- Walls and floor are one swept collision mesh using the same vertices/positions and global curve frames. Rails ease into the floor at their ends. Sample bank curvature in actual Z/track order, not by nearest distance to X=0, which jumped between hairpin branches.
-- Guarded bends should carry a fast marble smoothly with no steering or braking. Rails are 1.8 m high, preserving tangential speed rather than repeatedly wiping it out. Test this on the opening guarded curves and both guarded sweeps.
-- The unguarded first-half main road is 6.6 m wide, with a gradual transition to late 3.0–3.2 m open ribbons. Keep 1.75–1.85 m walled necks, the 4.8 m guarded deck, and 7.4/8.2 m passing areas. Optional narrow tape remains a deliberate expert exception. Ease all width transitions smoothly.
-- Sweep the main centreline continuously through broad curves with a minimum measured horizontal radius of 25 m. Tape endpoints follow the actual smoothed road rather than assuming X=0.
-- A wooden release plank physically holds the marbles during the countdown, then lifts 2.5 m over 0.65 seconds. The starting trough prevents the pack pushing one another off before release.
-- Clear glass spheres contain twisted coloured cat's-eye ribbons, with refraction and polished highlights. Rails use the existing Wood096 colour, roughness and normal maps with longitudinal UVs; keep their collision perfectly connected to the deck.
-- Rolling sound is positional and follows actual grounded tangential speed: louder/higher with speed, a dry tape texture, a softer felt texture, and fast fades in the air or at rest. Use actual supporting-floor detection, including floor-snap contacts. Reset stops all old loops. Original procedural assets and their rebuild script are in `audio/sfx/` and `tools/audio/`.
-- After the finish line, all racers coast under the same physics into a 34 m wooden catch tray that flares from the 4.8 m road to 12 m. Felt lining slows and retains the pack; balls still collide after their times are recorded. The tray mouth matches the road floor, bank and rails. A chime marks arrival; show the results after 3.2 seconds once the player reaches the tray, keeping the chase camera behind actual motion.
-- Keep four short 16–18 m walled squeezes, three real 5.5 m jump gaps, and the two unrailed 50 m / 1.4 m-wide tape shortcuts across broad detours.
-- Two rivals use stronger pace, corner planning and contact charges; one is intentionally weak. Choose the weak colour once per attempt using a seeded shuffle of the saved attempt count, then keep all driving deterministic. No rubber-banding, random per-tick forces or physics advantages.
-- Retain craft scenery, sewing-box landmark, top-two unlock, best-time/results/replay, three-loss skip and instant travel. Keep the Move Lab's original direct Board 1 door pending user acceptance.
+All three are competitive, with 36/35/34 m/s target paces, stronger correction, earlier braking for upcoming curvature and passing-lane changes on wide decks. They use contact charges when safe. Close racing should result from driving decisions, not rubber-banding, per-tick randomness or physics advantages.
 
-## Implementation and validation
+The saved attempt count rotates the three strong styles between the fixed colours; no deliberately weak style remains. A fixed grid and identical inputs must replay deterministically. Verify every grid assignment finishes and jumps without recovery.
 
-Scene: `scenes/levels/level_60_cotton_reel_run.tscn`. Race code: `scripts/kart/`. Historical file/class names remain internal compatibility details. The on-foot player stays available to the debug menu and preserves character choice for onward travel, but is hidden and disabled during racing.
+## Saves and verification
 
-Production save: `user://kart.json`, course version 6. Preserve unlock/loss history and clear obsolete best times from previous layouts. Tests use a process-specific separate file and delete it. Preview/capture modes also use a separate path.
+Scene: `scenes/levels/level_60_cotton_reel_run.tscn`; race implementation: `scripts/kart/`. Legacy kart class names remain internal. Keep the hidden on-foot player available for character choice/debug/Board 1 travel.
+
+Production save is `user://kart.json`, course version **7**. Preserve wins, loss history, travel access and starts; clear obsolete best times from shortcut-enabled courses. Tests/previews use isolated process-specific saves.
+
+Run the actual Godot 4.7.2 runtime (local engine source reference is newer, 4.8-dev):
 
 ```powershell
 C:/GameDesign/Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 C:/GameDesign/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 120 -- --autotest-level 60
-C:/GameDesign/Godot_v4.7.2-stable_win64.exe --path . -- --board 60
 ```
 
-Drive real bodies through input frames without teleporting past obstacles. Prove:
+Drive real bodies through input frames; never teleport a route past obstacles. Prove:
 
-1. Main route in 60–120 seconds without recovery, all rivals finish and jump the three gaps, and recorded-input replay matches exactly.
-2. Both short tape cuts are faster and drivable without recovery. Two rivals beat the clean baseline while one is clearly slower. All possible weak-colour assignments finish.
-3. More than half the track is unguarded, widths vary materially, and the mostly downhill height profile includes gentle rises.
-4. Floor/wall edges meet at identical physical mesh positions. Normal generation can split lighting indices, so check actual vertex positions as well as running contact tests.
-5. A 30 m/s marble coasts through the guarded opening bends and both guarded sweeps without steering, braking, falling or hitting a dead stop.
-6. An open corner defeats full-throttle steering, while braking/steering clears the same corner.
-7. Prove the closed plank blocks a rolling marble, the raised plank lets it through, the small A jump peaks below one metre, early open width is at least 6.5 m and the main curve radius exceeds 25 m.
-8. Verify physical rolling changes sound pitch/level with speed, silence during airtime/rest/reset, and actual wood/tape/felt contact selects the right texture. In a rendered `--record-rolling` check, confirm nonzero mixer output, louder fast rolling, airborne silence and no clipped samples.
-9. Send four real marbles from before the finish line into the tray and prove they stay grounded, stop inside, retain their recorded times and fall silent. Check exact road/tray mouth vertex positions and inspect the rolling finish before its results card.
-10. Preserve actual banked floor contact, RT/LT analogue mapping, chase-camera placement, required jumps, gravity rolling, charge knockback/cooldown, surface rules, recovery and save/unlock/skip flow.
+1. Main route in 60–120 s, no recovery, all rivals finish/jump and beat the conservative baseline. Lead rival beats the previous strongest driver's 7514-tick time. Recorded replay is identical.
+2. One road collision strip, no alternate shortcut routes. Preserve open fraction, width range, rises, seams, bank contact, no-steer/no-brake rail flow and late braking-corner challenge.
+3. Actual spin follows distance/radius, heading changes do not yaw a stationary marble, jumps retain angular motion, reset clears spin.
+4. Actual wood/felt rolling texture, pitch/level versus speed, silence during air/rest/reset, real mixer output and no clipping. Verify a four-marble pack physically enters and stops inside the receiver, which matches road mouth vertices.
+5. Preserve analogue RT/LT, chase placement, gap failure/success, gravity, charge/cooldown, jelly/felt, recovery, results, save/unlock and three-loss skip actually loading Board 1.
 
-Run the main `--autotest-level 60` suite and the existing movement/Board 1/debug regressions. `--autotest-level 60 --surface-check` isolates surface-flow checks; add `--full-throttle` to stress guarded bends at 36 m/s with RT held; `--rival-check 1` or `2` checks alternate weak-colour assignments. `--sound-finish-check` isolates the new audio/contact/receiver checks; add `--record-rolling` in a rendered window to save actual mixer samples. `--finish-look` captures the rolling finish and later results using an isolated save. Pass means `AUTOTEST DONE ... failed=0` and no script errors.
+`--rival-check 1` / `2` test alternate grids. `--surface-check --full-throttle` stresses 36 m/s guarded coasting. `--sound-finish-check` isolates sound/receiver; add `--record-rolling` in a rendered window for actual mixer recordings. `--kart-look` and `--finish-look` capture presentation using isolated saves. Run existing movement, Board 1 and debug regressions. Pass is `AUTOTEST DONE ... failed=0`, with no script errors.
 
-Inspect guarded banks, exposed edges, width transitions and rises visually. These checks prove mechanics, not human enjoyment.
+Inspect coloured glass, spin, the open road, shooting stars, giant planets and the physical finish visually. Automated results establish behaviour, not human enjoyment.
 
-## Working alongside biome development
+## Shared workspace and delivery
 
-Do not touch biome levels, biome art or `PROGRESS.md`. Keep shared edits small; stage only your own files and lines by name. Never `git add .`, reset or force-push. After the revised first track passes, pull, commit and push `main`, and tell the user how to try it via F2 → Cotton Reel Run.
-
-## Later — after the user says this first run is fun
-
-| Level | From | To |
-|---|---|---|
-| 61 | Sewing Box | Paper Skies |
-| 62 | Paper Skies | Bead Reef |
-| 63 | Bead Reef | Lantern Quilt |
-| 64 | Lantern Quilt | Woolly Winter |
-| 65 | Woolly Winter | Paintbox Falls |
-
-Each destination must exist before its run is built. Split-screen, ghosts and cosmetics remain later work.
+Do not touch biome levels, biome art or `PROGRESS.md`. Stage only owned files/lines by name; never add the whole tree, reset other work or force-push. When ready, pull, commit and push `main`, and tell the user to try **F2 → Cotton Reel Run**.

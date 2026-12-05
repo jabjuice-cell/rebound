@@ -2,8 +2,6 @@ class_name KartTrack
 extends Node3D
 ## Connected road/rail sweep, mostly open corners and gentle momentum-fed rollers.
 var curve: Curve3D
-var routes: Array[Curve3D] = []
-var branches: Array[Curve3D] = []
 var gaps: Array[Dictionary] = []
 var length: float
 var bank_by_z: Dictionary = {}
@@ -45,8 +43,6 @@ func guard_at_z(z: float) -> float:
 	for section in Rules.kart.narrow_sections:
 		var distance := maxf(0,maxf(z-float(section.front),float(section.back)-z))
 		factor = maxf(factor,1.0-smoothstep(0,1,distance/float(Rules.kart.pinch_taper)))
-	for fork in Rules.kart.tape_joins:
-		factor *= smoothstep(0,1,absf(z-float(fork))/5.0)
 	if z< -1775:
 		factor = 1.0 # The final rails meet the catch tray without tapering away.
 	return factor
@@ -77,33 +73,15 @@ func _ready() -> void:
 	points.clear()
 	for i in xs.size():
 		var z := 20-i
-		if i%4==0 or z in Rules.kart.tape_joins or i==xs.size()-1:
+		if i%4==0 or z in Rules.kart.bank_flat_joins or i==xs.size()-1:
 			points.append(Vector3(xs[i],height_at_z(z),z))
 	curve = make_curve(points)
 	length = curve.get_baked_length()
 	_bake_banks()
 	for z in Rules.kart.jump_z:
 		gaps.append({"front_z":float(z),"back_z":float(z)-float(Rules.kart.jump_gap_length)})
-	for ends: Vector2 in [Vector2(-500,-550),Vector2(-1040,-1090)]:
-		branches.append(make_curve([surface_point(curve,offset_at_z(curve,ends.x)),surface_point(curve,offset_at_z(curve,ends.y))]))
-	for choice in 3:
-		var route_points: Array[Vector3] = []
-		for p in points:
-			var target := p
-			if choice>0:
-				var branch := branches[choice-1]
-				var first := branch.sample_baked(0)
-				var last := branch.sample_baked(branch.get_baked_length())
-				if p.z<first.z and p.z>last.z:
-					target = surface_point(branch,offset_at_z(branch,p.z))
-			route_points.append(target)
-		routes.append(make_curve(route_points))
-	_build_road(curve,false)
-	for branch in branches:
-		_build_road(branch,true)
+	_build_road(curve)
 	var b := LevelBuilder.new(self)
-	b.signpost(Vector3(4,height_at_z(-1048)+4,-1048),"SKY THREAD\nVery narrow tape shortcut")
-	b.signpost(Vector3(4,height_at_z(-520)+4,-520),"NEEDLE'S EYE\nBalance on the sticky tape")
 	for gap in gaps:
 		var z: float = gap.front_z
 		var approach := curve.sample_baked(curve.get_closest_offset(Vector3(0,height_at_z(z+1),z+1)))
@@ -152,8 +130,8 @@ func _bake_banks() -> void:
 				sum += float(raw[z+dz])
 				count += 1
 		var mask := 1.0
-		for fork in c.tape_joins:
-			mask = minf(mask,clampf((absf(float(z)-float(fork))-float(c.bank_fork_clearance))/float(c.bank_fork_fade),0,1))
+		for seam in c.bank_flat_joins:
+			mask = minf(mask,clampf((absf(float(z)-float(seam))-float(c.bank_flat_clearance))/float(c.bank_flat_fade),0,1))
 		for jump_z in c.jump_z:
 			var distance := minf(absf(float(z)-float(jump_z)),absf(float(z)-float(jump_z)+float(c.jump_gap_length)))
 			mask = minf(mask,clampf((distance-10)/10,0,1))
@@ -167,19 +145,11 @@ func road_up(c: Curve3D, s: float) -> Vector3:
 	var p := c.sample_baked(s)
 	var slope := slope_at_z(p.z)
 	var bank := bank_at_z(p.z)
-	for branch in branches:
-		if p.distance_to(branch.sample_baked(branch.get_closest_offset(p)))<0.1:
-			bank = 0
 	var right := tangent(c,s).cross(Vector3.UP).normalized()
 	return Vector3(-right.x*tan(bank),1,-slope-right.z*tan(bank)).normalized()
 
 func nearest_road(p: Vector3) -> Vector3:
-	var best := surface_point(curve,curve.get_closest_offset(p))
-	for branch in branches:
-		var point := surface_point(branch,branch.get_closest_offset(p))
-		if p.distance_squared_to(point)<p.distance_squared_to(best):
-			best = point
-	return best
+	return surface_point(curve,curve.get_closest_offset(p))
 
 func has_floor_at_z(z: float) -> bool:
 	for gap in gaps:
@@ -207,8 +177,8 @@ func width_at_z(z: float) -> float:
 			width = maxf(width,lerpf(float(section.width),float(c.track_width),smoothstep(0,1,distance/float(c.width_taper))))
 	return width
 
-func _build_road(c: Curve3D, branch: bool) -> void:
-	var material := LevelBuilder.tape_material().duplicate() if branch else CraftMat.wood(Color("efd5a1")).duplicate()
+func _build_road(c: Curve3D) -> void:
+	var material := CraftMat.wood(Color("efd5a1")).duplicate()
 	material.normal_enabled = false
 	material.vertex_color_use_as_albedo = true
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -239,10 +209,8 @@ func _build_road(c: Curve3D, branch: bool) -> void:
 		var p := surface_point(c,offset)
 		var right := tangent(c,offset).cross(Vector3.UP).normalized()
 		var width := width_at_z(p.z)
-		if branch:
-			width = lerpf(float(Rules.kart.track_width),float(Rules.kart.shortcut_width),smoothstep(0,1,minf(offset,total-offset)/float(Rules.kart.tape_flare_length)))
-		var bank := 0.0 if branch else bank_at_z(p.z)
-		var wall := 0.0 if branch else float(Rules.kart.wall_height)*guard_at_z(p.z)
+		var bank := bank_at_z(p.z)
+		var wall := float(Rules.kart.wall_height)*guard_at_z(p.z)
 		heights.append(wall)
 		var half := width/2
 		var thick := float(Rules.kart.wall_thickness)
@@ -290,8 +258,6 @@ func _build_road(c: Curve3D, branch: bool) -> void:
 	body.collision_mask = 0
 	body.add_to_group("marble_run_surface")
 	body.add_to_group("kart_wall")
-	if branch:
-		body.add_to_group("marble_rolling_tape")
 	body.add_child(mi)
 	var cs := CollisionShape3D.new()
 	var shape := mesh.create_trimesh_shape()
@@ -323,18 +289,17 @@ func _build_road(c: Curve3D, branch: bool) -> void:
 	line.mesh = strand.commit()
 	line.material_override = CraftMat.felt(Color("ac4543"))
 	add_child(line)
-	if not branch:
-		var b := LevelBuilder.new(self)
-		for offset in range(0,int(total),35):
-			var p := surface_point(c,offset)
-			if not has_floor_at_z(p.z):
-				continue
-			for side in [-1.0,1.0]:
-				var lateral: float = float(side)*(width_at_z(p.z)/2-0.2)
-				var foot := p+tangent(c,offset).cross(Vector3.UP).normalized()*lateral
-				foot.y = height_at_z(foot.z)+lateral*tan(bank_at_z(p.z))
-				var support_h := 8+foot.y-height_at_z(foot.z)
-				b.box(foot-Vector3(0,support_h/2,0),Vector3(0.4,support_h,0.4),Color("a88252"),[],0)
+	var b := LevelBuilder.new(self)
+	for offset in range(0,int(total),35):
+		var p := surface_point(c,offset)
+		if not has_floor_at_z(p.z):
+			continue
+		for side in [-1.0,1.0]:
+			var lateral: float = float(side)*(width_at_z(p.z)/2-0.2)
+			var foot := p+tangent(c,offset).cross(Vector3.UP).normalized()*lateral
+			foot.y = height_at_z(foot.z)+lateral*tan(bank_at_z(p.z))
+			var support_h := 8+foot.y-height_at_z(foot.z)
+			b.box(foot-Vector3(0,support_h/2,0),Vector3(0.4,support_h,0.4),Color("a88252"),[],0)
 
 func _quad(st: SurfaceTool, vertices: PackedVector3Array, a: int, b: int, c: int, d: int) -> void:
 	for tri: Vector3i in [Vector3i(a,b,c),Vector3i(c,b,d)]:
@@ -384,40 +349,6 @@ func rail_seams_connected() -> bool:
 	return checked>100
 
 func _scenery(b: LevelBuilder) -> void:
-	# Workshop graph paper becomes a felt sewing table; all props sit outside the road.
-	for z in range(0, 1801, 90):
-		var s := curve.get_closest_offset(Vector3(0,0,-z))
-		var p := curve.sample_baked(s)
-		var blend := clampf(float(z)/1600.0, 0, 1)
-		var paper := Color("daeaf0").lerp(Color("5e9877"), blend)
-		var board := b.box(Vector3(p.x,p.y-8.5,-z), Vector3(250,0.5,95), paper, [], 0)
-		var mi := board.get_child(1) as MeshInstance3D
-		mi.material_override = CraftMat.felt(paper) if z > 850 else CraftMat.pattern()
-		if z < 850:
-			for line in range(-100,101,10):
-				b.box(Vector3(p.x+line,p.y-8.23,-z),Vector3(0.07,0.03,90),Color("8eb8c6"),[],0)
-			for line in range(-40,41,10):
-				b.box(Vector3(p.x,p.y-8.23,-z+line),Vector3(240,0.03,0.07),Color("8eb8c6"),[],0)
-		for side in [-1.0,1.0]:
-			var prop := Vector3(p.x+side*24,p.y-8.1,-z)
-			if z < 850:
-				var pencil := b.box(prop+Vector3(0,6,0),Vector3(1.2,12,1.2),Color("efbc42"),[],0)
-				pencil.rotation.z = side*0.2
-				b.box(prop+Vector3(0,12,0),Vector3(1.3,1.0,1.3),Color("e9bb9a"),[],0)
-			else:
-				LevelBuilder.decor_spool(self,prop,5,14,Color("1dabb2") if side < 0 else Color("7b59b3"))
-				LevelBuilder.sewing_button(self,prop+Vector3(side*9,0,-16),5,Color("edbc3b"))
-	# Real 3D landmark, visible above the entire gently turning route.
-	var chest := b.box(Vector3(0,10,-1860), Vector3(90,28,38), Color("5f9870"),[],0)
-	(chest.get_child(1) as MeshInstance3D).material_override = CraftMat.felt(Color("5f9870"))
-	for child in chest.get_children():
-		if child != chest.get_child(0) and child != chest.get_child(1):
-			child.queue_free()
-	b.box(Vector3(0,37,-1870), Vector3(92,3,44), Color("e8c08b"),[],0).rotation.x = -0.4
-	b.box(Vector3(0,13,-1839),Vector3(10,9,2), Color("edc155"),[],0)
-	for x in [-35,35]:
-		LevelBuilder.decor_spool(self,Vector3(x,24,-1850),6,16,Color("34b3bd"))
-	b.signpost(Vector3(0,11,-1800), "THE SEWING BOX")
 	for x in [-6,6]:
 		b.box(Vector3(x,13,-1765),Vector3(0.6,10,0.6),Color("e5c384"),[],0)
 	var finish_bar := b.box(Vector3(0,17.5,-1765),Vector3(13,2,0.3),Color("30b6bb"),[],0)
