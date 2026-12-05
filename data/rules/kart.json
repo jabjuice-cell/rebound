@@ -1,5 +1,5 @@
 {
-  "_doc": "Downhill marble-run tuning. Input applies force; gravity and momentum drive the marble. A jumps, B performs a short contact charge. Shared jump/gravity/surface rules remain in Rules.physics.",
+  "_doc": "Downhill marble-run tuning. Input applies force; gravity and momentum drive the marble. A is a small race-only hop using shared gravity, B performs a short contact charge. Shared on-foot jump and surface rules remain in Rules.physics.",
   "top_speed": 25.0,
   "boost_speed": 36.0,
   "wall_min_outward_speed": 2.5,
@@ -49,8 +49,8 @@
   "ai_min_speed": 10.0,
   "pinch_width": 1.75,
   "pinch_taper": 6.0,
-  "jump_trigger_distance": 2.2,
-  "jump_gap_length": 8.0,
+  "jump_trigger_distance": 1.0,
+  "jump_gap_length": 5.5,
   "jump_z": [
     -340.0,
     -820.0,
@@ -60,9 +60,9 @@
   "finish_height": 8.0,
   "start_z": 20.0,
   "end_z": -1790.0,
-  "ai_tape_entry_speed": 18.0,
-  "ai_tape_brake_before": 12.0,
-  "ai_tape_brake_after": 6.0,
+  "ai_tape_entry_speed": 25.0,
+  "ai_tape_brake_before": 6.0,
+  "ai_tape_brake_after": 2.0,
   "ai_curvature_distance": 14.0,
   "accelerate_force": 14.0,
   "brake_deceleration": 32.0,
@@ -79,7 +79,7 @@
     -1040.0,
     -1090.0
   ],
-  "tape_flare_length": 8.0,
+  "tape_flare_length": 12.0,
   "fork_handle_length": 4.0,
   "narrow_sections": [
     {
@@ -126,21 +126,9 @@
     2.0
   ],
   "rival_charge_distance": 3.0,
-  "technical_speed": 10.0,
-  "technical_brake_before": 45.0,
-  "technical_zones": [
-    {
-      "front": -500.0,
-      "back": -550.0
-    },
-    {
-      "front": -1040.0,
-      "back": -1090.0
-    }
-  ],
   "guarded_sections": [
     {
-      "front": -40.0,
+      "front": 24.0,
       "back": -205.0
     },
     {
@@ -203,5 +191,11 @@
     }
   ],
   "rival_guarded_pace": 0.94,
-  "ai_brake_gain": 9.0
+  "ai_brake_gain": 9.0,
+  "first_open_width": 6.6,
+  "jump_height": 0.75,
+  "ai_tape_corner_margin": 1.25,
+  "ai_tape_response": 4.8,
+  "ai_tape_lookahead": 12.0,
+  "ai_tape_plan_distance": 12.0
 }

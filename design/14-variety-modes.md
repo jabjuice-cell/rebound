@@ -4,11 +4,12 @@ Different ways to play, between and inside the platforming boards. The overall p
 
 ## Marble-run racing: travel between biomes
 
-**Gravity-driven marbles on varied, mostly downhill ruler-and-tape tracks.** The pinboard's red string is the road between boards. Latest playtest revision: 2026-12-04.
+**Gravity-driven marbles on varied, mostly downhill ruler-and-tape tracks.** The pinboard's red string is the road between boards. Latest playtest revision: 2026-12-05.
 
 - **Controls:** stick / A D steers; RT / W / forward accelerates; LT / S / back brakes; A / Space jumps; B / Q charges into other balls. No drift or timed rebound control.
 - **Camera:** behind actual travel direction, like the original kart prototype. Never auto-steer toward the track centre.
-- **Tracks:** mostly downhill with occasional small rises after straights, banked bends, variable widths, required jumps and short tape cuts. More than half is unguarded, requiring braking on exposed corners; connected rails carry guarded bends smoothly.
+- **Tracks:** mostly downhill with occasional small rises after straights, flowing banked bends, wide early open decks, variable widths, small required hops and short tape cuts. More than half is unguarded, requiring braking on exposed corners; connected rails carry guarded bends smoothly.
+- **Presentation:** clear glass marbles with internal coloured swirls, textured wooden rails and a rising wooden release gate.
 - **Rivals:** two competitive marbles and one deliberately weak one whose identity varies per attempt, all sharing the player's physics.
 - **Travel:** first-time race unlocks the destination; afterwards travel instantly or replay for a best time. Skip is available after a few losses.
 - **Scenery:** transitions between the connected places. Bonus destinations require real levels before adding doors/links.

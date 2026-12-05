@@ -29,18 +29,22 @@ static func follow(k: ReelKart, path: Curve3D, offset: float = 0.0, top: float =
 		corner_margin = float(c.ai_corner_margin)
 	if response<0:
 		response = float(c.ai_response)
+	var lookahead := float(c.ai_lookahead)
 	var s := path.get_closest_offset(k.position)
 	for branch_i in k.track.branches.size():
 		var branch := k.track.branches[branch_i]
 		var front := branch.sample_baked(0).z
 		var back := branch.sample_baked(branch.get_baked_length()).z
 		var uses_tape := path==k.track.routes[branch_i+1]
+		# A cut joins on a broad flared deck: do not brake for the route's short
+		# tangent blend as if it were a tight physical corner.
+		if uses_tape and k.position.z<front+float(c.ai_tape_plan_distance) and k.position.z>back-float(c.ai_tape_plan_distance):
+			corner_margin = maxf(corner_margin,float(c.ai_tape_corner_margin))
+			response = maxf(response,float(c.ai_tape_response))
+			lookahead = float(c.ai_tape_lookahead)
 		if uses_tape and k.position.z<front+float(c.ai_tape_brake_before) and k.position.z>front-float(c.ai_tape_brake_after):
 			top = minf(top,float(c.ai_tape_entry_speed))
-	for zone in c.technical_zones:
-		if k.position.z<float(zone.front)+float(c.technical_brake_before) and k.position.z>float(zone.back)-12 and k.track.guard_at_z(k.position.z)<0.5:
-			top = minf(top,float(c.technical_speed))
-	var ahead := minf(s+float(c.ai_lookahead),path.get_baked_length())
+	var ahead := minf(s+lookahead,path.get_baked_length())
 	var t := k.track.tangent(path,ahead)
 	var target := path.sample_baked(ahead)+t.cross(Vector3.UP).normalized()*offset*k.track.lane_factor(k.position.z)
 	var wanted := Vector2(target.x-k.position.x,target.z-k.position.z).normalized()

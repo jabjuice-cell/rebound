@@ -1,6 +1,7 @@
 extends BoardBase
 ## Cotton Reel Run only. Later tracks wait for the user's driving feedback.
 var track: KartTrack
+var start_gate: MarbleStartGate
 var racers: Array[ReelKart] = []
 var chase: KartCamera
 var save: KartSave
@@ -42,6 +43,9 @@ func _ready() -> void:
 	player.collision_mask = 0
 	track = KartTrack.new()
 	add_child(track)
+	start_gate = MarbleStartGate.new()
+	add_child(start_gate)
+	start_gate.build(track)
 	finish_s = track.curve.get_closest_offset(Vector3(0,0,-1765))
 	var colors := [Color("26b7c1"),Color("efae31"),Color("8c65c5"),Color("62a44a")]
 	for i in 4:
@@ -93,10 +97,15 @@ func _process(_dt: float) -> void:
 
 func _place_look(stage: int) -> void:
 	look_age = 0
-	var z: float = [-140.0,-333.0,-1364.0,-1065.0,-940.0,-1415.0][stage]
-	var s := track.curve.get_closest_offset(Vector3(-32.0 if stage==3 else 0.0,track.height_at_z(z),z))
+	var z: float = [12.0,-339.0,-1364.0,-525.0,-400.0,12.0][stage]
+	var s := track.offset_at_z(track.curve,z)
 	racers[0].reset_at(s)
-	if stage==1:
+	if stage==0:
+		racers[1].reset_at(s,1.3)
+		start_gate.reset()
+	elif stage==5:
+		start_gate.release()
+	elif stage==1:
 		racers[0].velocity = track.tangent(track.curve,s)*24
 	elif stage==2:
 		racers[1].reset_at(s+1.8)
@@ -131,6 +140,7 @@ func _restart(record_attempt: bool = true) -> void:
 	waiting = false
 	race_ticks = 0
 	place = 0
+	start_gate.reset()
 	countdown = int(float(Rules.kart.countdown_seconds) * Engine.physics_ticks_per_second)
 	for i in racers.size():
 		racers[i].reset_at(8.0 if i < 2 else 4.0, -0.8 if i%2 == 0 else 0.8)
@@ -141,6 +151,9 @@ func _restart(record_attempt: bool = true) -> void:
 
 func _physics_process(dt: float) -> void:
 	if waiting:
+		if look_stage==5:
+			start_gate.step(dt)
+			look_age += 1
 		if look_stage in [1,2]:
 			var f := _driver(racers[0],0)
 			f.jump = look_stage==1 and look_age==0
@@ -153,8 +166,14 @@ func _physics_process(dt: float) -> void:
 			chase.step(dt)
 			_update_ui()
 		return
+	start_gate.step(dt)
 	if countdown > 0:
+		for k in racers:
+			k.step(KartInput.new(),dt)
+		_bumps()
 		countdown -= 1
+		if countdown==0:
+			start_gate.release()
 		countdown_label.text = str(ceili(float(countdown) / Engine.physics_ticks_per_second)) if countdown > 0 else "GO!"
 	else:
 		race_ticks += 1
@@ -359,7 +378,6 @@ func _race_test(route: int, solo: bool = false) -> Dictionary:
 	_restart()
 	test_route = route
 	test_solo = solo
-	countdown = 0
 	while race_ticks < 18000:
 		await get_tree().physics_frame
 		if racers[0].finish_tick > 0 and (solo or racers.all(func(k: ReelKart) -> bool: return k.finish_tick > 0)):
@@ -370,6 +388,12 @@ func _race_test(route: int, solo: bool = false) -> Dictionary:
 
 func _run_tests() -> void:
 	_autotest = true
+	var route_arg := OS.get_cmdline_user_args().find("--route-check")
+	if route_arg>=0:
+		var result: Dictionary = await _race_test(int(OS.get_cmdline_user_args()[route_arg+1]))
+		check(int(result.ticks)>0 and int(result.falls)==0 and bool(result.rivals),"selected route finishes without recovery")
+		autotest_done()
+		return
 	var weak_arg := OS.get_cmdline_user_args().find("--rival-check")
 	if weak_arg>=0:
 		weak_slot = int(OS.get_cmdline_user_args()[weak_arg+1])
@@ -381,6 +405,11 @@ func _run_tests() -> void:
 		waiting = true
 		await _surface_flow_tests()
 		await _wall_tests()
+		autotest_done()
+		return
+	if "--design-check" in OS.get_cmdline_user_args():
+		waiting = true
+		await _marble_run_tests()
 		autotest_done()
 		return
 	var main: Dictionary = await _race_test(0)
@@ -401,6 +430,7 @@ func _run_tests() -> void:
 	check(float(Rules.kart.track_width)<5.0 and float(Rules.kart.shortcut_width)<1.5,"winding road is tight and tape shortcuts are very narrow")
 	check(int(main.jumps)>=3 and bool(main.rival_jumps),"player and every rival jump all three physical gaps")
 	check(_profile_ok(),"profile descends overall with only gentle momentum-fed rises")
+	await _marble_run_tests()
 	await _new_features_tests()
 	await _surface_flow_tests()
 	await _wall_tests()
@@ -648,3 +678,42 @@ func _handling_tests() -> void:
 		bounced = bounced or k.velocity.y>10
 	check(bounced,"global pink jelly physically bounces the marble upward")
 	pad.queue_free()
+
+func _marble_run_tests() -> void:
+	var min_radius := INF
+	for s in range(4,int(track.length)-4,2):
+		var a := track.tangent(track.curve,s-2)
+		var b := track.tangent(track.curve,s+2)
+		var angle := absf(Vector2(a.x,a.z).angle_to(Vector2(b.x,b.z)))
+		min_radius = minf(min_radius,4.0/maxf(angle,0.00001))
+	print("MINIMUM TURN RADIUS ",min_radius)
+	check(min_radius>25,"main road has continuous broad curves with no tight hairpins")
+	var wide := true
+	for z in range(0,-886,-1):
+		if track.guard_at_z(z)<0.01:
+			wide = wide and track.width_at_z(z)>=6.5
+	check(wide,"unguarded first-half main road is at least 6.5 metres wide")
+	var k := racers[0]
+	start_gate.reset()
+	k.reset_at(8)
+	for i in 360:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+	check(k.position.z>start_gate.position.z and k.position.z<start_gate.position.z+1.5 and k.wall_hits>0,"closed wooden gate physically holds a rolling marble")
+	start_gate.release()
+	for i in 240:
+		await get_tree().physics_frame
+		start_gate.step(1.0/120)
+		k.step(KartInput.new(),1.0/120)
+	check(start_gate.plank.position.y>3 and k.position.z<start_gate.position.z-3 and k.recoveries==0,"wooden plank rises and the marble rolls underneath without teleporting")
+	await _settle(k,track.offset_at_z(track.curve,-320))
+	var apex := 0.0
+	var base := k.position.y
+	for i in 100:
+		await get_tree().physics_frame
+		var f := KartInput.new()
+		f.jump = i==0
+		k.step(f,1.0/120)
+		apex = maxf(apex,k.position.y-base)
+	print("SMALL JUMP APEX ",apex)
+	check(k.jumps==1 and apex>0.5 and apex<0.9,"A produces a small hop below one metre")

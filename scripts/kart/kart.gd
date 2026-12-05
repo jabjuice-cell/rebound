@@ -53,35 +53,40 @@ func _ready() -> void:
 	var shell := MeshInstance3D.new()
 	shell.mesh = sphere
 	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(thread_color.lightened(0.45),0.32)
+	glass.albedo_color = Color(0.91,0.98,1.0,0.2)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.roughness = 0.12
-	glass.metallic_specular = 0.8
+	glass.roughness = 0.045
+	glass.metallic_specular = 0.7
+	glass.refraction_enabled = true
+	glass.refraction_scale = 0.025
 	glass.clearcoat_enabled = true
 	glass.clearcoat = 1.0
+	glass.clearcoat_roughness = 0.04
 	shell.material_override = glass
 	orb.add_child(shell)
-	var core := MeshInstance3D.new()
-	core.mesh = sphere
-	core.scale = Vector3.ONE*0.84
-	var color := StandardMaterial3D.new()
-	color.albedo_color = thread_color
-	color.roughness = 0.25
-	color.metallic = 0.15
-	core.material_override = color
-	orb.add_child(core)
-	for i in 3:
-		var band := MeshInstance3D.new()
-		var ring := TorusMesh.new()
-		ring.inner_radius = shape.radius*0.82
-		ring.outer_radius = shape.radius*0.98
-		band.mesh = ring
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = thread_color.lightened(0.65) if i%2==0 else Color("f7cf58")
-		mat.roughness = 0.2
-		band.material_override = mat
-		band.rotation = Vector3(0.65*i,0.45*i,0.65)
-		orb.add_child(band)
+	# Three twisting cat's-eye ribbons sit inside the glass, with no external bands.
+	for blade in 3:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 49:
+			var t := float(i)/48*2-1
+			var angle := float(blade)*TAU/3+t*2.3
+			var radial := Vector3(cos(angle),0,sin(angle))
+			var half := sqrt(maxf(0,1-t*t))*shape.radius*0.67
+			for side in [-1.0,1.0]:
+				st.add_vertex(Vector3(0,t*shape.radius*0.9,0)+radial*half*float(side))
+		for i in 48:
+			for index in [i*2,i*2+2,i*2+1,i*2+1,i*2+2,i*2+3]:
+				st.add_index(index)
+		st.generate_normals()
+		var ribbon := MeshInstance3D.new()
+		ribbon.mesh = st.commit()
+		var pigment := StandardMaterial3D.new()
+		pigment.albedo_color = thread_color if blade<2 else thread_color.lightened(0.65)
+		pigment.roughness = 0.22
+		pigment.cull_mode = BaseMaterial3D.CULL_DISABLED
+		ribbon.material_override = pigment
+		orb.add_child(ribbon)
 	charge_ring = MeshInstance3D.new()
 	var pulse := TorusMesh.new()
 	pulse.inner_radius = shape.radius*1.1
@@ -197,7 +202,7 @@ func step(f: KartInput, dt: float) -> void:
 	if f.brake>0:
 		velocity = velocity.move_toward(Vector3.ZERO,float(c.brake_deceleration)*f.brake*(1.0 if grounded else float(c.air_control))*dt)
 	if jump_buffer>0 and ground_age<=float(Rules.physics.foot.coyote_time):
-		velocity.y = Rules.jump_velocity
+		velocity.y = sqrt(2*Rules.gravity_up*float(c.jump_height))
 		jump_buffer = 0
 		ground_age = 100
 		grounded = false
@@ -237,7 +242,7 @@ func step(f: KartInput, dt: float) -> void:
 					bounce = along*incoming_flat.length()*float(c.rail_speed_keep)+wall_n*float(c.rail_inward_speed)
 					if audible:
 						crack.play()
-				elif not body.is_in_group("felt"):
+				elif not body.is_in_group("felt") and not body.is_in_group("marble_start_gate"):
 					bounce += wall_n*maxf(float(c.wall_min_outward_speed),absf(incoming_flat.dot(wall_n))*float(marble.rebound.passive_restitution))
 					if audible:
 						crack.play()
