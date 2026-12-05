@@ -18,4 +18,4 @@ func step(dt: float) -> void:
 	ahead.y = target.track.height_at_z(ahead.z)+0.8
 	look_at(ahead)
 	initialized = true
-	fov = lerpf(fov,float(c.camera_boost_fov) if target.charge_left>0 else float(c.camera_fov),1-exp(-float(c.camera_follow)*dt))
+	fov = lerpf(fov,float(c.camera_fov),1-exp(-float(c.camera_follow)*dt))

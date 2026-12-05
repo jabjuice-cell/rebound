@@ -66,7 +66,7 @@ func build(track: KartTrack) -> void:
 	lining.mesh = floor_view.commit()
 	lining.material_override = CraftMat.felt(Color("487957"))
 	add_child(lining)
-	# Substantial wooden outer shell and lip, with the same gently flared shape.
+	# Substantial cardboard outer shell and lip, with the same gently flared shape.
 	var builder := LevelBuilder.new(self)
 	for row in int(length):
 		var d := float(row)+0.5
@@ -75,17 +75,13 @@ func build(track: KartTrack) -> void:
 			var p := front+direction*d+right*half*float(side)+Vector3.UP*0.9
 			p += right*float(side)*0.16
 			var plank := builder.box(p,Vector3(0.3,1.9,1.08),Color.WHITE,[],0)
-			(plank.get_child(1) as MeshInstance3D).material_override = KartTrack.rail_material()
+			(plank.get_child(1) as MeshInstance3D).material_override = KartTrack.cardboard_material(1)
 			var next_half := width_at(minf(length,d+0.1))*0.5
 			var tangent := direction+right*float(side)*(next_half-half)/0.1
 			plank.rotation.y = atan2(tangent.x,-tangent.z)
 	var end := builder.box(front+direction*(length+0.16)+Vector3.UP*0.9,Vector3(float(c.finish_tray_width)+0.6,1.9,0.3),Color.WHITE,[],0)
-	(end.get_child(1) as MeshInstance3D).material_override = KartTrack.rail_material()
+	(end.get_child(1) as MeshInstance3D).material_override = KartTrack.cardboard_material(1)
 	builder.box(front+direction*length*0.5-Vector3.UP*0.18,Vector3(float(c.finish_tray_width)+0.6,0.3,length),Color("b48a54"),[],0)
-	for d in [6.0,length-6]:
-		for side in [-1.0,1.0]:
-			var foot := front+direction*float(d)+right*(width_at(float(d))*0.5-0.5)*float(side)
-			builder.box(foot-Vector3.UP*4.1,Vector3(0.45,8,0.45),Color("a88252"),[],0)
 	builder.signpost(front+direction*(length-2)+Vector3(0,3,0),"THE SEWING BOX\nMarble catch tray")
 	bell = AudioStreamPlayer3D.new()
 	bell.stream = preload("res://audio/sfx/chime.wav")

@@ -1,5 +1,5 @@
 {
-  "_doc": "Downhill marble-run tuning. Input applies force; gravity and momentum drive the marble. A is a small race-only hop using shared gravity, B performs a short contact charge. Shared on-foot jump and surface rules remain in Rules.physics.",
+  "_doc": "Downhill cardboard marble run. A hops and gives very close marbles a small outward pulse. No B action or rolling audio. Shared gravity and surface rules remain in Rules.physics.",
   "top_speed": 25.0,
   "boost_speed": 36.0,
   "wall_min_outward_speed": 2.5,
@@ -33,15 +33,9 @@
   "camera_lookahead": 9.0,
   "camera_follow": 7.0,
   "camera_fov": 72.0,
-  "camera_boost_fov": 80.0,
   "steer_acceleration": 20.0,
   "rolling_resistance": 0.4,
   "rolling_drag": 0.006,
-  "charge_duration": 0.22,
-  "charge_cooldown": 1.2,
-  "charge_speed_add": 9.0,
-  "charge_hit_impulse": 13.0,
-  "charge_recoil": 0.18,
   "ball_restitution": 0.8,
   "ai_response": 3.0,
   "ai_corner_margin": 0.9,
@@ -110,7 +104,6 @@
     5.0,
     4.8
   ],
-  "rival_charge_distance": 3.0,
   "guarded_sections": [
     {
       "front": 24.0,
@@ -177,14 +170,6 @@
   "ai_brake_gain": 9.0,
   "first_open_width": 6.6,
   "jump_height": 0.75,
-  "rolling_sound_min_speed": 0.6,
-  "rolling_sound_full_speed": 32.0,
-  "rolling_sound_max_db": -10.0,
-  "rolling_sound_pitch_low": 0.62,
-  "rolling_sound_pitch_high": 1.65,
-  "rolling_sound_response": 14.0,
-  "rolling_sound_air_fade": 38.0,
-  "rolling_sound_felt_gain": 0.28,
   "finish_tray_length": 34.0,
   "finish_tray_width": 12.0,
   "finish_tray_flare": 10.0,
@@ -204,5 +189,15 @@
   "guard_taper": 8.0,
   "width_taper": 16.0,
   "bank_flat_clearance": 4.0,
-  "bank_flat_fade": 10.0
+  "bank_flat_fade": 10.0,
+  "jump_repel_radius": 2.1,
+  "jump_repel_impulse": 2.4,
+  "jump_pulse_duration": 0.34,
+  "impact_min_speed": 2.0,
+  "impact_full_speed": 22.0,
+  "impact_min_db": -11.0,
+  "impact_max_db": -1.0,
+  "impact_cooldown": 0.1,
+  "cardboard_piece_length": 12.0,
+  "cardboard_thickness": 0.24
 }

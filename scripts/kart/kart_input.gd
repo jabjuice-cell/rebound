@@ -5,7 +5,6 @@ var move := Vector2.ZERO
 var throttle := 0.0
 var brake := 0.0
 var jump := false
-var charge := false
 var recover := false
 
 static func human(forward: Vector3 = Vector3.FORWARD) -> KartInput:
@@ -16,7 +15,6 @@ static func human(forward: Vector3 = Vector3.FORWARD) -> KartInput:
 	f.throttle = maxf(maxf(0,-stick.y),Input.get_action_strength("kart_accelerate"))
 	f.brake = maxf(maxf(0,stick.y),Input.get_action_strength("kart_brake"))
 	f.jump = Input.is_action_just_pressed("jump")
-	f.charge = Input.is_action_just_pressed("b_action")
 	f.recover = Input.is_action_just_pressed("restart")
 	return f
 

@@ -4,10 +4,9 @@ extends CharacterBody3D
 var track: KartTrack
 var speed := 0.0
 var heading := 0.0
-var charge_left := 0.0
-var charge_wait := 0.0
-var charge_hits := 0
-var hit_flash := 0.0
+var jump_pulse_left := 0.0
+var impact_count := 0
+var jump_repel_hits := 0
 var last_safe_progress := 0.0
 var safe_position := Vector3.ZERO
 var safe_heading := 0.0
@@ -27,9 +26,10 @@ var max_height := -INF
 var thread_color := Color("22b5be")
 var visual: Node3D
 var orb: Node3D
-var charge_ring: MeshInstance3D
+var jump_ring: MeshInstance3D
+var jump_glow: StandardMaterial3D
+var jump_sound: AudioStreamPlayer3D
 var crack: AudioStreamPlayer3D
-var rolling: MarbleRollingAudio
 var supporting_body: Node
 var spin_velocity := Vector3.ZERO
 
@@ -90,24 +90,33 @@ func _ready() -> void:
 		pigment.cull_mode = BaseMaterial3D.CULL_DISABLED
 		ribbon.material_override = pigment
 		orb.add_child(ribbon)
-	charge_ring = MeshInstance3D.new()
+	jump_ring = MeshInstance3D.new()
 	var pulse := TorusMesh.new()
-	pulse.inner_radius = shape.radius*1.1
-	pulse.outer_radius = shape.radius*1.3
-	charge_ring.mesh = pulse
+	pulse.inner_radius = 0.94
+	pulse.outer_radius = 1.0
+	jump_ring.mesh = pulse
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color("fff2a3")
-	charge_ring.material_override = glow
-	add_child(charge_ring)
-	charge_ring.visible = false
+	glow.albedo_color = Color("b5f8ff")
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.emission_enabled = true
+	glow.emission = Color("6dd9ef")
+	jump_glow = glow
+	jump_ring.material_override = glow
+	add_child(jump_ring)
+	jump_ring.visible = false
 	crack = AudioStreamPlayer3D.new()
-	crack.stream = preload("res://audio/sfx/crack.wav")
+	crack.stream = preload("res://audio/sfx/marble-impact.wav")
 	crack.max_distance = 45
-	crack.volume_db = -16
+	crack.volume_db = -12
+	crack.unit_size = 10
 	add_child(crack)
-	rolling = MarbleRollingAudio.new()
-	add_child(rolling)
+	jump_sound = AudioStreamPlayer3D.new()
+	jump_sound.stream = preload("res://audio/sfx/marble-jump-pulse.wav")
+	jump_sound.max_distance = 38
+	jump_sound.unit_size = 10
+	jump_sound.volume_db = -13
+	add_child(jump_sound)
 
 func forward() -> Vector3:
 	return Vector3(sin(heading),0,-cos(heading))
@@ -130,10 +139,9 @@ func reset_at(s: float, side: float = 0.0) -> void:
 	collision_mask = 1
 	speed = 0
 	supporting_body = null
-	charge_left = 0
-	charge_wait = 0
-	charge_hits = 0
-	hit_flash = 0
+	jump_pulse_left = 0
+	impact_count = 0
+	jump_repel_hits = 0
 	wall_wait = 0
 	bump_wait = 0
 	finish_tick = 0
@@ -150,8 +158,9 @@ func reset_at(s: float, side: float = 0.0) -> void:
 	visual.rotation = Vector3.ZERO
 	spin_velocity = Vector3.ZERO
 	orb.basis = Basis.IDENTITY
-	charge_ring.visible = false
-	rolling.reset()
+	jump_ring.visible = false
+	crack.stop()
+	jump_sound.stop()
 
 func recover() -> void:
 	if "--trace" in OS.get_cmdline_user_args():
@@ -160,22 +169,21 @@ func recover() -> void:
 	position = safe_position
 	heading = safe_heading
 	velocity = forward()*maxf(float(Rules.kart.recovery_min_speed),speed*float(Rules.kart.recovery_speed_keep))
-	charge_left = 0
+	jump_pulse_left = 0
 	jump_buffer = 0
 	ground_age = 100
 	recoveries += 1
-	rolling.reset()
+	crack.stop()
+	jump_sound.stop()
 	spin_velocity = Vector3.ZERO
-	charge_ring.visible = false
+	jump_ring.visible = false
 
 func step(f: KartInput, dt: float) -> void:
 	var c := Rules.kart
 	var marble: Dictionary = Rules.physics.marble
 	wall_wait = maxf(0,wall_wait-dt)
 	bump_wait = maxf(0,bump_wait-dt)
-	charge_left = maxf(0,charge_left-dt)
-	charge_wait = maxf(0,charge_wait-dt)
-	hit_flash = maxf(0,hit_flash-dt)
+	jump_pulse_left = maxf(0,jump_pulse_left-dt)
 	jump_buffer = maxf(0,jump_buffer-dt)
 	ground_age += dt
 	if f.recover:
@@ -191,14 +199,6 @@ func step(f: KartInput, dt: float) -> void:
 		jump_buffer = float(Rules.physics.foot.jump_buffer)
 	var wish := Vector3(f.move.x,0,f.move.y).limit_length(1)
 	var force := wish*float(c.steer_acceleration)+forward()*f.throttle*float(c.accelerate_force)
-	if f.charge and charge_wait<=0:
-		var dir := wish.normalized() if wish.length()>0.2 else forward()
-		if grounded:
-			dir = dir.slide(n).normalized()
-		velocity += dir*float(c.charge_speed_add)
-		charge_left = float(c.charge_duration)
-		charge_wait = float(c.charge_cooldown)
-		crack.play()
 	if grounded:
 		# CharacterBody clears grounded vertical speed; restore the slope tangent without losing horizontal momentum.
 		velocity.y = -(n.x*velocity.x+n.z*velocity.z)/maxf(n.y,0.1)
@@ -220,7 +220,8 @@ func step(f: KartInput, dt: float) -> void:
 		grounded = false
 		air_time = dt
 		jumps += 1
-		crack.play()
+		jump_pulse_left = float(c.jump_pulse_duration)
+		jump_sound.play()
 	var horizontal := Vector2(velocity.x,velocity.z)
 	if horizontal.length()>float(c.boost_speed):
 		horizontal = horizontal.normalized()*float(c.boost_speed)
@@ -253,11 +254,11 @@ func step(f: KartInput, dt: float) -> void:
 						along = -along
 					bounce = along*incoming_flat.length()*float(c.rail_speed_keep)+wall_n*float(c.rail_inward_speed)
 					if audible:
-						crack.play()
+						play_impact(maxf(0,-incoming_flat.dot(wall_n)))
 				elif not body.is_in_group("felt") and not body.is_in_group("marble_start_gate"):
 					bounce += wall_n*maxf(float(c.wall_min_outward_speed),absf(incoming_flat.dot(wall_n))*float(marble.rebound.passive_restitution))
 					if audible:
-						crack.play()
+						play_impact(maxf(0,-incoming_flat.dot(wall_n)))
 				velocity.x = bounce.x
 				velocity.z = bounce.z
 	speed = Vector2(velocity.x,velocity.z).length()
@@ -277,10 +278,12 @@ func step(f: KartInput, dt: float) -> void:
 			safe_position = centre+get_floor_normal()*float(c.body_center_height)
 			var t := track.tangent(track.curve,track.curve.get_closest_offset(centre))
 			safe_heading = atan2(t.x,-t.z)
-	var pulse := charge_left/float(c.charge_duration)
-	visual.scale = Vector3.ONE.lerp(Vector3(1.05,0.94,1.05),pulse)
-	charge_ring.visible = charge_left>0 or hit_flash>0
-	charge_ring.scale = Vector3.ONE*(1+0.25*pulse)
+	var pulse := clampf(jump_pulse_left/float(c.jump_pulse_duration),0,1)
+	visual.scale = Vector3.ONE.lerp(Vector3(1.04,0.96,1.04),pulse)
+	jump_ring.visible = jump_pulse_left>0
+	jump_ring.scale = Vector3.ONE*lerpf(float(c.jump_repel_radius),float(c.body_radius),pulse)
+	jump_ring.position.y = -0.2
+	jump_glow.albedo_color = Color(0.65,0.96,1.0,pulse*0.8)
 	# Rolling orientation is independent of steering yaw. A bank supplies the contact
 	# normal; airborne marbles retain their last angular velocity until landing.
 	var travel := position-before
@@ -298,4 +301,14 @@ func step(f: KartInput, dt: float) -> void:
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
 		if not hit.is_empty():
 			supporting_body = hit.collider
-	rolling.step(self,dt)
+
+func play_impact(closing_speed: float) -> bool:
+	var c := Rules.kart
+	if closing_speed<float(c.impact_min_speed):
+		return false
+	var strength := clampf((closing_speed-float(c.impact_min_speed))/(float(c.impact_full_speed)-float(c.impact_min_speed)),0,1)
+	crack.volume_db = lerpf(float(c.impact_min_db),float(c.impact_max_db),sqrt(strength))
+	crack.pitch_scale = 0.96+0.04*float(impact_count%3)
+	crack.play()
+	impact_count += 1
+	return true

@@ -29,6 +29,7 @@ var recorded: Array[KartInput] = []
 var playback := false
 var grid_variant := 0
 var rival_lanes: Array[float] = [0,0,0,0]
+var handled_jumps: Array[int] = [0,0,0,0]
 var cosmos: MarbleSpace
 var finish_look := false
 
@@ -71,7 +72,7 @@ func _ready() -> void:
 	player.scale = Vector3.ONE * 0.65
 	chase = KartCamera.new()
 	chase.target = racers[0]
-	chase.far = 2600
+	chase.far = 16000
 	add_child(chase)
 	chase.make_current()
 	if testing or preview or "--kart-look" in OS.get_cmdline_user_args():
@@ -160,6 +161,7 @@ func _restart(record_attempt: bool = true) -> void:
 	race_ticks = 0
 	place = 0
 	start_gate.reset()
+	handled_jumps = [0,0,0,0]
 	countdown = int(float(Rules.kart.countdown_seconds) * Engine.physics_ticks_per_second)
 	for i in racers.size():
 		racers[i].reset_at(8.0 if i < 2 else 4.0, -0.8 if i%2 == 0 else 0.8)
@@ -177,11 +179,11 @@ func _physics_process(dt: float) -> void:
 			look_age += 1
 		if look_stage in [1,2]:
 			var f := _driver(racers[0])
-			f.jump = look_stage==1 and look_age==0
-			f.charge = look_stage==2 and look_age==30
+			f.jump = (look_stage==1 and look_age==0) or (look_stage==2 and look_age==12)
 			racers[0].step(f,dt)
 			if look_stage==2:
 				racers[1].step(KartInput.follow(racers[1],track.curve),dt)
+				_jump_pulses()
 				_bumps()
 			look_age += 1
 			chase.step(dt)
@@ -224,6 +226,7 @@ func _physics_process(dt: float) -> void:
 				finish_tray.bell.play()
 				if i == 0 and not testing:
 					_finish()
+		_jump_pulses()
 		if not test_solo:
 			_bumps()
 		countdown_label.text = "" if race_ticks > 120 else "GO!"
@@ -255,21 +258,29 @@ func _bumps() -> void:
 				var impulse := -(1.0+float(Rules.kart.ball_restitution))*closing/2
 				a.velocity += normal*impulse
 				other.velocity -= normal*impulse
-			if a.bump_wait<=0 and other.bump_wait<=0:
-				if a.charge_left>0:
-					_charge_hit(a,other,-normal)
-				elif other.charge_left>0:
-					_charge_hit(other,a,normal)
+			if closing<0 and a.bump_wait<=0 and other.bump_wait<=0:
+				if a.play_impact(-closing):
+					a.bump_wait = float(Rules.kart.impact_cooldown)
+					other.bump_wait = float(Rules.kart.impact_cooldown)
 
-func _charge_hit(attacker: ReelKart, victim: ReelKart, direction: Vector3) -> void:
-	var impulse := direction*float(Rules.kart.charge_hit_impulse)
-	victim.velocity += impulse
-	attacker.velocity -= impulse*float(Rules.kart.charge_recoil)
-	attacker.charge_hits += 1
-	attacker.bump_wait = float(Rules.kart.bump_cooldown)
-	victim.bump_wait = float(Rules.kart.bump_cooldown)
-	victim.hit_flash = 0.18
-	victim.crack.play()
+func _jump_pulses() -> void:
+	var c := Rules.kart
+	for i in racers.size():
+		var source := racers[i]
+		if source.jumps<=handled_jumps[i]:
+			continue
+		handled_jumps[i] = source.jumps
+		for other in racers:
+			if other==source or other.finish_tick>0:
+				continue
+			var delta := other.position-source.position
+			var distance := delta.length()
+			delta.y = 0
+			if distance>=float(c.jump_repel_radius) or delta.length()<0.001:
+				continue
+			var falloff := 1.0-smoothstep(float(c.body_radius)*2,float(c.jump_repel_radius),distance)
+			other.velocity += delta.normalized()*float(c.jump_repel_impulse)*falloff
+			source.jump_repel_hits += 1
 
 func _driver(k: ReelKart) -> KartInput:
 	return KartInput.follow(k,track.curve)
@@ -289,23 +300,8 @@ func _rival_input(k: ReelKart, slot: int, dt: float) -> KartInput:
 				break
 	rival_lanes[slot] = move_toward(rival_lanes[slot],lane,dt*float(c.rival_lane_shift))
 	var f := KartInput.follow(k,track.curve,rival_lanes[slot],float(c.rival_speeds[style]),float(c.rival_corner_margins[style]),float(c.rival_responses[style]),true)
-	f.charge = _rival_charge(k)
 	return f
 
-func _rival_charge(k: ReelKart) -> bool:
-	if k.charge_wait>0 or not k.is_on_floor():
-		return false
-	var width := track.width_at_z(k.position.z)
-	if (width>2.2 and width<5.5) or absf(track.bank_at_z(k.position.z))>deg_to_rad(10):
-		return false
-	for other in racers:
-		if other==k or other.finish_tick>0:
-			continue
-		var delta := other.position-k.position
-		delta.y = 0
-		if delta.length()<float(Rules.kart.rival_charge_distance) and k.forward().dot(delta.normalized())>0.75:
-			return true
-	return false
 
 func _finish() -> void:
 	finished = true
@@ -317,7 +313,7 @@ func _finish() -> void:
 		save.result(place, racers[0].finish_tick)
 
 func _present_result() -> void:
-	_show_card("PLACE %d / 4" % place, "Time  %s     Best  %s\n%s" % [_time(racers[0].finish_tick),_time(int(save.data.best_ticks)),"Sewing Box unlocked!" if place <= 2 else "Top two win. Steer, jump the gaps and charge through the squeeze."], place <= 2)
+	_show_card("PLACE %d / 4" % place, "Time  %s     Best  %s\n%s" % [_time(racers[0].finish_tick),_time(int(save.data.best_ticks)),"Sewing Box unlocked!" if place <= 2 else "Top two win. Steer, jump the gaps and jostle through the squeeze."], place <= 2)
 
 func _continue(skip: bool = false) -> void:
 	if skip:
@@ -354,7 +350,7 @@ func _build_ui() -> void:
 	hint_label.add_theme_font_size_override("font_size",22)
 	hint_label.add_theme_color_override("font_outline_color",Color("172129"))
 	hint_label.add_theme_constant_override("outline_size",6)
-	hint_label.text = "STEER  Stick / A D     ACCELERATE  RT / Forward / W     BRAKE  LT / Back / S\nJUMP  A / Space     CHARGE  B / Q     RECOVER  Back / Backspace     F2  Debug"
+	hint_label.text = "STEER  Stick / A D     ACCELERATE  RT / Forward / W     BRAKE  LT / Back / S\nJUMP + NEARBY NUDGE  A / Space     RECOVER  Back / Backspace     F2  Debug"
 	countdown_label = Label.new()
 	root.add_child(countdown_label)
 	countdown_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -376,11 +372,11 @@ func _update_ui() -> void:
 		elif other.progress>k.progress:
 			rank += 1
 	var part := 1 if k.position.z > -320 else (2 if k.position.z > -780 else (3 if k.position.z > -1360 else 4))
-	status_label.text = "MARBLE RUN - COTTON REEL RUN   |   %d / 4\n%s     %.0f m/s     %d%%\n%s" % [rank,_time(k.finish_tick if k.finish_tick>0 else race_ticks),absf(k.speed),clampi(int(k.progress/finish_s*100),0,100),["Downhill switchbacks - steer against your momentum", "Jump the gaps - A / Space", "Space run - bank through the planets", "Quick squeezes - LT brake, B charge"][part-1]]
+	status_label.text = "MARBLE RUN - COTTON REEL RUN   |   %d / 4\n%s     %.0f m/s     %d%%\n%s" % [rank,_time(k.finish_tick if k.finish_tick>0 else race_ticks),absf(k.speed),clampi(int(k.progress/finish_s*100),0,100),["Downhill switchbacks - steer against your momentum", "Jump the gaps - A / Space", "Space run - bank through the planets", "Quick squeezes - brake and time your jump"][part-1]]
 	if k.finish_tick>0:
 		status_label.text = "MARBLE RUN - COTTON REEL RUN   |   %d / 4\n%s\nFinish - felt catch tray" % [rank,_time(k.finish_tick)]
 	else:
-		status_label.text += "\nB charge: %s" % ("READY" if k.charge_wait<=0 else "%.1f s" % k.charge_wait)
+		status_label.text += "\nA / Space: jump + nearby repel"
 	hint_label.visible = k.finish_tick==0
 
 func _show_card(title: String, detail: String, won: bool) -> void:
@@ -436,9 +432,9 @@ func _race_test(solo: bool = false) -> Dictionary:
 
 func _run_tests() -> void:
 	_autotest = true
-	if "--sound-finish-check" in OS.get_cmdline_user_args():
+	if "--effects-check" in OS.get_cmdline_user_args():
 		waiting = true
-		await _rolling_sound_tests()
+		await _effects_tests()
 		await _finish_tray_tests()
 		autotest_done()
 		return
@@ -477,7 +473,7 @@ func _run_tests() -> void:
 	check(_profile_ok(),"profile descends overall with only gentle momentum-fed rises")
 	await _marble_run_tests()
 	await _spin_tests()
-	await _rolling_sound_tests()
+	await _effects_tests()
 	await _finish_tray_tests()
 	await _new_features_tests()
 	await _surface_flow_tests()
@@ -529,7 +525,7 @@ func _wall_tests() -> void:
 			k.step(KartInput.new(),1.0/120)
 			if k.wall_hits>0:
 				break
-		check(k.wall_hits>0 and k.charge_left==0 and (absf(k.velocity.dot(k.last_wall_normal))<0.1 if felt else absf(k.velocity.dot(k.last_wall_normal))<0.5 and k.speed>10),"felt absorbs wall contact" if felt else "joined wooden rail guides momentum without stopping or boosting")
+		check(k.wall_hits>0 and (absf(k.velocity.dot(k.last_wall_normal))<0.1 if felt else absf(k.velocity.dot(k.last_wall_normal))<0.5 and k.speed>10),"felt absorbs wall contact" if felt else "joined cardboard side guides momentum without stopping or boosting")
 		for wall in get_tree().get_nodes_in_group("kart_wall"):
 			wall.remove_from_group("felt")
 
@@ -691,25 +687,15 @@ func _handling_tests() -> void:
 			f.jump = jump_enabled and i==0
 			k.step(f,1.0/120)
 		check(k.recoveries==0 and k.jumps==1 and k.position.z<float(track.gaps[0].back_z)-1 if jump_enabled else k.recoveries>0,"A clears the real missing-deck jump" if jump_enabled else "not jumping falls into the gap and returns before it")
-	# A narrow, walled single-file corridor causes genuine momentum exchange.
-	var pinch_s := track.curve.get_closest_offset(Vector3(0,track.height_at_z(-1364),-1364))
+	# A narrow corridor still transfers momentum through ordinary physical contacts.
+	var pinch_s := track.offset_at_z(track.curve,-1364)
 	var victim := racers[1]
-	for charged in [false,true]:
-		k.reset_at(pinch_s)
-		victim.reset_at(pinch_s+1.05)
-		k.velocity = Vector3(0,-2,-24)
-		victim.velocity = Vector3(0,-2,-12)
-		if charged:
-			var f := KartInput.new()
-			f.charge = true
-			k.step(f,1.0/120)
-		_bumps()
-		check(victim.velocity.z< -30 and k.charge_hits==1 if charged else victim.velocity.z< -18 and k.velocity.z> -20,"B charge physically knocks the other ball" if charged else "single-file squeeze transfers momentum between colliding marbles")
-		if charged:
-			for i in 40:
-				await get_tree().physics_frame
-				k.step(KartInput.new(),1.0/120)
-			check(k.charge_left==0 and k.charge_wait>0 and k.visual.scale.distance_to(Vector3.ONE)<0.01,"charge is a short burst with a cooldown, not held drift")
+	k.reset_at(pinch_s)
+	victim.reset_at(pinch_s+1.05)
+	k.velocity = Vector3(0,-2,-24)
+	victim.velocity = Vector3(0,-2,-12)
+	_bumps()
+	check(victim.velocity.z< -18 and k.velocity.z> -20,"single-file squeeze transfers momentum between colliding marbles")
 	check(track.width_at_z(-1364)<float(Rules.kart.body_radius)*4,"walled squeeze is too narrow for two marbles side by side")
 	var surface := track.curve.sample_baked(45)
 	var pad := b.box(surface+Vector3(0,0.25,0),Vector3(4,0.5,8),LevelBuilder.JELLY,["jelly"])
@@ -763,68 +749,6 @@ func _marble_run_tests() -> void:
 	print("SMALL JUMP APEX ",apex)
 	check(k.jumps==1 and apex>0.5 and apex<0.9,"A produces a small hop below one metre")
 
-func _rolling_sound_tests() -> void:
-	var recorder: AudioEffectRecord
-	var effect_slot := AudioServer.get_bus_effect_count(0)
-	if "--record-rolling" in OS.get_cmdline_user_args():
-		recorder = AudioEffectRecord.new()
-		recorder.format = AudioStreamWAV.FORMAT_16_BITS
-		AudioServer.add_bus_effect(0,recorder)
-	var k := racers[0]
-	var wood_s := track.offset_at_z(track.curve,-1300)
-	var levels: Array[Vector2] = []
-	var mixed_levels: Array[float] = []
-	for entry_speed in [4.0,28.0]:
-		await _settle(k,wood_s)
-		k.velocity = track.tangent(track.curve,wood_s)*float(entry_speed)
-		chase.initialized = false
-		chase.step(1.0/120)
-		if recorder:
-			recorder.set_recording_active(true)
-		for i in 60:
-			await get_tree().physics_frame
-			k.step(KartInput.new(),1.0/120)
-			chase.step(1.0/120)
-		if recorder:
-			recorder.set_recording_active(false)
-			var clip := recorder.get_recording()
-			var energy := _pcm_rms(clip)
-			mixed_levels.append(energy)
-			print("MIXED ROLLING RMS ",entry_speed," = ",energy)
-			check(energy>0.00001,"audio mixer produces audible nonzero rolling samples")
-			clip.save_to_wav("res://output/kart/rolling-%.0f.wav" % entry_speed)
-		var player: AudioStreamPlayer3D = k.rolling.players.wood
-		levels.append(Vector2(player.pitch_scale,player.volume_db))
-		check(k.is_on_floor() and k.rolling.surface=="wood" and player.playing,"actual wooden contact plays a rolling loop at %.0f m/s" % entry_speed)
-	if recorder:
-		check(mixed_levels[1]>mixed_levels[0]*2,"mixed fast rolling is measurably louder than mixed slow rolling")
-	print("ROLLING SLOW/FAST ",levels)
-	check(levels[1].x>levels[0].x+0.4 and levels[1].y>levels[0].y+6,"faster physical rolling is higher pitched and louder")
-	for i in 180:
-		await get_tree().physics_frame
-		var brake := KartInput.new()
-		brake.brake = 1
-		k.step(brake,1.0/120)
-	print("ROLLING STOP ",k.speed," gains=",k.rolling.gains)
-	check(k.speed<0.6 and k.rolling.gains.values().all(func(gain: float) -> bool: return gain<0.0002),"braking to rest fades the rolling sound to silence")
-	k.position.y += 10
-	if recorder:
-		recorder.set_recording_active(true)
-	k.velocity = Vector3(0,0,-20)
-	for i in 40:
-		await get_tree().physics_frame
-		k.step(KartInput.new(),1.0/120)
-	if recorder:
-		recorder.set_recording_active(false)
-		var clip := recorder.get_recording()
-		clip.save_to_wav("res://output/kart/rolling-air.wav")
-		check(_pcm_rms(clip)<0.00001,"airborne recording contains no continuous rolling sound")
-	check(not k.is_on_floor() and k.rolling.gains.values().all(func(gain: float) -> bool: return gain<0.0002),"airborne horizontal speed does not produce a floor rolling sound")
-	k.reset_at(wood_s)
-	check(k.rolling.players.values().all(func(player: AudioStreamPlayer3D) -> bool: return not player.playing),"restarting immediately stops old rolling loops")
-
-	if recorder:
-		AudioServer.remove_bus_effect(0,effect_slot)
 
 func _finish_tray_tests() -> void:
 	var main_vertices: PackedVector3Array = track.collision_strips[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -840,19 +764,20 @@ func _finish_tray_tests() -> void:
 	for i in racers.size():
 		racers[i].reset_at(start-float(i/2)*2.0,-0.75 if i%2==0 else 0.75)
 		racers[i].velocity = track.tangent(track.curve,start)*(36-float(i)*2)
-	var saw_felt_sound := false
+	var settled_impacts: Array[int] = []
 	for tick in 960:
 		await get_tree().physics_frame
 		for k in racers:
 			k.step(KartInput.new(),1.0/120)
 			if k.position.z< -1765 and k.finish_tick==0:
 				k.finish_tick = tick+1
-			if k.rolling.surface=="felt" and k.rolling.players.felt.playing:
-				saw_felt_sound = true
 		_bumps()
+		if tick==720:
+			for k in racers:
+				settled_impacts.append(k.impact_count)
 	check(racers.all(func(k: ReelKart) -> bool: return k.finish_tick>0 and k.recoveries==0 and finish_tray.contains(k.position) and k.is_on_floor()),"four fast marbles cross the line and physically enter the catch tray without recovery")
 	check(racers.all(func(k: ReelKart) -> bool: return k.speed<0.2),"felt receiver stops and retains the pack instead of freezing it at the line")
-	check(saw_felt_sound and racers.all(func(k: ReelKart) -> bool: return k.rolling.gains.values().all(func(gain: float) -> bool: return gain<0.0002)),"felt changes the rolling texture, then the settled finish tray falls silent")
+	check(racers.map(func(k: ReelKart) -> int: return k.impact_count)==settled_impacts,"settled finish tray produces no repeated impact sounds")
 	print("FINISH TRAY ",racers.map(func(k: ReelKart) -> Vector3: return k.position))
 
 func _pcm_rms(stream: AudioStreamWAV) -> float:
@@ -897,3 +822,114 @@ func _spin_tests() -> void:
 	check(not k.is_on_floor() and takeoff.angle_to(k.orb.basis.get_rotation_quaternion())>0.1,"a jumping marble keeps its physical rolling spin in the air")
 	k.reset_at(s)
 	check(k.spin_velocity==Vector3.ZERO and k.orb.basis.is_equal_approx(Basis.IDENTITY),"replay resets angular velocity and orientation cleanly")
+
+func _effects_tests() -> void:
+	var recorder: AudioEffectRecord
+	var effect_slot := AudioServer.get_bus_effect_count(0)
+	if "--record-effects" in OS.get_cmdline_user_args():
+		recorder = AudioEffectRecord.new()
+		recorder.format = AudioStreamWAV.FORMAT_16_BITS
+		AudioServer.add_bus_effect(0,recorder)
+	finish_tray.bell.stop()
+	for racer in racers:
+		racer.crack.stop()
+		racer.jump_sound.stop()
+	var k := racers[0]
+	var straight := track.offset_at_z(track.curve,-1300)
+	await _settle(k,straight)
+	k.velocity = track.tangent(track.curve,straight)*28
+	chase.initialized = false
+	chase.step(1.0/120)
+	if recorder:
+		recorder.set_recording_active(true)
+	for i in 60:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+		chase.step(1.0/120)
+	check(k.speed>20 and k.impact_count==0 and not k.crack.playing and not k.jump_sound.playing,"fast unobstructed rolling is silent")
+	if recorder:
+		recorder.set_recording_active(false)
+		var clip := recorder.get_recording()
+		clip.save_to_wav("res://output/kart/motion-silent.wav")
+		check(_pcm_rms(clip)<0.00001,"actual audio mixer stays silent while rolling")
+	await _settle(k,straight)
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_B
+	button.pressed = true
+	Input.parse_input_event(button)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_Q
+	key.pressed = true
+	Input.parse_input_event(key)
+	for i in 6:
+		await get_tree().physics_frame
+		k.step(KartInput.human(k.forward()),1.0/120)
+	check(k.speed<2 and k.jumps==0 and not k.jump_ring.visible,"B and Q no longer trigger a burst, jump or pulse")
+	button.pressed = false
+	key.pressed = false
+	Input.parse_input_event(button)
+	Input.parse_input_event(key)
+	var pinch := track.offset_at_z(track.curve,-1364)
+	await _settle(k,pinch)
+	k.velocity = Vector3(8,-2,-18)
+	chase.initialized = false
+	chase.step(1.0/120)
+	if recorder:
+		recorder.set_recording_active(true)
+	for i in 45:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+		chase.step(1.0/120)
+	check(k.wall_hits>0 and k.impact_count>0 and k.impact_count<=2,"real side impact cracks once; tangential sliding does not chatter")
+	if recorder:
+		recorder.set_recording_active(false)
+		var clip := recorder.get_recording()
+		clip.save_to_wav("res://output/kart/impact-crack.wav")
+		check(_pcm_rms(clip)>0.0001,"real side impact produces nonzero crack audio")
+	var victim := racers[1]
+	k.reset_at(straight)
+	victim.reset_at(straight+1.05)
+	k.velocity = Vector3(0,-2,-24)
+	victim.velocity = Vector3(0,-2,-12)
+	_bumps()
+	check(victim.velocity.z< -18 and k.velocity.z> -20 and k.impact_count==1,"marble-to-marble impact transfers momentum and plays one crack")
+	handled_jumps = [0,0,0,0]
+	for i in racers.size():
+		await _settle(racers[i],straight+[0.0,1.45,5.5,-5.5][i])
+	var close_before := victim.velocity
+	var far_before := racers[2].velocity
+	var away := victim.position-k.position
+	away.y = 0
+	var jump := KartInput.new()
+	jump.jump = true
+	chase.initialized = false
+	chase.step(1.0/120)
+	if recorder:
+		recorder.set_recording_active(true)
+	await get_tree().physics_frame
+	k.step(jump,1.0/120)
+	_jump_pulses()
+	var nudge := victim.velocity-close_before
+	check(k.jumps==1 and k.jump_repel_hits==1 and nudge.length()>0.3 and nudge.length()<=float(Rules.kart.jump_repel_impulse)+0.01 and nudge.dot(away)>0,"a real A jump gives a slight outward impulse to a very close marble")
+	check(racers[2].velocity.is_equal_approx(far_before),"jump pulse leaves more distant marbles untouched")
+	var once := victim.velocity
+	_jump_pulses()
+	check(victim.velocity.is_equal_approx(once),"one jump cannot repel twice")
+	var initial_radius := k.jump_ring.scale.x
+	check(k.jump_ring.visible and k.jump_sound.playing,"actual jump displays its pulse and starts the pop sound")
+	for i in 10:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+		chase.step(1.0/120)
+	check(k.jump_ring.visible and k.jump_ring.scale.x>initial_radius,"jump pulse visibly expands away from the marble")
+	for i in 50:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+		chase.step(1.0/120)
+	check(not k.jump_ring.visible and k.jumps==1,"pulse fades and does not repeat in the air")
+	if recorder:
+		recorder.set_recording_active(false)
+		var clip := recorder.get_recording()
+		clip.save_to_wav("res://output/kart/jump-pulse.wav")
+		check(_pcm_rms(clip)>0.0001,"jump pulse produces nonzero pop audio")
+		AudioServer.remove_bus_effect(0,effect_slot)

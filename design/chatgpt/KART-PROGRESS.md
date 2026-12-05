@@ -1,32 +1,33 @@
-# Cotton Reel Run — coloured glass marbles in space
+# Cotton Reel Run — cardboard, impact cracks and jump repel
 
-Updated 2026-12-05. The user said **"the marble race is great now"**, then requested distinct colours, proper spin, glossy glass, removal of tape shortcuts, space scenery with shooting stars/huge planets, and much stronger computer opponents. This revision changes level 60 only; no additional run was requested.
+Updated 2026-12-05. Latest user request: sharper planets, remove rolling sound and B, add crack impacts, give A a slight close-range repel with visuals/sound, remove stilts, add background animation/variety and make the road look like joined cardboard pieces. Level 60 only; the previously approved driving feel is retained.
 
 ## Play
 
-F2 → Cotton Reel Run. Stick / A D steers, RT / W accelerates, LT / S brakes, A / Space hops, B / Q charges, Back / Backspace recovers. Camera stays behind actual travel. The accepted road, controls, wooden release and felt finish tray remain.
+F2 → Cotton Reel Run. Stick / A D steers, RT / W accelerates, LT / S brakes, **A / Space jumps and nudges very close marbles**, Back / Backspace recovers. **B / Q does nothing in this race.** Camera remains behind actual travel.
 
 ## Changes
 
-- Cyan player, ruby/amber/violet opponents. Tinted refractive glass shells have low roughness, polished clearcoat and internal coloured swirls. Space lighting/reflections make the four colours distinct in runtime.
-- Fixed the incorrect heading-driven spin: steering no longer yaws the shell/swirl assembly. Ground travel divided by radius drives rotation around the actual contact normal. Angular velocity carries through jumps and clears on recovery/replay. A small symmetrical charge squash no longer rotates the glass toward the heading.
-- Removed both shortcut meshes, alternate routes, entry signs, tape driving/tuning, tape surface audio and its unused asset. One physical road remains. Kept the accepted bank transitions and road shape.
-- Replaced workshop table/grid, pencils, reels and distant chest with a dark procedural starfield/nebula, three massive shaded worlds, blue planet rings and moving shooting-star trails. The static sky supplies glass reflections; separate additive meteor geometry animates without regenerating sky reflections every frame. Lighting and effects are local to this race. Wooden release/rails, finish arch and felt receiver remain visible.
-- All three rivals are competitive. Targets are 36/35/34 m/s, with stronger correction, braking planned up to 42 m ahead, passing-lane changes on wide decks and contact charges. Saved attempts rotate strong styles among colours; the intentionally weak driver is gone. Same controller, gravity, forces, contacts and speed limits as the player; no rubber-banding or per-tick randomness.
-- Preserved wide early open road, four short squeezes, three 5.5 m gaps, small 0.75 m hop, gentle rises, roughly 70% unguarded length, smooth joined rails, speed-sensitive positional rolling audio, physical post-line roll/settle and results/unlock/skip.
-- Course version **7** keeps wins/losses/access/starts, clearing incomparable best times from shortcut-enabled layouts. Tests/previews use isolated saves. No biome files, biome art, shared on-foot controls, physics.json or PROGRESS.md changed.
+- Removed the movement/rolling loop, player class, old wood/felt WAVs and generator. Unobstructed rolling is silent.
+- Added original one-shot **marble-impact.wav**: dry contact crack with short inharmonic glass resonances. Real closing side/ball contacts trigger it, with closing-speed-dependent level and a cooldown; tangential sliding does not chatter. Added a distinct short **marble-jump-pulse.wav** pop. Sources/provenance: `tools/audio/make_marble_effects.py`, `audio/sfx/MARBLE-EFFECTS.md`. Shared on-foot audio is unchanged.
+- Removed B charge from input, body forces, AI, camera/HUD, tuning and tests. A retains the small **0.75 m** hop and emits one **0.34 s** expanding/fading cyan ring and pop. It nudges unfinished marbles whose centres are within **2.1 m**, at up to **2.4 m/s** horizontally, fading over the outer range. Distant balls are untouched; one jump cannot trigger repeated nudges. Player and rivals share the same action.
+- Reskinned the accepted road as kraft cardboard panels: varied tones and fibres, visible joints, small adhesive joining patches, folded side creases and exposed **0.24 m corrugated edges**. Joining patches are decorative; shortcut routes remain removed. Collision floor/rails retain their connected vertices, smooth banking and width/gap profile.
+- Removed all beneath-road and receiver support stilts. Functional start/finish gate posts end at the deck rather than projecting below it. The rising start plank remains wood; the receiver is felt-lined cardboard.
+- Replaced visible low-frequency sky planets with actual high-detail **3D worlds**, **256 radial segments / 128 rings**, full-resolution surface shaders with seven-octave weather/terrain detail, storms, ice/crater variation, sharp limbs and antialiased rings. These are procedural surfaces, not claimed 4K bitmap textures.
+- Space now changes with real parallax along the course: six slowly rotating worlds/moons, an orbiting moon, **42 tumbling asteroids across three course regions**, three drifting nebula clouds and the existing shooting-star trails. Asteroids stay well outside the road corridor and have no collisions. A static sky supplies reflection light without per-frame radiance-map regeneration. All effects are local to level 60.
+- Retained coloured glossy glass and physical spin, broad banked curves, roughly 70% open road, wide early sections, four squeezes, three small jump gaps, two gentle rises, tough rivals, the physical release and catch tray, results/unlock/skip. Course version **8** preserves wins/losses/access/starts and clears obsolete times. No biome files/art, on-foot controls, physics.json or PROGRESS.md changed.
 
 ## Verification
 
-- Final main suite: **62 checks, failed=0**, no script errors. Includes physical route, exact replay, no shortcut strips, improved rival pace/no recoveries, road seams/rail flow/braking, widths/rises, the new spin checks, gate, real audio/contact/air/rest/reset behaviour, finish tray/settling, RT/LT, camera, charge, jelly/felt, recovery, saves/unlock and skip actually loading Board 1.
-- Main baseline: **9827 ticks / 81.89 s**, zero recoveries, three jumps. Recorded replay gives the identical tick. Rival finish ticks: **6943 / 57.86 s**, **7156 / 59.63 s**, **7311 / 60.93 s**, all with zero recoveries and three jumps. Previous rivals were approximately 62.6, 64.8 and 114.5 seconds; the new lead is about 4.8 seconds faster than the previous strongest.
-- Alternate grid styles 1 and 2: full-race completion/jump checks pass with **zero recoveries for every rival and player**. All three style placements finish in roughly 58–61 seconds. No weak colour/style remains.
-- Spin tests verify distance/radius rotation, no heading-induced yaw while stationary, continued spin while airborne and clean orientation/angular reset.
-- Rendered audio mixer suite: **14 checks, failed=0**. Captured fast rolling **-36.61 dB RMS**, slow **-45.18 dB RMS**, airborne silence; peak **0.0632**, no clipped samples. Tape stream/asset is removed; wood and soft felt remain. These are mixer measurements, not human listening approval.
-- Existing movement **2**, Board 1 **10** and debug-menu **2** regressions pass, all failed=0. Existing shutdown ObjectDB/resource warnings can remain in isolated exits; no script errors.
-- Captured and inspected four colours at the gate, the open road, bare former shortcut areas, massive planets/rings, shooting-star streaks and the physical finish before/after results. Shader compile and actual rendering checked in Godot 4.7.2. Ignored evidence: `output/kart/space-*.log`, `view-*.png`, `finish-*.png`, `rolling-*.wav`.
-- Engine APIs verified against local 4.8-dev documentation/source, then exercised in target 4.7.2. Space shaders/geometry and audio are original procedural assets with source retained.
+- Full main suite: **64 checks, failed=0**, no script errors. Main/replay **9827 ticks / 81.89 s**, zero recoveries, three jumps, identical recorded replay. Rivals **6943 / 57.86 s**, **7156 / 59.63 s**, **7303 / 60.86 s**, all finish/jump with no recoveries.
+- Both alternate rival grids pass: every rival and player finishes without recovery, all rivals jump. The prior competitive pace is retained after charge removal.
+- Dedicated effects/finish suite: **14 checks, failed=0**. Real fast rolling is silent; B/Q has no effect; a real side hit plays a crack without repeated sliding chatter; ball contacts transfer momentum/play a crack; a real jump nudges only a close ball, once; ring expands/fades and pop starts; four fast marbles enter and settle in the receiver with exact mouth seams and no repeated resting impacts.
+- Rendered mixer suite: **17 checks, failed=0**. Actual mixer captures confirm silent motion and nonzero side crack/jump pop. Captures have no clipped samples. This is measured audio output, not a claim of human listening approval.
+- Additional 36 m/s full-throttle guarded-flow suite: **10 checks, failed=0**, no steering/braking or recovery, preserving at least **35.83 m/s** through the tested banks.
+- Existing movement **2**, Board 1 **10** and debug **2** regressions pass, all failed=0. Some isolated exits retain ObjectDB/resource shutdown warnings; no script/shader errors.
+- Captured/inspected cardboard panels and adhesive patches, corrugated side edges, absence of stilts, the cyan jump ring near a rival, detailed planets/storms, changing asteroid/nebula regions, coloured glass and the physical finish before/after results. Actual Godot **4.7.2** rendering and shader compilation pass; API reference is local **4.8-dev**.
+- Ignored evidence under `output/kart/`: `cardboard-*.log`, `view-*.png`, `finish-*.png`, `motion-silent.wav`, `impact-crack.wav`, `jump-pulse.wav`. All procedural graphics/audio source is retained.
 
 ## Next
 
-Ready for the user's playtest of the coloured glass, corrected spin, space background and all three tougher rivals. User approval of the earlier driving feel is recorded; further tracks still need a request.
+Ready for the user's playtest of the cardboard look, quieter movement, impact cracks and small A-jump repel. Further tracks have not been requested.

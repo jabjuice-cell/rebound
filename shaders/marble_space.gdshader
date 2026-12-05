@@ -37,6 +37,8 @@ void sky() {
 	vec3 local = fract(d*650.0)-0.5;
 	float point = exp(-dot(local,local)*60.0)*step(0.985,star);
 	colour += mix(vec3(0.6,0.75,1.0),vec3(1.0,0.82,0.57),hash3(cell+12.0))*point*(1.0+star*2.0);
+	// Static low-frequency planet light remains in glass reflections only.
+	if (AT_CUBEMAP_PASS) {
 	// Huge distant worlds, with shaded limbs and storm bands, stay behind the road.
 	colour = planet(d,vec3(-1.15,0.45,-2.4),0.92,vec3(0.26,0.65,0.92),22.0,colour);
 	colour = planet(d,vec3(1.6,0.85,-2.8),1.18,vec3(0.95,0.39,0.16),44.0,colour);
@@ -55,6 +57,7 @@ void sky() {
 			float grain = 0.5+0.5*sin(r*260.0);
 			colour = mix(colour,vec3(0.36,0.55,0.66)*(0.6+0.4*grain),0.65);
 		}
+	}
 	}
 	COLOR = colour;
 }

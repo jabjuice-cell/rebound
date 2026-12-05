@@ -91,9 +91,9 @@ func _ready() -> void:
 	for section in Rules.kart.narrow_sections:
 		var z: float = section.front+10
 		var point := curve.sample_baked(curve.get_closest_offset(Vector3(0,height_at_z(z),z)))
-		b.signpost(point+Vector3(-5,3,0),"QUICK SQUEEZE\nLT / S: brake   B / Q: charge")
+		b.signpost(point+Vector3(-5,3,0),"QUICK SQUEEZE\nLT / S: brake   A / Space: jump + nudge")
 	var bowl := curve.sample_baked(curve.get_closest_offset(Vector3(-42,height_at_z(-600),-600)))
-	b.signpost(bowl+Vector3(-6,4,0),"BUTTON BOWL\nBanked passing bend")
+	b.signpost(bowl+Vector3(-6,4,0),"CARDBOARD BANK\nBanked passing bend")
 	for section in Rules.kart.width_sections:
 		var z: float = section.front+14
 		var point := surface_point(curve,offset_at_z(curve,z))
@@ -178,10 +178,7 @@ func width_at_z(z: float) -> float:
 	return width
 
 func _build_road(c: Curve3D) -> void:
-	var material := CraftMat.wood(Color("efd5a1")).duplicate()
-	material.normal_enabled = false
-	material.vertex_color_use_as_albedo = true
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var material := cardboard_material(0)
 	var total := c.get_baked_length()
 	var offsets: Array[float] = []
 	for i in int(ceil(total/float(Rules.kart.mesh_step)))+1:
@@ -196,6 +193,10 @@ func _build_road(c: Curve3D) -> void:
 		if clean.is_empty() or offset-clean.back()>0.00001:
 			clean.append(offset)
 	var vertices := PackedVector3Array()
+	var floor_uvs := PackedVector2Array()
+	var edge_vertices := PackedVector3Array()
+	var edges := SurfaceTool.new()
+	edges.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var heights: Array[float] = []
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -220,11 +221,19 @@ func _build_road(c: Curve3D) -> void:
 			var v := p+right*q.x
 			v.y = height_at_z(v.z)+q.x*tan(bank)+q.y
 			vertices.append(v)
+			floor_uvs.append(Vector2(q.x,offset))
 			st.set_color(Color.WHITE if k<3 else Color(0.73,0.64,0.5))
-			st.set_uv(Vector2(q.x,offset*0.2))
+			st.set_uv(Vector2(q.x,offset))
 			st.add_vertex(v)
-			rails.set_uv(Vector2(offset*0.3,q.y*0.3+(0.066 if k>=5 else 0.0)))
+			rails.set_uv(Vector2(offset,q.y+(float(Rules.kart.wall_thickness) if k>=5 else 0.0)))
 			rails.add_vertex(v)
+		for side_index in [0,2]:
+			var top := vertices[vertices.size()-stride+side_index]
+			for down in [0.0,float(Rules.kart.cardboard_thickness)]:
+				var edge := top-Vector3.UP*float(down)
+				edge_vertices.append(edge)
+				edges.set_uv(Vector2(offset,down))
+				edges.add_vertex(edge)
 		for side in [-1.0,1.0]:
 			var q: float = float(side)*0.025
 			var v := p+right*q
@@ -236,6 +245,8 @@ func _build_road(c: Curve3D) -> void:
 		var zb := c.sample_baked(clean[i+1]).z
 		if not has_floor_at_z((za+zb)/2):
 			continue
+		for pair: Vector2i in [Vector2i(0,1),Vector2i(2,3)]:
+			_quad(edges,edge_vertices,i*4+pair.x,(i+1)*4+pair.x,i*4+pair.y,(i+1)*4+pair.y)
 		for pair: Vector2i in [Vector2i(0,1),Vector2i(1,2)]:
 			_quad(st,vertices,i*stride+pair.x,(i+1)*stride+pair.x,i*stride+pair.y,(i+1)*stride+pair.y)
 		if heights[i]>0.001 or heights[i+1]>0.001:
@@ -270,12 +281,12 @@ func _build_road(c: Curve3D) -> void:
 		rails.generate_normals()
 		var rail_view := MeshInstance3D.new()
 		rail_view.mesh = rails.commit()
-		rail_view.material_override = rail_material()
+		rail_view.material_override = cardboard_material(1)
 		# Hide the rail faces of the floor's visible mesh, while collision remains connected.
 		var floor_view := SurfaceTool.new()
 		floor_view.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for i in vertices.size():
-			floor_view.set_uv(Vector2(float(i%stride-1)*0.5,clean[i/stride]*0.2))
+			floor_view.set_uv(floor_uvs[i])
 			floor_view.add_vertex(vertices[i])
 		for i in clean.size()-1:
 			if has_floor_at_z((c.sample_baked(clean[i]).z+c.sample_baked(clean[i+1]).z)/2):
@@ -289,17 +300,11 @@ func _build_road(c: Curve3D) -> void:
 	line.mesh = strand.commit()
 	line.material_override = CraftMat.felt(Color("ac4543"))
 	add_child(line)
-	var b := LevelBuilder.new(self)
-	for offset in range(0,int(total),35):
-		var p := surface_point(c,offset)
-		if not has_floor_at_z(p.z):
-			continue
-		for side in [-1.0,1.0]:
-			var lateral: float = float(side)*(width_at_z(p.z)/2-0.2)
-			var foot := p+tangent(c,offset).cross(Vector3.UP).normalized()*lateral
-			foot.y = height_at_z(foot.z)+lateral*tan(bank_at_z(p.z))
-			var support_h := 8+foot.y-height_at_z(foot.z)
-			b.box(foot-Vector3(0,support_h/2,0),Vector3(0.4,support_h,0.4),Color("a88252"),[],0)
+	edges.generate_normals()
+	var corrugation := MeshInstance3D.new()
+	corrugation.mesh = edges.commit()
+	corrugation.material_override = cardboard_material(2)
+	add_child(corrugation)
 
 func _quad(st: SurfaceTool, vertices: PackedVector3Array, a: int, b: int, c: int, d: int) -> void:
 	for tri: Vector3i in [Vector3i(a,b,c),Vector3i(c,b,d)]:
@@ -350,7 +355,8 @@ func rail_seams_connected() -> bool:
 
 func _scenery(b: LevelBuilder) -> void:
 	for x in [-6,6]:
-		b.box(Vector3(x,13,-1765),Vector3(0.6,10,0.6),Color("e5c384"),[],0)
+		var foot_y := height_at_z(-1765)-float(Rules.kart.cardboard_thickness)
+		b.box(Vector3(x,(17.5+foot_y)*0.5,-1765),Vector3(0.6,17.5-foot_y,0.6),Color("e5c384"),[],0)
 	var finish_bar := b.box(Vector3(0,17.5,-1765),Vector3(13,2,0.3),Color("30b6bb"),[],0)
 	(finish_bar.get_child(1) as MeshInstance3D).material_override = CraftMat.felt(Color("30b6bb"))
 	for child in finish_bar.get_children().slice(2):
@@ -366,4 +372,11 @@ static func rail_material() -> StandardMaterial3D:
 	material.normal_scale = 0.3
 	material.roughness = 0.75
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+static func cardboard_material(kind: int = 0) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/marble_cardboard.gdshader")
+	material.set_shader_parameter("surface_kind",kind)
+	material.set_shader_parameter("piece_length",float(Rules.kart.cardboard_piece_length))
 	return material
