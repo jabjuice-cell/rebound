@@ -1424,6 +1424,10 @@ func _steer(wish: Vector3, delta: float, strength: float, on_slope: bool = false
 
 
 func _air_marble(f: InputFrame, delta: float) -> void:
+	if f.b_pressed and charge_ready and can("charge"):
+		_charge_begin(false)
+		_charge_update(f, delta, false)
+		return
 	if dash_t > 0.0:
 		dash_t -= delta
 		velocity.y = 0.0  # the dash flies flat
@@ -1955,7 +1959,7 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	if is_instance_valid(_knit_anim):
 		_knit_clip = ""
 		_knit_play("idle", 0.0)
-	camera_reset_yaw = atan2(facing.x, facing.z) + PI  # the camera snaps behind Knit (the level's rig reads this)
+	camera_reset_yaw = atan2(facing.x, facing.z) + PI  # initial view hint; the rig preserves the player's angle on retries
 	checker_stack = stack
 	button_styles = button_styles.slice(0, stack)
 	status_changed.emit()
@@ -3225,8 +3229,6 @@ func _build_yeoyo() -> void:
 		brow.position = Vector3(0.155 * side, 0.255 + (0.015 if side > 0 else 0.0), 0.415)
 		_yo_stroke(brow, ink, Vector2(-0.075, 0), Vector2(0, 0.045), Vector2(0.075, 0.008), 0.024)
 		_yo_brows.append(brow)
-		var cheek := _mesh(eye_m, _yo_mat(CraftMat.felt(Color("ff9dab"))), _yo_wheel, Vector3(0.27 * side, -0.09, 0.43))
-		cheek.scale = Vector3(0.37, 0.2, 0.14)
 	_yo_smile = Node3D.new()
 	_yo_wheel.add_child(_yo_smile)
 	_yo_smile.position = Vector3(0, -0.10, 0.476)
@@ -3243,11 +3245,12 @@ func _build_yeoyo() -> void:
 	# floating felt shoes and mitts (no limbs): same rig as Knit's, so they swing, bob and tuck the same way
 	_iris_mat = _yo_mat(CraftMat.felt(Color.WHITE))  # mitts
 	var shoe_mat := _yo_mat(CraftMat.felt(teal.darkened(0.2)))
+	var cream := _yo_mat(CraftMat.felt(Color("fff1d9")))
+	var seam := _yo_mat(CraftMat.felt(Color("a9b7bd")))
+	var sole_mat := _yo_mat(CraftMat.felt(Color("244853")))
+	var trim := _yo_mat(CraftMat.felt(pink))
 	_limbs_root = Node3D.new()
 	_body.add_child(_limbs_root)
-	var shoe := SphereMesh.new()
-	shoe.radius = 0.19
-	shoe.height = 0.38
 	for side in [-1.0, 1.0]:
 		var hip := Node3D.new()
 		_limbs_root.add_child(hip)
@@ -3255,22 +3258,21 @@ func _build_yeoyo() -> void:
 		var knee := Node3D.new()
 		hip.add_child(knee)
 		knee.position = Vector3(0, -0.28, 0)
-		_mesh(shoe, shoe_mat, knee, Vector3(0, -0.29, 0.06)).scale = Vector3(1.0, 0.75, 1.4)
+		var foot := Node3D.new()
+		knee.add_child(foot)
+		foot.position = Vector3(0, -0.29, 0.06)
+		_yo_build_shoe(foot, side, shoe_mat, cream, sole_mat, trim)
 		_hips.append(hip)
 		_knees.append(knee)
-	var mitt := SphereMesh.new()
-	mitt.radius = 0.13
-	mitt.height = 0.26
-	var thumb := SphereMesh.new()
-	thumb.radius = 0.045
-	thumb.height = 0.09
 	var hand: Node3D = null
 	for side in [-1.0, 1.0]:
 		var sh := Node3D.new()
 		_limbs_root.add_child(sh)
 		sh.position = Vector3(0.47 * side, -0.02, 0.0)
-		_mesh(mitt, _iris_mat, sh, Vector3(0.0, -0.22, 0.0))
-		_mesh(thumb, _iris_mat, sh, Vector3(0.0, -0.16, 0.08))
+		var glove := Node3D.new()
+		sh.add_child(glove)
+		glove.position = Vector3(0, -0.22, 0)
+		_yo_build_glove(glove, side, _iris_mat, cream, seam, trim)
 		sh.rotation.z = 0.5 * side
 		_shoulders.append(sh)
 		if side < 0.0:  # the right hand (screen right, seen from behind) holds the tools
@@ -3279,6 +3281,83 @@ func _build_yeoyo() -> void:
 			hand.position = Vector3(0.0, -0.22, 0.0)
 	_build_crown()
 	_build_tool_holder(hand, _visual)
+
+
+## Soft sculpted panels. Small components keep a rounded, stuffed-felt silhouette.
+func _yo_pad(parent: Node3D, mat: Material, pos: Vector3, size: Vector3) -> MeshInstance3D:
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	sphere.radial_segments = 16
+	sphere.rings = 8
+	var part := _mesh(sphere, mat, parent, pos)
+	part.scale = size
+	return part
+
+
+## Raised thread, piping and laces; all positions stay local to the animated mitt or shoe.
+func _yo_thread(parent: Node3D, mat: Material, a: Vector3, b: Vector3, radius := 0.004) -> void:
+	var thread := CylinderMesh.new()
+	thread.top_radius = radius
+	thread.bottom_radius = radius
+	thread.height = a.distance_to(b)
+	thread.radial_segments = 6
+	var part := _mesh(thread, mat, parent, (a + b) * 0.5)
+	part.basis = Basis(Quaternion(Vector3.UP, (b - a).normalized()))
+
+
+func _yo_build_shoe(foot: Node3D, side: float, teal: Material, cream: Material, sole: Material, pink: Material) -> void:
+	# Layered sneaker: tread, ivory welt, teal upper, toe cap and padded ankle collar.
+	_yo_pad(foot, sole, Vector3(0, -0.09, 0.04), Vector3(0.195, 0.055, 0.28))
+	_yo_pad(foot, cream, Vector3(0, -0.057, 0.04), Vector3(0.2, 0.045, 0.284))
+	_yo_pad(foot, teal, Vector3.ZERO, Vector3(0.184, 0.13, 0.25))
+	_yo_pad(foot, cream, Vector3(0, -0.008, 0.19), Vector3(0.176, 0.088, 0.112))
+	_yo_pad(foot, sole, Vector3(0, 0.09, -0.09), Vector3(0.133, 0.055, 0.13))
+	_yo_pad(foot, teal, Vector3(0, 0.108, -0.09), Vector3(0.114, 0.035, 0.11))
+	_yo_pad(foot, cream, Vector3(0, 0.10, 0.045), Vector3(0.066, 0.038, 0.125))
+	# Pink heel tab and a matching side applique tie the shoes to the body colour.
+	_yo_pad(foot, pink, Vector3(0, 0.09, -0.205), Vector3(0.042, 0.07, 0.018))
+	_yo_pad(foot, pink, Vector3(0.174 * side, 0.015, -0.015), Vector3(0.018, 0.048, 0.07))
+	for i in 3:
+		var z := -0.015 + i * 0.053
+		for s in [-1.0, 1.0]:
+			_yo_pad(foot, sole, Vector3(0.077 * s, 0.114, z), Vector3(0.014, 0.009, 0.014))
+		_yo_thread(foot, cream, Vector3(-0.078, 0.127, z - 0.014), Vector3(0.078, 0.127, z + 0.026), 0.007)
+		_yo_thread(foot, cream, Vector3(0.078, 0.131, z - 0.014), Vector3(-0.078, 0.131, z + 0.026), 0.007)
+	# Bow loops lie across the tongue, with two short loose lace ends.
+	for s in [-1.0, 1.0]:
+		_yo_thread(foot, cream, Vector3(0, 0.15, -0.025), Vector3(0.065 * s, 0.16, -0.06), 0.007)
+		_yo_thread(foot, cream, Vector3(0.065 * s, 0.16, -0.06), Vector3(0, 0.15, -0.045), 0.007)
+		_yo_thread(foot, cream, Vector3(0, 0.15, -0.025), Vector3(0.048 * s, 0.143, 0.04), 0.006)
+	# Evenly spaced contrasting stitches around the toe welt.
+	for i in 9:
+		var a := float(i) / 8.0 * PI
+		var p := Vector3(cos(a) * 0.184, -0.052, 0.07 + sin(a) * 0.242)
+		_yo_thread(foot, sole, p, p + Vector3(0, 0.018, -0.006), 0.003)
+
+
+func _yo_build_glove(glove: Node3D, side: float, white: Material, cream: Material, seam: Material, pink: Material) -> void:
+	# A soft palm and three overlapping fingers, with an inward-facing curved thumb.
+	_yo_pad(glove, white, Vector3.ZERO, Vector3(0.112, 0.11, 0.078))
+	for i in 3:
+		var x := (i - 1) * 0.062
+		var length := 0.066 if i == 1 else 0.055
+		_yo_pad(glove, white, Vector3(x, -0.074, 0.005), Vector3(0.041, length, 0.071))
+	var thumb := _yo_pad(glove, white, Vector3(-0.113 * side, -0.002, 0.04), Vector3(0.052, 0.075, 0.055))
+	thumb.rotation.z = -side * 0.5
+	# Rolled ivory cuff with a pink binding and tiny blanket stitches.
+	_yo_pad(glove, cream, Vector3(0, 0.105, 0), Vector3(0.108, 0.04, 0.082))
+	_yo_pad(glove, pink, Vector3(0, 0.13, 0), Vector3(0.095, 0.013, 0.071))
+	for i in 5:
+		var x := (i - 2) * 0.034
+		_yo_thread(glove, seam, Vector3(x, 0.086, 0.074), Vector3(x + 0.008, 0.11, 0.077), 0.003)
+	# Three embroidered glove darts and two finger divisions, visible from the front and back.
+	for front in [-1.0, 1.0]:
+		for i in 3:
+			var x := (i - 1) * 0.039
+			_yo_thread(glove, seam, Vector3(x, 0.045, 0.077 * front), Vector3(x * 1.2, -0.016, 0.079 * front), 0.0035)
+		for x in [-0.032, 0.032]:
+			_yo_thread(glove, seam, Vector3(x, -0.067, 0.069 * front), Vector3(x, -0.107, 0.065 * front), 0.003)
 
 
 ## Smooth quadratic ribbon for the embroidered smile and eyebrows, in the local face plane.
