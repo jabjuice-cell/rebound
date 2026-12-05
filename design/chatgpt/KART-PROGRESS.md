@@ -1,6 +1,26 @@
-# Cotton Reel Run — marble-run refinement
+# Cotton Reel Run — rolling sound and finish
 
 Updated 2026-12-05 following the user's latest playtest. Only level 60 is built.
+
+## Latest addition — sound and finish
+
+Requested 2026-12-05: add speed-sensitive rolling sounds and a finish catch tray. Implemented on level 60 only.
+
+- Three original, seamless procedural loops: wooden rumble, dry tape rubbing and soft felt roll. Each marble has positional sound, smoothly changing pitch and loudness with real grounded tangential speed. Nearby rivals are audible. Air, rest and reset silence the rolling. Supporting-floor ray tests handle Godot floor snaps, which may not report a slide collision. Physics and audio use the actual supporting body independently.
+- Added a wooden, felt-lined **34 m** catch tray, flaring from the road's **4.8 m** mouth to **12 m**. The mouth shares the road's actual floor, tiny residual bank and rail positions; wood rims and legs support the receiver. Felt drag slows the pack, and the closed end retains it.
+- Finished marbles keep moving and colliding after their times are recorded. The player hears a finish chime, rolls into the tray, then sees the results card after **3.2 s**. Finish HUD replaces racing instructions; replay restores them. Camera remains behind actual motion. Save/unlock logic and course version 6 are retained; this addition sits beyond the timing line.
+- Rebuild sources/provenance: `tools/audio/make_marble_rolling.py`, `audio/sfx/MARBLE-ROLLING.md`. No third-party audio recordings or biome changes.
+
+### Latest validation
+
+- Full final level-60 regression: **60 checks, failed=0**. Main **9819 ticks / 81.83 s**, no recoveries, identical replay; cuts **9783 / 81.53 s** and **9781 / 81.51 s**, no recoveries. Both strong rivals beat the baseline; all racers jump and finish.
+- Dedicated final sound/finish suite: **11 checks, failed=0**. Actual wood/tape/felt floor selection, speed/pitch/level, air/rest/reset silence, exact mouth matching, and four real fast marbles crossing the line and stopping grounded inside the tray without recovery all pass.
+- Rendered audio mixer check: **14 checks, failed=0**. Captured actual output: slow rolling **-45.08 dB RMS**, fast **-36.64 dB RMS**; fast is **8.44 dB louder**. Airborne recording is silent. No clipped samples; fast peak **0.0632**. These are mixer measurements, not a claim of human listening approval.
+- Captured and inspected the physical finish before results and the later card. Logs prove the pack has settled inside the tray, with the results initially absent and subsequently shown. Existing movement, Board 1 and debug regressions pass; no script errors. Logs/captures/mixer samples are ignored under `output/kart/`.
+
+## Prior refinement — glass, gate and flowing road
+
+The geometry/presentation work and its original verification below were completed before the sound/finish addition; times and counts in that section are historical.
 
 ## Play
 
@@ -30,7 +50,7 @@ F2 → Cotton Reel Run. Stick / A D steers, RT / W accelerates, LT / S brakes, A
 
 ## Possible later additions — proposals only
 
-Funnels/spiral bowls, split-and-rejoin lanes or crossovers, rolling and rail-contact audio that changes with speed/material, and a physical finish catch tray would reinforce the marble-run feel. These are suggestions, not adopted implementation.
+Funnels/spiral bowls and split-and-rejoin lanes or crossovers remain proposals. Speed-sensitive rolling and the physical finish catch tray are now implemented; rail-contact sound refinement remains optional.
 
 ## Next
 

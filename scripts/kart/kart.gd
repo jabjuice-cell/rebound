@@ -29,6 +29,8 @@ var visual: Node3D
 var orb: Node3D
 var charge_ring: MeshInstance3D
 var crack: AudioStreamPlayer3D
+var rolling: MarbleRollingAudio
+var supporting_body: Node
 
 func _ready() -> void:
 	collision_layer = 16
@@ -103,6 +105,8 @@ func _ready() -> void:
 	crack.max_distance = 45
 	crack.volume_db = -16
 	add_child(crack)
+	rolling = MarbleRollingAudio.new()
+	add_child(rolling)
 
 func forward() -> Vector3:
 	return Vector3(sin(heading),0,-cos(heading))
@@ -124,6 +128,7 @@ func reset_at(s: float, side: float = 0.0) -> void:
 	move_and_slide()
 	collision_mask = 1
 	speed = 0
+	supporting_body = null
 	charge_left = 0
 	charge_wait = 0
 	charge_hits = 0
@@ -144,6 +149,7 @@ func reset_at(s: float, side: float = 0.0) -> void:
 	visual.rotation = Vector3(0,-heading,0)
 	orb.basis = Basis.IDENTITY
 	charge_ring.visible = false
+	rolling.reset()
 
 func recover() -> void:
 	if "--trace" in OS.get_cmdline_user_args():
@@ -156,6 +162,7 @@ func recover() -> void:
 	jump_buffer = 0
 	ground_age = 100
 	recoveries += 1
+	rolling.reset()
 	charge_ring.visible = false
 
 func step(f: KartInput, dt: float) -> void:
@@ -195,6 +202,8 @@ func step(f: KartInput, dt: float) -> void:
 		var gravity := (Vector3.DOWN*Rules.gravity_up).slide(n)
 		velocity += (gravity*float(marble.slope_gain)+force.slide(n))*dt
 		var drag := float(c.rolling_resistance)+float(c.rolling_drag)*velocity.length_squared()
+		if is_instance_valid(supporting_body) and supporting_body.is_in_group("marble_finish_tray"):
+			drag += float(c.finish_tray_drag)
 		velocity = velocity.move_toward(Vector3.ZERO,drag*dt)
 	else:
 		velocity += force*float(c.air_control)*dt
@@ -253,7 +262,7 @@ func step(f: KartInput, dt: float) -> void:
 		heading = atan2(velocity.x,-velocity.z)
 	progress = maxf(progress,track.curve.get_closest_offset(position))
 	var road := track.nearest_road(position)
-	if (not is_on_floor() and position.y<road.y-float(c.fall_depth)) or Vector2(position.x-road.x,position.z-road.z).length()>float(c.offroad_distance):
+	if finish_tick==0 and ((not is_on_floor() and position.y<road.y-float(c.fall_depth)) or Vector2(position.x-road.x,position.z-road.z).length()>float(c.offroad_distance)):
 		recover()
 	if is_on_floor() and track.has_floor_at_z(position.z):
 		var approach := false
@@ -282,3 +291,11 @@ func step(f: KartInput, dt: float) -> void:
 		orb.basis = orb.basis.orthonormalized()
 	min_height = minf(min_height,position.y)
 	max_height = maxf(max_height,position.y)
+	# Floor snap contacts are not guaranteed to appear in the slide-collision list.
+	supporting_body = null
+	if is_on_floor():
+		var query := PhysicsRayQueryParameters3D.create(global_position,global_position-get_floor_normal()*(float(c.body_radius)+0.2),1)
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			supporting_body = hit.collider
+	rolling.step(self,dt)

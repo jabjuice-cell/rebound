@@ -47,6 +47,8 @@ func guard_at_z(z: float) -> float:
 		factor = maxf(factor,1.0-smoothstep(0,1,distance/float(Rules.kart.pinch_taper)))
 	for fork in Rules.kart.tape_joins:
 		factor *= smoothstep(0,1,absf(z-float(fork))/5.0)
+	if z< -1775:
+		factor = 1.0 # The final rails meet the catch tray without tapering away.
 	return factor
 
 func _ready() -> void:
@@ -288,6 +290,8 @@ func _build_road(c: Curve3D, branch: bool) -> void:
 	body.collision_mask = 0
 	body.add_to_group("marble_run_surface")
 	body.add_to_group("kart_wall")
+	if branch:
+		body.add_to_group("marble_rolling_tape")
 	body.add_child(mi)
 	var cs := CollisionShape3D.new()
 	var shape := mesh.create_trimesh_shape()

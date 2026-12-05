@@ -2,6 +2,8 @@ extends BoardBase
 ## Cotton Reel Run only. Later tracks wait for the user's driving feedback.
 var track: KartTrack
 var start_gate: MarbleStartGate
+var finish_tray: MarbleFinishTray
+var finish_age := 0.0
 var racers: Array[ReelKart] = []
 var chase: KartCamera
 var save: KartSave
@@ -27,10 +29,12 @@ var look_age: int = 0
 var recorded: Array[KartInput] = []
 var playback := false
 var weak_slot := 3
+var finish_look := false
 
 func _ready() -> void:
 	testing = "--autotest-level" in OS.get_cmdline_user_args()
-	preview = "--kart-preview" in OS.get_cmdline_user_args()
+	finish_look = "--finish-look" in OS.get_cmdline_user_args()
+	preview = "--kart-preview" in OS.get_cmdline_user_args() or finish_look
 	setup_world()
 	hud.visible = false
 	hud.set_process_unhandled_input(false)
@@ -46,6 +50,9 @@ func _ready() -> void:
 	start_gate = MarbleStartGate.new()
 	add_child(start_gate)
 	start_gate.build(track)
+	finish_tray = MarbleFinishTray.new()
+	add_child(finish_tray)
+	finish_tray.build(track)
 	finish_s = track.curve.get_closest_offset(Vector3(0,0,-1765))
 	var colors := [Color("26b7c1"),Color("efae31"),Color("8c65c5"),Color("62a44a")]
 	for i in 4:
@@ -81,7 +88,26 @@ func _ready() -> void:
 		chase.initialized = false
 		chase.step(1.0/120)
 
+	if finish_look:
+		countdown = 0
+		start_gate.release()
+		start_gate.step(1)
+		var s := track.offset_at_z(track.curve,-1760)
+		for i in racers.size():
+			racers[i].reset_at(s-float(i/2)*2,-0.75 if i%2==0 else 0.75)
+			racers[i].velocity = track.tangent(track.curve,s)*(36-float(i)*2)
+		chase.initialized = false
+
 func _process(_dt: float) -> void:
+	if finish_look:
+		look_frames += 1
+		if look_frames in [80,140]:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("res://output/kart/finish-%d.png" % look_frames)
+			print("FINISH CAPTURE frame=",look_frames," card=",is_instance_valid(card)," positions=",racers.map(func(k: ReelKart) -> Vector3: return k.position))
+		if look_frames>=140:
+			get_tree().quit()
+		return
 	if look_stage < 0:
 		return
 	look_frames += 1
@@ -137,6 +163,7 @@ func _restart(record_attempt: bool = true) -> void:
 	if not testing and not preview and not "--kart-look" in OS.get_cmdline_user_args() and record_attempt:
 		weak_slot = _weak_for_attempt(save.begin_attempt())
 	finished = false
+	finish_age = 0
 	waiting = false
 	race_ticks = 0
 	place = 0
@@ -181,7 +208,10 @@ func _physics_process(dt: float) -> void:
 			print("MARBLE t=",race_ticks," pos=",racers[0].position," speed=",racers[0].speed)
 		for i in racers.size():
 			var k := racers[i]
-			if k.finish_tick > 0 or (test_solo and i > 0):
+			if test_solo and i>0:
+				continue
+			if k.finish_tick>0:
+				k.step(KartInput.new(),dt)
 				continue
 			var f: KartInput
 			if i == 0:
@@ -203,11 +233,17 @@ func _physics_process(dt: float) -> void:
 			k.step(f,dt)
 			if k.progress >= finish_s and k.position.z < -1763:
 				k.finish_tick = race_ticks
+				finish_tray.bell.play()
 				if i == 0 and not testing:
 					_finish()
 		if not test_solo:
 			_bumps()
 		countdown_label.text = "" if race_ticks > 120 else "GO!"
+		if finished:
+			finish_age += dt
+			countdown_label.text = "FINISH!  %d / 4" % place if not is_instance_valid(card) else ""
+			if not is_instance_valid(card) and finish_age>=float(Rules.kart.finish_result_delay) and finish_tray.contains(racers[0].position):
+				_present_result()
 	chase.step(dt)
 	player.rotation.y = PI - racers[0].heading
 	_update_ui()
@@ -218,8 +254,6 @@ func _bumps() -> void:
 		for j in range(i+1,racers.size()):
 			var a := racers[i]
 			var other := racers[j]
-			if a.finish_tick>0 or other.finish_tick>0:
-				continue
 			var d := a.position-other.position
 			var diameter := float(Rules.kart.body_radius)*2
 			if d.length()>=diameter or d.length()<0.001:
@@ -275,6 +309,8 @@ func _finish() -> void:
 			place += 1
 	if not preview:
 		save.result(place, racers[0].finish_tick)
+
+func _present_result() -> void:
 	_show_card("PLACE %d / 4" % place, "Time  %s     Best  %s\n%s" % [_time(racers[0].finish_tick),_time(int(save.data.best_ticks)),"Sewing Box unlocked!" if place <= 2 else "Top two win. Steer, jump the gaps and charge through the squeeze."], place <= 2)
 
 func _continue(skip: bool = false) -> void:
@@ -328,11 +364,18 @@ func _update_ui() -> void:
 	var k := racers[0]
 	var rank := 1
 	for other in racers.slice(1):
-		if other.progress > k.progress:
+		if k.finish_tick>0:
+			if other.finish_tick>0 and other.finish_tick<k.finish_tick:
+				rank += 1
+		elif other.progress>k.progress:
 			rank += 1
 	var part := 1 if k.position.z > -320 else (2 if k.position.z > -780 else (3 if k.position.z > -1360 else 4))
 	status_label.text = "MARBLE RUN - COTTON REEL RUN   |   %d / 4\n%s     %.0f m/s     %d%%\n%s" % [rank,_time(k.finish_tick if k.finish_tick>0 else race_ticks),absf(k.speed),clampi(int(k.progress/finish_s*100),0,100),["Downhill switchbacks - steer against your momentum", "Jump the gaps - A / Space", "Short tape cuts - brake, aim, commit", "Quick squeezes - LT brake, B charge"][part-1]]
-	status_label.text += "\nB charge: %s" % ("READY" if k.charge_wait<=0 else "%.1f s" % k.charge_wait)
+	if k.finish_tick>0:
+		status_label.text = "MARBLE RUN - COTTON REEL RUN   |   %d / 4\n%s\nFinish - felt catch tray" % [rank,_time(k.finish_tick)]
+	else:
+		status_label.text += "\nB charge: %s" % ("READY" if k.charge_wait<=0 else "%.1f s" % k.charge_wait)
+	hint_label.visible = k.finish_tick==0
 
 func _show_card(title: String, detail: String, won: bool) -> void:
 	card = CenterContainer.new()
@@ -388,6 +431,12 @@ func _race_test(route: int, solo: bool = false) -> Dictionary:
 
 func _run_tests() -> void:
 	_autotest = true
+	if "--sound-finish-check" in OS.get_cmdline_user_args():
+		waiting = true
+		await _rolling_sound_tests()
+		await _finish_tray_tests()
+		autotest_done()
+		return
 	var route_arg := OS.get_cmdline_user_args().find("--route-check")
 	if route_arg>=0:
 		var result: Dictionary = await _race_test(int(OS.get_cmdline_user_args()[route_arg+1]))
@@ -431,6 +480,8 @@ func _run_tests() -> void:
 	check(int(main.jumps)>=3 and bool(main.rival_jumps),"player and every rival jump all three physical gaps")
 	check(_profile_ok(),"profile descends overall with only gentle momentum-fed rises")
 	await _marble_run_tests()
+	await _rolling_sound_tests()
+	await _finish_tray_tests()
 	await _new_features_tests()
 	await _surface_flow_tests()
 	await _wall_tests()
@@ -717,3 +768,126 @@ func _marble_run_tests() -> void:
 		apex = maxf(apex,k.position.y-base)
 	print("SMALL JUMP APEX ",apex)
 	check(k.jumps==1 and apex>0.5 and apex<0.9,"A produces a small hop below one metre")
+
+func _rolling_sound_tests() -> void:
+	var recorder: AudioEffectRecord
+	var effect_slot := AudioServer.get_bus_effect_count(0)
+	if "--record-rolling" in OS.get_cmdline_user_args():
+		recorder = AudioEffectRecord.new()
+		recorder.format = AudioStreamWAV.FORMAT_16_BITS
+		AudioServer.add_bus_effect(0,recorder)
+	var k := racers[0]
+	var wood_s := track.offset_at_z(track.curve,-1300)
+	var levels: Array[Vector2] = []
+	var mixed_levels: Array[float] = []
+	for entry_speed in [4.0,28.0]:
+		await _settle(k,wood_s)
+		k.velocity = track.tangent(track.curve,wood_s)*float(entry_speed)
+		chase.initialized = false
+		chase.step(1.0/120)
+		if recorder:
+			recorder.set_recording_active(true)
+		for i in 60:
+			await get_tree().physics_frame
+			k.step(KartInput.new(),1.0/120)
+			chase.step(1.0/120)
+		if recorder:
+			recorder.set_recording_active(false)
+			var clip := recorder.get_recording()
+			var energy := _pcm_rms(clip)
+			mixed_levels.append(energy)
+			print("MIXED ROLLING RMS ",entry_speed," = ",energy)
+			check(energy>0.00001,"audio mixer produces audible nonzero rolling samples")
+			clip.save_to_wav("res://output/kart/rolling-%.0f.wav" % entry_speed)
+		var player: AudioStreamPlayer3D = k.rolling.players.wood
+		levels.append(Vector2(player.pitch_scale,player.volume_db))
+		check(k.is_on_floor() and k.rolling.surface=="wood" and player.playing,"actual wooden contact plays a rolling loop at %.0f m/s" % entry_speed)
+	if recorder:
+		check(mixed_levels[1]>mixed_levels[0]*2,"mixed fast rolling is measurably louder than mixed slow rolling")
+	print("ROLLING SLOW/FAST ",levels)
+	check(levels[1].x>levels[0].x+0.4 and levels[1].y>levels[0].y+6,"faster physical rolling is higher pitched and louder")
+	for i in 180:
+		await get_tree().physics_frame
+		var brake := KartInput.new()
+		brake.brake = 1
+		k.step(brake,1.0/120)
+	print("ROLLING STOP ",k.speed," gains=",k.rolling.gains)
+	check(k.speed<0.6 and k.rolling.gains.values().all(func(gain: float) -> bool: return gain<0.0002),"braking to rest fades the rolling sound to silence")
+	k.position.y += 10
+	if recorder:
+		recorder.set_recording_active(true)
+	k.velocity = Vector3(0,0,-20)
+	for i in 40:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+	if recorder:
+		recorder.set_recording_active(false)
+		var clip := recorder.get_recording()
+		clip.save_to_wav("res://output/kart/rolling-air.wav")
+		check(_pcm_rms(clip)<0.00001,"airborne recording contains no continuous rolling sound")
+	check(not k.is_on_floor() and k.rolling.gains.values().all(func(gain: float) -> bool: return gain<0.0002),"airborne horizontal speed does not produce a floor rolling sound")
+	var tape := track.branches[0]
+	var tape_s := 0.0
+	var exposure := -INF
+	for branch in track.branches:
+		for s in range(10,int(branch.get_baked_length())-10):
+			var point := branch.sample_baked(s)
+			var road := track.surface_point(track.curve,track.offset_at_z(track.curve,point.z))
+			var free := absf(point.x-road.x)-track.width_at_z(point.z)*0.5
+			if free>exposure:
+				exposure = free
+				tape = branch
+				tape_s = s
+	print("TAPE EXPOSURE ",exposure," at ",tape.sample_baked(tape_s))
+	k.reset_at(track.offset_at_z(track.curve,-525))
+	k.position = track.surface_point(tape,tape_s)+Vector3.UP*float(Rules.kart.body_center_height)
+	for i in 20:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+	k.velocity = track.tangent(tape,tape_s)*18
+	for i in 35:
+		await get_tree().physics_frame
+		k.step(KartInput.new(),1.0/120)
+	print("ROLLING TAPE ",k.position," surface=",k.rolling.surface," gains=",k.rolling.gains," floor=",k.is_on_floor())
+	check(k.rolling.surface=="tape" and k.rolling.players.tape.playing and float(k.rolling.gains.wood)<0.001,"real tape floor contact selects its quieter rubbing texture")
+	k.reset_at(wood_s)
+	check(k.rolling.players.values().all(func(player: AudioStreamPlayer3D) -> bool: return not player.playing),"restarting immediately stops old rolling loops")
+
+	if recorder:
+		AudioServer.remove_bus_effect(0,effect_slot)
+
+func _finish_tray_tests() -> void:
+	var main_vertices: PackedVector3Array = track.collision_strips[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var mouth_connected := true
+	for mouth in finish_tray.mouth_vertices:
+		var nearest := INF
+		for road in main_vertices:
+			nearest = minf(nearest,mouth.distance_to(road))
+		mouth_connected = mouth_connected and nearest<0.0001
+	check(mouth_connected,"catch tray floor and walls meet the road at matching physical vertices")
+	# Release a real pack before the timing line, then let inertia and felt stop it.
+	var start := track.offset_at_z(track.curve,-1760)
+	for i in racers.size():
+		racers[i].reset_at(start-float(i/2)*2.0,-0.75 if i%2==0 else 0.75)
+		racers[i].velocity = track.tangent(track.curve,start)*(36-float(i)*2)
+	var saw_felt_sound := false
+	for tick in 960:
+		await get_tree().physics_frame
+		for k in racers:
+			k.step(KartInput.new(),1.0/120)
+			if k.position.z< -1765 and k.finish_tick==0:
+				k.finish_tick = tick+1
+			if k.rolling.surface=="felt" and k.rolling.players.felt.playing:
+				saw_felt_sound = true
+		_bumps()
+	check(racers.all(func(k: ReelKart) -> bool: return k.finish_tick>0 and k.recoveries==0 and finish_tray.contains(k.position) and k.is_on_floor()),"four fast marbles cross the line and physically enter the catch tray without recovery")
+	check(racers.all(func(k: ReelKart) -> bool: return k.speed<0.2),"felt receiver stops and retains the pack instead of freezing it at the line")
+	check(saw_felt_sound and racers.all(func(k: ReelKart) -> bool: return k.rolling.gains.values().all(func(gain: float) -> bool: return gain<0.0002)),"felt changes the rolling texture, then the settled finish tray falls silent")
+	print("FINISH TRAY ",racers.map(func(k: ReelKart) -> Vector3: return k.position))
+
+func _pcm_rms(stream: AudioStreamWAV) -> float:
+	var sum := 0.0
+	for i in range(0,stream.data.size()-1,2):
+		var sample := float(stream.data.decode_s16(i))/32768.0
+		sum += sample*sample
+	return sqrt(sum/maxi(1,stream.data.size()/2))
