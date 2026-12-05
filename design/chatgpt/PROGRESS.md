@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** The Unfinished Masterpiece (55), then full Paintbox Falls review and final cross-biome checks.
+**Next:** Replay the weakest courses, then add Bead Reef bonus stages 26 and 27 as requested in BIOMES.md. Finish with a complete cross-biome replay.
 
 ## Done
 
@@ -63,6 +63,10 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 54 Chalk Quarry: seven images saved and deployed. Six slate/lemon/sky sections rise through pastel pillars and three-direction switchbacks, with painted springs between the ledges. All sections, three secrets and continuous route passed: 22 checks, failed=0, zero deaths (9,131 continuous ticks). Start and third-section renders inspected.
 
+- 55 The Unfinished Masterpiece: seven images saved and deployed. Eight spiral sections climb painted springs and the biome's craft shapes to the easel crown. Foreground surfaces and the backdrop gain colour with height, from blank paper to full colour. All sections, three secrets and continuous route passed: 26 checks, failed=0, zero deaths (12,746 continuous ticks). Start and crown views inspected; no shader errors.
+- **Paintbox Falls complete:** six playable places, 46 art slots and 36 deployed assets. All 138 biome checks passed, plus Board 1, movement and debug-menu regressions. All five hub doors and the paint-and-bounce secret were checked. Evidence: `design/chatgpt/test-results/paintbox-falls.json`; shared/per-place art and repeated tiles inspected, with zero dimension or edge issues.
+- **All five core biomes complete:** 30 playable places, 230 art slots plus three retained corrected variants, and 180 deployed assets. Final replay and bonus work follow below.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -96,6 +100,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 2026-12-05: A chalk landmark pillar overhung the third spring. The trace now identifies overhead bodies; moving the landmark beyond the course footprint cleared the obstruction. Angled spring landings also have clearance around the full primed pad, and the driver can finish walking onto a landing after the bounce. No controller or physics changes.
 
+- 2026-12-05: The Masterpiece uses height-driven colour on plain tops, decorated sides and the backdrop. Global jelly, felt, threads and player physics keep their original behaviour and appearance.
+
 ## Problems
 
-- Remaining 1 place and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- No core places remain unfinished. Final replay and the two bonus routes remain.
