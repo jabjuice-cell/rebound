@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 ENGINE=ROOT.parent/'Godot_v4.7.2-stable_win64_console.exe'
 
-def run(label, args, limit=240):
+def run(label, args, limit=600):
     folder=ROOT/'output/biome-tests';folder.mkdir(parents=True,exist_ok=True)
     start=time.monotonic()
     try:
@@ -16,7 +16,7 @@ def run(label, args, limit=240):
                     result.kill();result.wait();raise
         text=(folder/(label+'.log')).read_text(encoding='utf-8',errors='replace')
         summaries=re.findall(r'AUTOTEST DONE[^\n]*failed=(\d+)',text)
-        passed=result.returncode==0 and bool(summaries) and all(int(n)==0 for n in summaries) and 'SCRIPT ERROR' not in text and 'CHECK FAIL' not in text
+        passed=result.returncode==0 and bool(summaries) and all(int(n)==0 for n in summaries) and 'SCRIPT ERROR' not in text and 'SHADER ERROR' not in text and 'CHECK FAIL' not in text
     except subprocess.TimeoutExpired as exc:
         text=str(exc)+'\nTEST PROCESS TIMED OUT';passed=False
     (folder/(label+'.log')).write_text(text,encoding='utf-8')

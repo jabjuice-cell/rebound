@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Replay the weakest courses, then add Bead Reef bonus stages 26 and 27 as requested in BIOMES.md. Finish with a complete cross-biome replay.
+**Next:** Compass Crossing (27), then a complete cross-biome replay and final delivery.
 
 ## Done
 
@@ -67,6 +67,9 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - **Paintbox Falls complete:** six playable places, 46 art slots and 36 deployed assets. All 138 biome checks passed, plus Board 1, movement and debug-menu regressions. All five hub doors and the paint-and-bounce secret were checked. Evidence: `design/chatgpt/test-results/paintbox-falls.json`; shared/per-place art and repeated tiles inspected, with zero dimension or edge issues.
 - **All five core biomes complete:** 30 playable places, 230 art slots plus three retained corrected variants, and 180 deployed assets. Final replay and bonus work follow below.
 
+- Weakest-course replay: Tube Falls passed all 22 checks again after the shared paint-input refinements; its continuous run remains death-free (9,079 ticks). Chalk Quarry also passed after the overhead landmark correction.
+- 26 The Chime Current: seven new images, a giant bead-bell wind chime, six circular sections with paired pin swings and fixed thread bridges, three secrets. Full course passed 22 checks, failed=0, zero deaths (8,315 continuous ticks). The new Ribbon Lagoon door passed its full 27-check hub test after routing around a raised secret shelf. Imported, rendered and inspected; Bead Reef art checks report 53 slots, 42 deployed assets, zero issues.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -102,6 +105,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 2026-12-05: The Masterpiece uses height-driven colour on plain tops, decorated sides and the backdrop. Global jelly, felt, threads and player physics keep their original behaviour and appearance.
 
+- 2026-12-05: Chose Bead Reef for two bonus routes because its pin swings support paired-swing timing and changes of direction. Bonus art is appended after the original 230 manifest slots, preserving existing asset indices and masters.
+
 ## Problems
 
-- No core places remain unfinished. Final replay and the two bonus routes remain.
+- All core places and bonus 26 are complete. Bonus 27 and the final cross-biome replay remain.

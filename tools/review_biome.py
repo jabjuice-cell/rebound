@@ -11,7 +11,8 @@ def review(biome):
     folder=ROOT/'output/biome-review'/biome;folder.mkdir(parents=True,exist_ok=True)
     sheet=Image.new('RGB',(1400,len(places)*170),(242,239,228));draw=ImageDraw.Draw(sheet)
     issues=[];entries=[]
-    if len(places)!=6:issues.append(f'{len(places)}/6 places have art')
+    core=[p for p in places if int(p.name.split('-')[0])%10<=5]
+    if len(core)!=6:issues.append(f'{len(core)}/6 core places have art')
     for row,place in enumerate(places):
         active={}
         for p in sorted(place.glob('*.png')):active[p.name.split('-v')[0]]=p
@@ -64,10 +65,11 @@ def review(biome):
     sections=[]
     for place in places:
         n=int(place.name.split('-')[0]);image_path=f'../../imagegen/biomes/{biome}/{place.name}/01-concept-v1.png'
-        render=ROOT/'output/biome-review'/str(n)/'f00000001.png'
-        sections.append(f'<section><h2>{html.escape(place.name)}</h2><img src="{image_path}" alt="Concept">'+(f'<img src="../{n}/f00000001.png" alt="In-game">' if render.exists() else '')+'</section>')
+        frames=sorted((ROOT/'output/biome-review'/str(n)).glob('f*.png'))
+        render=frames[-1] if frames and n%10==0 else next((f for f in frames if f.name=='f00000003.png'),frames[0] if frames else None)
+        sections.append(f'<section><h2>{html.escape(place.name)}</h2><img src="{image_path}" alt="Concept">'+(f'<img src="../{n}/{render.name}" alt="In-game">' if render else '')+'</section>')
     (folder/'review.html').write_text('<!doctype html><meta charset="utf-8"><title>'+biome+' review</title><style>body{background:#20283c;color:#fff;font:16px sans-serif;margin:24px}section{margin:36px 0}img{max-width:48%;vertical-align:top;margin:0.5%}h2{font-size:20px}</style><h1>'+biome+'</h1><p>Original concept beside actual Godot frame.</p>'+''.join(sections),encoding='utf-8')
-    print(f'{biome}: {report["originals"]}/46 original images, {len(entries)} deployed assets, issues={len(issues)}',flush=True)
+    print(f'{biome}: {report["originals"]}/{4+7*len(places)} original images, {len(entries)} deployed assets, issues={len(issues)}',flush=True)
     for issue in issues:print(issue,flush=True)
     return not issues
 

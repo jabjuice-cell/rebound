@@ -107,6 +107,10 @@ def main():
             tool_hint=('X cuts dotted paper. ' if bi==0 else 'Jump, hold X to swing; release past the pin. ' if bi==1 else 'At the edge, X lays a tape bridge. ' if bi==2 else 'On foot, Q blinks through threads. Roll between the beams. ' if bi==3 and stage==2 else 'Jump on foot from one broad button to the next. ' if bi==3 and stage==4 else 'Roll with Shift; hold Q to charge and release to launch. ' if bi==3 else 'X paints the primed pad. Jump and curl to spring upward. ')
             cfg['sections']=[dict(title=s,hint=tool_hint+idea,steps=make_steps(bi,stage,si,stage==5)) for si,s in enumerate(SECTIONS[bi*5+stage-1])]
         definitions[n]=cfg
+    # Bonus JSON is hand-authored; include it without changing the original thirty definitions.
+    for existing in (ROOT/'scripts/world/biomes').glob('*/level_*.json'):
+        bonus=json.loads(existing.read_text(encoding='utf-8'))
+        if int(bonus['id'])%10 in [6,7,8,9]:definitions[int(bonus['id'])]=bonus
     (ROOT/'output/biome-definitions.json').write_text(json.dumps(definitions,indent=2),encoding='utf-8')
     # Generation is opt-in per place, so unavailable courses never enter BOARDS.
     import sys

@@ -14,6 +14,8 @@ def save(n):
     paths=['design/chatgpt/PROGRESS.md','art/textures/CREDITS.md','scripts/world/board_base.gd']
     report=f'design/chatgpt/test-results/{cfg["biome"]}.json'
     if (ROOT/report).exists():paths.append(report)
+    bonus_report=f'design/chatgpt/test-results/bonus-{n}.json'
+    if (ROOT/bonus_report).exists():paths.append(bonus_report)
     paths += [p.relative_to(ROOT).as_posix() for p in data.parent.glob(f'level_{n}_*')]
     paths += [p.relative_to(ROOT).as_posix() for p in (ROOT/'scenes/levels').glob(f'level_{n}_*.tscn')]
     paths += [f'art/biomes/{cfg["biome"]}/{cfg["slug"]}']

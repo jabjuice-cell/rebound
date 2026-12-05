@@ -262,6 +262,14 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 			fold(at + Vector3(0, -0.65, depth / 2 + 0.02), Vector3(width, 0.8, 0.04), palette[2])
 		"coral":
 			for j in 4: orb(at - Vector3(0, width * 0.325 + 0.85 + j * width * 0.6, 0), Vector3.ONE * (width * 0.65), palette[j % 3])
+		"chime":
+			orb(at - Vector3(0, width * 0.4 + 0.85, 0), Vector3.ONE * width * 0.8, palette[1])
+			rod(at - Vector3(0, 7, 0), at - Vector3(0, 0.6, 0), 0.05, palette[2])
+		"compass":
+			var rim := TorusMesh.new()
+			rim.inner_radius = width * 0.55
+			rim.outer_radius = width * 0.7
+			mesh(at - Vector3(0, 1, 0), rim, craft(palette[1]))
 		"jewellery":
 			for x in [-1, 1]: rod(at + Vector3(x * width / 2, -0.6, depth / 2), at + Vector3(x * width / 2, -0.6, -depth / 2), 0.12, palette[2])
 		"chimney":
@@ -360,6 +368,22 @@ func backdrop(center: Vector3, extent: float, required_top: float = 40.0) -> voi
 func prop(at: Vector3, index: int) -> void:
 	var color := palette[index % palette.size()]
 	match String(cfg.landmark):
+		"chime":
+			rod(at, at + Vector3(0, 3.2, 0), 0.04, palette[1])
+			var bell := CylinderMesh.new()
+			bell.top_radius = 0.25
+			bell.bottom_radius = 0.75
+			bell.height = 1.4
+			mesh(at + Vector3(0, 2.1, 0), bell, craft(palette[0]))
+			orb(at + Vector3(0, 1.3, 0), Vector3.ONE * 0.3, palette[2])
+			return
+		"compass":
+			rod(at, at + Vector3(0, 1.5, 0), 0.06, palette[1])
+			orb(at + Vector3(0, 1.6, 0), Vector3(2.2, 2.2, 0.2), palette[2])
+			var needle := PrismMesh.new()
+			needle.size = Vector3(0.45, 1.6, 0.15)
+			mesh(at + Vector3(0, 1.6, 0.2), needle, craft(palette[0])).rotation.z = -0.45
+			return
 		"crane":
 			fold(at + Vector3(0, 1, 0), Vector3(1.4, 1.6, 2.2), color)
 			for side in [-1, 1]: fold(at + Vector3(side * 1.2, 1.5, 0), Vector3(2.3, 0.4, 1.7), palette[1])
@@ -534,6 +558,34 @@ func landmark(at: Vector3, kind: String, scale_: float = 1.0, yaw_: float = 0.0)
 	var g := palette[2]
 	# Each silhouette is built separately; these are true 3D forms, never landmark billboards.
 	match kind:
+		"chime":
+			var bell := CylinderMesh.new()
+			bell.top_radius = 1.5
+			bell.bottom_radius = 6.0
+			bell.height = 9.0
+			mesh(at + Vector3(0, 14.5, 0), bell, craft(a))
+			var crown := TorusMesh.new()
+			crown.inner_radius = 7.2
+			crown.outer_radius = 8.0
+			mesh(at + Vector3(0, 23, 0), crown, craft(c))
+			orb(at + Vector3(0, 9, 0), Vector3.ONE * 2, g)
+			for i in 7:
+				var angle := float(i) * TAU / 7.0
+				var p := at + Vector3(cos(angle) * 7, 0, sin(angle) * 7)
+				rod(p + Vector3(0, 23, 0), p + Vector3(0, 6 + i * 0.6, 0), 0.055, g)
+				for bead in 5: orb(p + Vector3(0, 7 + bead * 2.8, 0), Vector3.ONE * (0.65 + (bead % 2) * 0.2), palette[(i + bead) % 3])
+		"compass":
+			orb(at + Vector3(0, 12, 0), Vector3(18, 18, 1.5), g)
+			var rim := TorusMesh.new()
+			rim.inner_radius = 8.4
+			rim.outer_radius = 9.2
+			mesh(at + Vector3(0, 12, 0), rim, craft(c)).rotation.x = PI / 2
+			for i in 8:
+				var angle := float(i) * TAU / 8.0
+				var needle := PrismMesh.new()
+				needle.size = Vector3(1.4, 7, 0.4)
+				mesh(at + Vector3(sin(angle) * 3.5, 12 + cos(angle) * 3.5, 1), needle, craft(a if i % 2 == 0 else c)).rotation.z = -angle
+			orb(at + Vector3(0, 12, 1.3), Vector3(2, 2, 0.4), c)
 		"book", "castle":
 			for side in [-1, 1]:
 				var page := cube(at + Vector3(side * 7, 0, 0), Vector3(14, 1.2, 18), a, true)

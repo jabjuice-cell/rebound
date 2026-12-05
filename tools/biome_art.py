@@ -5,6 +5,10 @@ from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[1]
 STYLE = 'Art for a bright, very colourful 3D platformer video game. Everything is handmade from real craft materials at toy scale, with visible fibres, folds, stitches, beads or brush marks. Rich saturated colours, soft fuzzy edges, clear simple shapes. Cheerful, cosy and full of wonder. Places to stand are plain and clean; decoration sits on walls, sides, backdrops and props. No text, no letters, no logos, no watermark, no people and no characters from existing games. '
+BONUSES = [
+    (26, 'The Chime Current', 'Amber, sea green, ivory', 'A giant wind chime of bead bells and sequin discs below a crown ring', 'Paired pin swings and narrow thread bridges at blue-hour dusk, with warmly lit landings'),
+    (27, 'Compass Crossing', 'Cobalt, saffron, cream', 'A giant unlettered compass rose made of sequins and jewelled needles', 'Changing-direction pin swings and narrow compass-needle walks in clear dawn light'),
+]
 def manifest():
     text = (ROOT/'design/chatgpt/BIOMES.md').read_text(encoding='utf-8')
     names = ['paper-skies','bead-reef','lantern-quilt','woolly-winter','paintbox-falls']
@@ -36,6 +40,15 @@ def manifest():
             prompt=STYLE+materials[i]+'. '+desc+' Places: '+places+' No pink or red-and-black decoration.'
             if biome=='lantern-quilt' and stem in ['key-art','map']:prompt+=' Set at NIGHT: deep indigo sky, glowing tissue lanterns, every landing warmly and brightly lit.'
             entries.append(dict(biome=biome,number=i*10+10,slug='shared',stem=stem,path=f'output/imagegen/biomes/{biome}/shared/{stem}-v1.png',prompt=prompt))
+    # Append bonuses after the original 230 slots, preserving every installed asset index.
+    for n,title,colors,landmark,idea in BONUSES:
+        slug=re.sub('[^a-z0-9]+','-',title.lower()).strip('-')
+        items=[('01-concept',f'Wide 16:9 miniature platformer scene: {title}. {landmark}. {idea}. Clear plain landings, warm light, tilt-shift miniature feel.'),('02-wall',f'16:9 straight-on backdrop for {title}: {landmark}. Matching left and right edges.'),('03-sky',f'Wide 3:1 distant sky panorama for {title}. {idea}. Distant bead islands, detail over the full height, matching left and right edges.'),('04-top','Square macro photograph of ONE SINGLE UNIFORM BLANK SHEET of bead-glaze material. One flat calm colour, only fine material grain. No objects, icons, pictures, borders, motifs, frames or decorations. Seamless on all four edges.'),('05-side',f'Square decorated platform side for {title}, small motifs of {landmark}. Seamless on all four edges, no diagonal stripes.'),('06-props',f'Eight separate craft props for {title}: {idea}. Pure white background, not touching, clean outlines, no cast shadows.'),('07-landmark',f'{landmark}, for {title}. Entire landmark, front view, pure white background, clean outline, no cast shadows.')]
+        for stem,desc in items:
+            palette=colors.split(',')[0] if stem=='04-top' else colors
+            prompt=STYLE+f'Beads, sequins and shimmering ribbons. Palette: {palette}. '+desc+' No jelly pink or red-and-black decoration. No letters, including compass letters.'
+            if stem in ['02-wall','03-sky','04-top','05-side']:prompt+=' Flat even lighting, no shadows, no perspective, fills the whole frame, seamless repeating pattern.'
+            entries.append(dict(biome='bead-reef',number=n,slug=slug,stem=stem,path=f'output/imagegen/biomes/bead-reef/{n}-{slug}/{stem}-v1.png',prompt=prompt))
     return entries
 
 def install(entry, source, variant='v1'):

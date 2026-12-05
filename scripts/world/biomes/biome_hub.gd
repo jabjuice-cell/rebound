@@ -124,6 +124,13 @@ func _build() -> void:
 		secrets.append({"pos": secret, "node": b.token(secret + Vector3(0, 1, 0), self), "via": anchor, "island": pos})
 		secrets.back()["steps"] = steps
 		scenery.prop(secret + Vector3(-2, 0, 0), i)
+	if int(config.id) == 20:
+		for bonus_id in [26, 27]:
+			if not BOARDS.has(bonus_id): continue
+			var bonus_at := Vector3(-40 if bonus_id == 26 else 40, 0, -8)
+			b.board_door(bonus_at, bonus_id, "Bonus: " + LEVEL_NAMES[bonus_id], self)
+			doors.append({"pos": bonus_at, "id": bonus_id})
+			scenery.landmark(bonus_at + Vector3(6, 0, -7), "chime" if bonus_id == 26 else "compass", 0.22)
 	# Move Lab and onward travel are on the safe southern terrace.
 	scenery.platform(Vector3(0, 0, 32), 20, 14)
 	b.ramp(Vector3(0, 0, 16), Vector3(0, 0, 32), 10, scenery.palette[0])
@@ -154,7 +161,11 @@ func _respawn() -> void:
 	rig.yaw = 0
 
 func _refresh_hud() -> void:
-	hud.set_status("%s\nFive courses · explore in any order\nSecrets %d / 5\nTool: %s" % [config.title, tokens_banked, Player.TOOL_NAMES[player.tool]])
+	var course_hint := "Five courses · explore in any order"
+	if int(config.id) == 20:
+		var bonus_count := int(BOARDS.has(26)) + int(BOARDS.has(27))
+		if bonus_count > 0: course_hint = "Five courses · %d bonus routes" % bonus_count
+	hud.set_status("%s\n%s\nSecrets %d / 5\nTool: %s" % [config.title, course_hint, tokens_banked, Player.TOOL_NAMES[player.tool]])
 
 func load_board(n: int) -> void:
 	if _autotest:
@@ -173,9 +184,14 @@ func _start_case(i: int) -> void:
 	var route: Array = [{"pos": start, "mode": "walk"}]
 	if i < doors.size():
 		var p: Vector3 = doors[i].pos
-		var travel_x := 32.0 if config.biome == "woolly-winter" and p.x > 14 and p.x < 25 and p.z < 0 else p.x
-		route.append({"pos": Vector3(travel_x, 0, 24), "mode": "walk"})
-		route.append({"pos": Vector3(travel_x, 0, p.z + 5), "mode": "walk"})
+		if int(doors[i].id) == 26:
+			route.append({"pos": Vector3(-34, 0, 24), "mode": "walk"})
+			route.append({"pos": Vector3(-46, 0, 20), "mode": "walk"})
+			route.append({"pos": Vector3(-46, 0, p.z + 5), "mode": "walk"})
+		else:
+			var travel_x := 32.0 if config.biome == "woolly-winter" and p.x > 14 and p.x < 25 and p.z < 0 else p.x
+			route.append({"pos": Vector3(travel_x, 0, 24), "mode": "walk"})
+			route.append({"pos": Vector3(travel_x, 0, p.z + 5), "mode": "walk"})
 		route.append({"pos": p + Vector3(0, 0, 5), "mode": "walk"})
 		route.append({"pos": p, "mode": "walk"})
 	else:

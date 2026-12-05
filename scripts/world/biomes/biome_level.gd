@@ -116,9 +116,9 @@ func _build() -> void:
 			route_max = route_max.max(cursor)
 			scenery.platform(cursor, width, depth, config.get("round", false) or scenery.route_motif == "cardigan")
 			if mode in ["walk", "cut", "duck", "roll_down"]:
-				var bridge_width := minf(float(previous.width), width) * (0.3 if config.landmark == "crane" else 0.6)
+				var bridge_width := minf(float(previous.width), width) * (0.25 if config.landmark == "compass" else 0.3 if config.landmark == "crane" else 0.6)
 				var end := cursor - heading * (width * 0.5 - 0.05)
-				if mode == "walk" and (config.landmark in ["kelp", "quilt"] or scenery.route_motif in ["kelp", "quilt"]):
+				if mode == "walk" and (config.landmark in ["kelp", "quilt", "chime"] or scenery.route_motif in ["kelp", "quilt"]):
 					var rope := b.tightrope(source, end, scenery.palette[2])
 					rope.remove_from_group("resettable")  # this is permanent scenery, not a player-laid temporary stitch
 				else: b.ramp(source, end, bridge_width, scenery.palette[0])
@@ -237,7 +237,7 @@ func _build() -> void:
 	opening_direction.y = 0
 	opening_direction = opening_direction.normalized()
 	var opening_side := Vector3(-opening_direction.z, 0, opening_direction.x)
-	var preview_heights := {"dragon": 25.5, "loom": 24.0, "train": 21.0, "cardigan": 26.0, "yeti": 30.0, "tube": 26.5, "brushes": 27.0, "easel": 32.0}
+	var preview_heights := {"dragon": 25.5, "loom": 24.0, "train": 21.0, "cardigan": 26.0, "yeti": 30.0, "tube": 26.5, "brushes": 27.0, "easel": 32.0, "chime": 24.0, "compass": 22.0}
 	var preview_y := minf(-2.0, 6.0 - float(preview_heights.get(config.landmark, 14.0)) * 0.5)
 	scenery.landmark(opening_direction * 32.0 + opening_side * 18.0 + Vector3(0, preview_y, 0), config.landmark, 0.5, atan2(-opening_direction.x, -opening_direction.z))
 	var center := (route_min + route_max) * 0.5
