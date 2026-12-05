@@ -3116,6 +3116,8 @@ func _knit_animate(delta: float) -> void:
 ## Same moveset as Knit; the same limbs / tools machinery drives it. Its cord is the YarnFx tail (cream, longer).
 var _yo_wheel: Node3D  # halves, face and axle: spins about the axle (local X) as the body rolls
 var _yo_eyes: Node3D
+var _yo_brows: Array[Node3D] = []
+var _yo_smile: Node3D
 var _yo_spin := 0.0
 var _yo_flourish := -1.0  # seconds/0.9 into the idle "sleeper" spin, -1 = none
 var _yo_idle := 0.0
@@ -3188,14 +3190,18 @@ func _build_yeoyo() -> void:
 	axle.height = 0.05
 	axle.radial_segments = 40
 	_mesh(axle, dark, _yo_wheel, Vector3.ZERO).rotation.z = PI * 0.5
-	# the face, as decals on the front of the rim
+	# Applique face: warm ivory eyes, turquoise irises and a stitched, lopsided smile.
+	_yo_brows.clear()
 	var white := StandardMaterial3D.new()
-	white.albedo_color = Color.WHITE
-	white.roughness = 0.15
+	white.albedo_color = Color("fff6e5")
+	white.roughness = 0.4
+	var ink := _unshaded(Color("30213e"))
+	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var iris_mat := _yo_mat(CraftMat.felt(teal.darkened(0.15)), 0.35)
 	var shine := _unshaded(Color.WHITE)
 	_yo_eyes = Node3D.new()
 	_yo_wheel.add_child(_yo_eyes)
-	_yo_eyes.position = Vector3(0, 0.09, 0.44)
+	_yo_eyes.position = Vector3(0, 0.075, 0.445)
 	var eye_m := SphereMesh.new()
 	eye_m.radius = 0.13
 	eye_m.height = 0.26
@@ -3203,18 +3209,32 @@ func _build_yeoyo() -> void:
 	pupil_m.radius = 0.075
 	pupil_m.height = 0.15
 	var shine_m := SphereMesh.new()
-	shine_m.radius = 0.034
-	shine_m.height = 0.068
+	shine_m.radius = 0.021
+	shine_m.height = 0.042
 	for side in [-1.0, 1.0]:
-		_mesh(eye_m, white, _yo_eyes, Vector3(0.18 * side, 0, 0)).scale = Vector3(0.75, 1.3, 0.4)
-		_mesh(pupil_m, dark, _yo_eyes, Vector3(0.185 * side, -0.015, 0.03)).scale = Vector3(0.9, 1.25, 0.4)
-		_mesh(shine_m, shine, _yo_eyes, Vector3(0.18 * side + 0.03, 0.06, 0.068))
-		_mesh(shine_m, shine, _yo_eyes, Vector3(0.18 * side - 0.02, -0.06, 0.064)).scale = Vector3.ONE * 0.55
-	var mouth_m := SphereMesh.new()
-	mouth_m.radius = 0.07
-	mouth_m.height = 0.14
-	_mesh(mouth_m, dark, _yo_wheel, Vector3(0, -0.14, 0.435)).scale = Vector3(2.5, 0.75, 0.35)
-	_mesh(mouth_m, _unshaded(Color(1.0, 0.45, 0.55)), _yo_wheel, Vector3(0, -0.16, 0.45)).scale = Vector3(1.2, 0.3, 0.25)
+		var eye_pos := Vector3(0.155 * side, 0, 0)
+		_mesh(eye_m, ink, _yo_eyes, eye_pos).scale = Vector3(0.93, 1.12, 0.32)
+		_mesh(eye_m, white, _yo_eyes, eye_pos + Vector3(0, 0, 0.012)).scale = Vector3(0.82, 1.01, 0.32)
+		var gaze := eye_pos + Vector3(-0.009 * side, -0.005, 0.052)
+		_mesh(pupil_m, iris_mat, _yo_eyes, gaze).scale = Vector3(0.86, 1.05, 0.3)
+		_mesh(pupil_m, ink, _yo_eyes, gaze + Vector3(0, 0, 0.017)).scale = Vector3(0.5, 0.73, 0.22)
+		_mesh(shine_m, shine, _yo_eyes, gaze + Vector3(-0.016, 0.03, 0.035)).scale.z = 0.35
+		_mesh(shine_m, shine, _yo_eyes, gaze + Vector3(0.018, -0.025, 0.034)).scale = Vector3(0.38, 0.38, 0.2)
+		var brow := Node3D.new()
+		_yo_wheel.add_child(brow)
+		brow.position = Vector3(0.155 * side, 0.255 + (0.015 if side > 0 else 0.0), 0.415)
+		_yo_stroke(brow, ink, Vector2(-0.075, 0), Vector2(0, 0.045), Vector2(0.075, 0.008), 0.024)
+		_yo_brows.append(brow)
+		var cheek := _mesh(eye_m, _yo_mat(CraftMat.felt(Color("ff9dab"))), _yo_wheel, Vector3(0.27 * side, -0.09, 0.43))
+		cheek.scale = Vector3(0.37, 0.2, 0.14)
+	_yo_smile = Node3D.new()
+	_yo_wheel.add_child(_yo_smile)
+	_yo_smile.position = Vector3(0, -0.10, 0.476)
+	_yo_stroke(_yo_smile, ink, Vector2(-0.145, 0), Vector2(0.015, -0.145), Vector2(0.16, 0.025), 0.026)
+	# Small upturned corners keep the grin legible at gameplay distance.
+	for side in [-1.0, 1.0]:
+		var corner := _mesh(shine_m, ink, _yo_smile, Vector3(0.15 * side, 0.013 if side > 0 else 0.0, 0))
+		corner.scale = Vector3(0.7, 1.0, 0.3)
 	_iris = Node3D.new()  # the shared eye code squashes these; Yeo-Yo's eyes are animated in _yeoyo_animate
 	_yo_wheel.add_child(_iris)
 	_pupil = Node3D.new()
@@ -3261,6 +3281,24 @@ func _build_yeoyo() -> void:
 	_build_tool_holder(hand, _visual)
 
 
+## Smooth quadratic ribbon for the embroidered smile and eyebrows, in the local face plane.
+func _yo_stroke(parent: Node3D, mat: Material, a: Vector2, b: Vector2, c: Vector2, width: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 20:
+		var ends: Array[Vector3] = []
+		for t in [float(i) / 20.0, float(i + 1) / 20.0]:
+			var p: Vector2 = (1.0 - t) * (1.0 - t) * a + 2.0 * (1.0 - t) * t * b + t * t * c
+			var tangent: Vector2 = ((1.0 - t) * (b - a) + t * (c - b)).normalized()
+			var n := Vector2(-tangent.y, tangent.x) * width * 0.5
+			ends.append(Vector3(p.x + n.x, p.y + n.y, 0))
+			ends.append(Vector3(p.x - n.x, p.y - n.y, 0))
+		for index in [0, 1, 2, 2, 1, 3]:
+			st.set_normal(Vector3.BACK)
+			st.add_vertex(ends[index])
+	_mesh(st.commit(), mat, parent, Vector3.ZERO)
+
+
 ## Visual layer on top of the shared limb rig (runs at the end of _update_visuals; time only, never gameplay).
 func _yeoyo_animate(delta: float, speed: float, on_floor: bool, flat: Vector3) -> void:
 	var marble := form == Form.MARBLE
@@ -3269,6 +3307,11 @@ func _yeoyo_animate(delta: float, speed: float, on_floor: bool, flat: Vector3) -
 	var lid := 1.0 - 0.9 * sin(_eye_blink * PI) if _eye_blink > 0.0 else 1.0
 	var wide := 1.0 + 0.35 * _eye_wide
 	_yo_eyes.scale = Vector3(wide, wide * lid * (1.0 - 0.35 * ck), 1.0)
+	for i in _yo_brows.size():
+		var side := -1.0 if i == 0 else 1.0
+		_yo_brows[i].rotation.z = side * (0.32 * ck - 0.12 * _eye_wide)
+		_yo_brows[i].position.y = 0.255 + (0.015 if i == 1 else 0.0) - 0.035 * ck + 0.025 * _eye_wide
+	_yo_smile.scale.y = 1.0 - 0.25 * ck + 0.25 * _eye_wide
 	_yo_wheel.scale = Vector3.ONE * (1.0 + 0.11 * clampf(1.0 - _limb_out, 0.0, 1.0))  # the ball fills its collision sphere
 	_yo_wheel.position.y = -0.18 * clampf(_limb_out, 0.0, 1.0)  # the discs sit low, close over the shoes
 	_spin.basis = Basis.IDENTITY
