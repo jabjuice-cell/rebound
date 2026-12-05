@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Complete the final replay of all 32 places and existing regressions, refresh the evidence reports, then deliver.
+**Complete:** All five biomes, both bonus courses, artwork, visual review and final verification are finished and saved. Start through the Move Lab portal or use F2 to choose a level.
 
 ## Done
 
@@ -73,6 +73,9 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - 27 Compass Crossing: seven new images, a real sequin compass rose, six broad-turn sections with paired swings and narrow needle walks, three secrets. Full course passed 22 checks, failed=0, zero deaths (8,250 continuous ticks). Ribbon Lagoon passed all 29 checks with both bonus doors. Imported, rendered and inspected; Bead Reef now has 60 art slots and 48 deployed assets, with zero art-check issues.
 - All artwork complete: 244 art slots across 32 places and five shared kits; three earlier corrected variants retained. The debug level list now sorts by level number and remains scrollable with gamepad focus.
 
+- **Final verification (2026-12-05):** all 32 places passed the complete replay: 731 biome checks, plus 22 existing regression checks, 753 total, zero failures and no script or shader errors. Every course finished death-free. Five intentional hub falls verified local recovery. Final evidence: `design/chatgpt/test-results/all-biomes.json`; per-biome reports have been refreshed from this replay.
+- **Final art inventory:** 244 art slots, 247 original PNGs including three retained corrected variants, 192 deployed JPGs, exact prompt sidecars for every original, no dimension, aspect or tile-edge issues. Built-in ChatGPT imagegen originals remain in `output/imagegen/biomes/`. Review gallery: `output/biome-review/index.html`.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -110,6 +113,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 2026-12-05: Chose Bead Reef for two bonus routes because its pin swings support paired-swing timing and changes of direction. Bonus art is appended after the original 230 manifest slots, preserving existing asset indices and masters.
 
+- 2026-12-05: The final all-doors hub capture revealed that the Scarf Railway portal obscured the wider Winter arrival camera. Shortened that view, recaptured it with the full mitten visible, and reran all 26 hub checks successfully. The source physics and player controller were not changed.
+
 ## Problems
 
-- All 32 places and their artwork are complete. Final cross-biome verification is running.
+- None. All 32 places and their artwork are finished; final verification passed.

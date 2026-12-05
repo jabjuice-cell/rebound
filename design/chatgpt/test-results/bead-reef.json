@@ -2,9 +2,9 @@
   {
     "label": "level-20",
     "passed": true,
-    "seconds": 41.94,
+    "seconds": 58.34,
     "summaries": [
-      "AUTOTEST DONE deaths=1 checks=23 failed=0"
+      "AUTOTEST DONE deaths=1 checks=29 failed=0"
     ],
     "checks": [
       "CHECK OK: door 21 points to a real scene",
@@ -12,7 +12,10 @@
       "CHECK OK: door 23 points to a real scene",
       "CHECK OK: door 24 points to a real scene",
       "CHECK OK: door 25 points to a real scene",
+      "CHECK OK: door 26 points to a real scene",
+      "CHECK OK: door 27 points to a real scene",
       "CHECK OK: door 0 points to a real scene",
+      "CHECK OK: door 30 points to a real scene",
       "CHECK OK: hub route 1 reached safely",
       "CHECK OK: hub route 2 reached safely",
       "CHECK OK: hub route 3 reached safely",
@@ -20,14 +23,17 @@
       "CHECK OK: hub route 5 reached safely",
       "CHECK OK: hub route 6 reached safely",
       "CHECK OK: hub route 7 reached safely",
-      "CHECK OK: hub secret actually collected",
       "CHECK OK: hub route 8 reached safely",
-      "CHECK OK: hub secret actually collected",
       "CHECK OK: hub route 9 reached safely",
-      "CHECK OK: hub secret actually collected",
       "CHECK OK: hub route 10 reached safely",
       "CHECK OK: hub secret actually collected",
       "CHECK OK: hub route 11 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 12 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 13 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 14 reached safely",
       "CHECK OK: hub secret actually collected",
       "CHECK OK: fall recovery stays local"
     ]
@@ -35,7 +41,7 @@
   {
     "label": "level-21",
     "passed": true,
-    "seconds": 67.89,
+    "seconds": 85.46,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=18 failed=0"
     ],
@@ -63,7 +69,7 @@
   {
     "label": "level-22",
     "passed": true,
-    "seconds": 64.04,
+    "seconds": 85.04,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=22 failed=0"
     ],
@@ -95,7 +101,7 @@
   {
     "label": "level-23",
     "passed": true,
-    "seconds": 60.46,
+    "seconds": 83.49,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=18 failed=0"
     ],
@@ -123,7 +129,7 @@
   {
     "label": "level-24",
     "passed": true,
-    "seconds": 83.61,
+    "seconds": 85.06,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=22 failed=0"
     ],
@@ -155,7 +161,7 @@
   {
     "label": "level-25",
     "passed": true,
-    "seconds": 101.83,
+    "seconds": 118.02,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=26 failed=0"
     ],
@@ -189,15 +195,79 @@
     ]
   },
   {
+    "label": "level-26",
+    "passed": true,
+    "seconds": 87.38,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=22 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1356 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 2 arrived standing, no deaths (1366 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 3 arrived standing, no deaths (1379 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 4 arrived standing, no deaths (1390 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 5 arrived standing, no deaths (1396 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 6 arrived standing, no deaths (1414 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (8315 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-27",
+    "passed": true,
+    "seconds": 86.2,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=22 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1348 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 2 arrived standing, no deaths (1364 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 3 arrived standing, no deaths (1368 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 4 arrived standing, no deaths (1382 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 5 arrived standing, no deaths (1385 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 6 arrived standing, no deaths (1394 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (8250 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
     "label": "autotest-board",
     "passed": true,
-    "seconds": 19.56,
+    "seconds": 24.44,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=10 failed=0"
     ],
     "checks": [
-      "CHECK OK: S1 solved t=854",
-      "CHECK OK: S2 solved t=365",
+      "CHECK OK: S1 solved t=878",
+      "CHECK OK: S2 solved t=364",
       "CHECK OK: S3 solved t=606",
       "CHECK OK: S4 solved t=589",
       "CHECK OK: S5 solved t=1424",
@@ -211,18 +281,19 @@
   {
     "label": "autotest",
     "passed": true,
-    "seconds": 2.89,
+    "seconds": 2.23,
     "summaries": [
-      "AUTOTEST DONE deaths=0 checks=1 failed=0"
+      "AUTOTEST DONE deaths=0 checks=2 failed=0"
     ],
     "checks": [
+      "CHECK OK: bullet patterns never touch (closest 2.9 m)",
       "CHECK OK: move check: no deaths and a PERFECT tap (deaths=0)"
     ]
   },
   {
     "label": "autotest-debug",
     "passed": true,
-    "seconds": 2.04,
+    "seconds": 1.75,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=2 failed=0"
     ],

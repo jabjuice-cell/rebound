@@ -2,7 +2,7 @@
   {
     "label": "level-27",
     "passed": true,
-    "seconds": 85.44,
+    "seconds": 86.2,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=22 failed=0"
     ],
@@ -34,7 +34,7 @@
   {
     "label": "level-20",
     "passed": true,
-    "seconds": 57.72,
+    "seconds": 58.34,
     "summaries": [
       "AUTOTEST DONE deaths=1 checks=29 failed=0"
     ],

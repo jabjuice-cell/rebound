@@ -46,7 +46,7 @@ func _build() -> void:
 	scenery.platform(Vector3.ZERO, 100, 100, config.biome in ["bead-reef", "paintbox-falls"])
 	scenery.landmark(Vector3(0, 0, -3), config.landmark)
 	scenery.hub_details()
-	b.camera_zone(Vector3(0, 2, 24), Vector3(18, 6, 16), 0, 0.0 if config.biome == "woolly-winter" else -0.05, 20 if config.biome == "woolly-winter" else 13, false, rig)
+	b.camera_zone(Vector3(0, 2, 24), Vector3(18, 6, 16), 0, 0.0 if config.biome == "woolly-winter" else -0.05, 13, false, rig)
 	for i in 5:
 		var angle := -PI * 0.8 + float(i) * TAU / 5.0
 		var pos := Vector3(sin(angle) * 38, 0, cos(angle) * 38)

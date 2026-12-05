@@ -2,9 +2,9 @@
   {
     "label": "level-30",
     "passed": true,
-    "seconds": 54.63,
+    "seconds": 50.21,
     "summaries": [
-      "AUTOTEST DONE deaths=1 checks=23 failed=0"
+      "AUTOTEST DONE deaths=1 checks=25 failed=0"
     ],
     "checks": [
       "CHECK OK: door 31 points to a real scene",
@@ -13,6 +13,7 @@
       "CHECK OK: door 34 points to a real scene",
       "CHECK OK: door 35 points to a real scene",
       "CHECK OK: door 0 points to a real scene",
+      "CHECK OK: door 40 points to a real scene",
       "CHECK OK: hub route 1 reached safely",
       "CHECK OK: hub route 2 reached safely",
       "CHECK OK: hub route 3 reached safely",
@@ -20,7 +21,6 @@
       "CHECK OK: hub route 5 reached safely",
       "CHECK OK: hub route 6 reached safely",
       "CHECK OK: hub route 7 reached safely",
-      "CHECK OK: hub secret actually collected",
       "CHECK OK: hub route 8 reached safely",
       "CHECK OK: hub secret actually collected",
       "CHECK OK: hub route 9 reached safely",
@@ -29,13 +29,15 @@
       "CHECK OK: hub secret actually collected",
       "CHECK OK: hub route 11 reached safely",
       "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 12 reached safely",
+      "CHECK OK: hub secret actually collected",
       "CHECK OK: fall recovery stays local"
     ]
   },
   {
     "label": "level-31",
     "passed": true,
-    "seconds": 136.68,
+    "seconds": 123.29,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=22 failed=0"
     ],
@@ -67,7 +69,7 @@
   {
     "label": "level-32",
     "passed": true,
-    "seconds": 130.12,
+    "seconds": 122.41,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=22 failed=0"
     ],
@@ -99,7 +101,7 @@
   {
     "label": "level-33",
     "passed": true,
-    "seconds": 133.65,
+    "seconds": 121.76,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=22 failed=0"
     ],
@@ -131,7 +133,7 @@
   {
     "label": "level-34",
     "passed": true,
-    "seconds": 127.8,
+    "seconds": 121.08,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=29 failed=0"
     ],
@@ -170,7 +172,7 @@
   {
     "label": "level-35",
     "passed": true,
-    "seconds": 185.94,
+    "seconds": 176.75,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=28 failed=0"
     ],
@@ -208,7 +210,7 @@
   {
     "label": "autotest-board",
     "passed": true,
-    "seconds": 25.57,
+    "seconds": 24.44,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=10 failed=0"
     ],
@@ -228,7 +230,7 @@
   {
     "label": "autotest",
     "passed": true,
-    "seconds": 2.64,
+    "seconds": 2.23,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=2 failed=0"
     ],
@@ -240,7 +242,7 @@
   {
     "label": "autotest-debug",
     "passed": true,
-    "seconds": 1.97,
+    "seconds": 1.75,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=2 failed=0"
     ],

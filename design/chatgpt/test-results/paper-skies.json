@@ -2,9 +2,9 @@
   {
     "label": "level-10",
     "passed": true,
-    "seconds": 36.69,
+    "seconds": 46.26,
     "summaries": [
-      "AUTOTEST DONE deaths=1 checks=23 failed=0"
+      "AUTOTEST DONE deaths=1 checks=25 failed=0"
     ],
     "checks": [
       "CHECK OK: door 11 points to a real scene",
@@ -13,6 +13,7 @@
       "CHECK OK: door 14 points to a real scene",
       "CHECK OK: door 15 points to a real scene",
       "CHECK OK: door 0 points to a real scene",
+      "CHECK OK: door 20 points to a real scene",
       "CHECK OK: hub route 1 reached safely",
       "CHECK OK: hub route 2 reached safely",
       "CHECK OK: hub route 3 reached safely",
@@ -20,7 +21,6 @@
       "CHECK OK: hub route 5 reached safely",
       "CHECK OK: hub route 6 reached safely",
       "CHECK OK: hub route 7 reached safely",
-      "CHECK OK: hub secret actually collected",
       "CHECK OK: hub route 8 reached safely",
       "CHECK OK: hub secret actually collected",
       "CHECK OK: hub route 9 reached safely",
@@ -29,13 +29,15 @@
       "CHECK OK: hub secret actually collected",
       "CHECK OK: hub route 11 reached safely",
       "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 12 reached safely",
+      "CHECK OK: hub secret actually collected",
       "CHECK OK: fall recovery stays local"
     ]
   },
   {
     "label": "level-11",
     "passed": true,
-    "seconds": 81.32,
+    "seconds": 88.35,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=15 failed=0"
     ],
@@ -60,7 +62,7 @@
   {
     "label": "level-12",
     "passed": true,
-    "seconds": 98.0,
+    "seconds": 86.19,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=15 failed=0"
     ],
@@ -85,7 +87,7 @@
   {
     "label": "level-13",
     "passed": true,
-    "seconds": 104.07,
+    "seconds": 108.07,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=15 failed=0"
     ],
@@ -110,7 +112,7 @@
   {
     "label": "level-14",
     "passed": true,
-    "seconds": 80.48,
+    "seconds": 91.78,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=15 failed=0"
     ],
@@ -135,7 +137,7 @@
   {
     "label": "level-15",
     "passed": true,
-    "seconds": 152.6,
+    "seconds": 147.09,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=17 failed=0"
     ],
@@ -162,13 +164,13 @@
   {
     "label": "autotest-board",
     "passed": true,
-    "seconds": 27.48,
+    "seconds": 24.44,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=10 failed=0"
     ],
     "checks": [
-      "CHECK OK: S1 solved t=854",
-      "CHECK OK: S2 solved t=365",
+      "CHECK OK: S1 solved t=878",
+      "CHECK OK: S2 solved t=364",
       "CHECK OK: S3 solved t=606",
       "CHECK OK: S4 solved t=589",
       "CHECK OK: S5 solved t=1424",
@@ -182,18 +184,19 @@
   {
     "label": "autotest",
     "passed": true,
-    "seconds": 2.89,
+    "seconds": 2.23,
     "summaries": [
-      "AUTOTEST DONE deaths=0 checks=1 failed=0"
+      "AUTOTEST DONE deaths=0 checks=2 failed=0"
     ],
     "checks": [
+      "CHECK OK: bullet patterns never touch (closest 2.9 m)",
       "CHECK OK: move check: no deaths and a PERFECT tap (deaths=0)"
     ]
   },
   {
     "label": "autotest-debug",
     "passed": true,
-    "seconds": 2.04,
+    "seconds": 1.75,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=2 failed=0"
     ],

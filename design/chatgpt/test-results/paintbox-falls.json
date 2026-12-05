@@ -2,7 +2,7 @@
   {
     "label": "level-50",
     "passed": true,
-    "seconds": 36.69,
+    "seconds": 45.09,
     "summaries": [
       "AUTOTEST DONE deaths=1 checks=24 failed=0"
     ],
@@ -36,23 +36,23 @@
   {
     "label": "level-51",
     "passed": true,
-    "seconds": 79.69,
+    "seconds": 81.27,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=22 failed=0"
     ],
     "checks": [
       "CHECK OK: three secret routes exist",
-      "CHECK OK: route 1 arrived standing, no deaths (1468 ticks)",
+      "CHECK OK: route 1 arrived standing, no deaths (1467 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 2 arrived standing, no deaths (1486 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1485 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 3 arrived standing, no deaths (1502 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1501 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 4 arrived standing, no deaths (1520 ticks)",
+      "CHECK OK: route 4 arrived standing, no deaths (1519 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 5 arrived standing, no deaths (1538 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1537 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 6 arrived standing, no deaths (1555 ticks)",
+      "CHECK OK: route 6 arrived standing, no deaths (1554 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
       "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
       "CHECK OK: secret collected by actual movement",
@@ -60,7 +60,7 @@
       "CHECK OK: secret collected by actual movement",
       "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
       "CHECK OK: secret collected by actual movement",
-      "CHECK OK: route 10 arrived standing, no deaths (9085 ticks)",
+      "CHECK OK: route 10 arrived standing, no deaths (9079 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
       "CHECK OK: continuous start-to-finish route shows return card"
     ]
@@ -68,23 +68,23 @@
   {
     "label": "level-52",
     "passed": true,
-    "seconds": 80.0,
+    "seconds": 80.4,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=22 failed=0"
     ],
     "checks": [
       "CHECK OK: three secret routes exist",
-      "CHECK OK: route 1 arrived standing, no deaths (1451 ticks)",
+      "CHECK OK: route 1 arrived standing, no deaths (1450 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 2 arrived standing, no deaths (1468 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1467 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 3 arrived standing, no deaths (1485 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1484 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 4 arrived standing, no deaths (1503 ticks)",
+      "CHECK OK: route 4 arrived standing, no deaths (1502 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 5 arrived standing, no deaths (1520 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1519 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 6 arrived standing, no deaths (1537 ticks)",
+      "CHECK OK: route 6 arrived standing, no deaths (1536 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
       "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
       "CHECK OK: secret collected by actual movement",
@@ -92,7 +92,7 @@
       "CHECK OK: secret collected by actual movement",
       "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
       "CHECK OK: secret collected by actual movement",
-      "CHECK OK: route 10 arrived standing, no deaths (8978 ticks)",
+      "CHECK OK: route 10 arrived standing, no deaths (8972 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
       "CHECK OK: continuous start-to-finish route shows return card"
     ]
@@ -100,7 +100,7 @@
   {
     "label": "level-53",
     "passed": true,
-    "seconds": 78.62,
+    "seconds": 79.23,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=22 failed=0"
     ],
@@ -108,15 +108,15 @@
       "CHECK OK: three secret routes exist",
       "CHECK OK: route 1 arrived standing, no deaths (1436 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 2 arrived standing, no deaths (1450 ticks)",
+      "CHECK OK: route 2 arrived standing, no deaths (1449 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 3 arrived standing, no deaths (1463 ticks)",
+      "CHECK OK: route 3 arrived standing, no deaths (1462 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
       "CHECK OK: route 4 arrived standing, no deaths (1476 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 5 arrived standing, no deaths (1490 ticks)",
+      "CHECK OK: route 5 arrived standing, no deaths (1489 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
-      "CHECK OK: route 6 arrived standing, no deaths (1504 ticks)",
+      "CHECK OK: route 6 arrived standing, no deaths (1503 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
       "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
       "CHECK OK: secret collected by actual movement",
@@ -124,7 +124,7 @@
       "CHECK OK: secret collected by actual movement",
       "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
       "CHECK OK: secret collected by actual movement",
-      "CHECK OK: route 10 arrived standing, no deaths (8835 ticks)",
+      "CHECK OK: route 10 arrived standing, no deaths (8830 ticks)",
       "CHECK OK: painted primed pad and took a real jelly bounce",
       "CHECK OK: continuous start-to-finish route shows return card"
     ]
@@ -132,7 +132,7 @@
   {
     "label": "level-54",
     "passed": true,
-    "seconds": 53.5,
+    "seconds": 79.41,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=22 failed=0"
     ],
@@ -164,7 +164,7 @@
   {
     "label": "level-55",
     "passed": true,
-    "seconds": 87.48,
+    "seconds": 111.83,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=26 failed=0"
     ],
@@ -200,7 +200,7 @@
   {
     "label": "autotest-board",
     "passed": true,
-    "seconds": 21.39,
+    "seconds": 24.44,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=10 failed=0"
     ],
@@ -220,7 +220,7 @@
   {
     "label": "autotest",
     "passed": true,
-    "seconds": 2.87,
+    "seconds": 2.23,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=2 failed=0"
     ],
@@ -232,7 +232,7 @@
   {
     "label": "autotest-debug",
     "passed": true,
-    "seconds": 2.17,
+    "seconds": 1.75,
     "summaries": [
       "AUTOTEST DONE deaths=0 checks=2 failed=0"
     ],
