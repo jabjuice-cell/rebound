@@ -13,6 +13,9 @@ var _lantern_materials: Dictionary = {}
 var _winter_materials: Dictionary = {}
 var _reveal_tops: Dictionary = {}
 var _reveal_materials: Array[ShaderMaterial] = []
+var paper_fade := 0.0
+var _wash_tops: Dictionary = {}
+var _wash_sides: Dictionary = {}
 
 func _init(owner_level: Node3D, config: Dictionary) -> void:
 	level = owner_level
@@ -161,6 +164,13 @@ func fold(at: Vector3, size: Vector3, color: Color) -> void:
 	mesh(at, shape, craft(color))
 
 func route_top_material() -> Material:
+	if int(cfg.id) == 53:
+		var fade_key := int(round(paper_fade * 100))
+		if not _wash_tops.has(fade_key):
+			var faded: ShaderMaterial = top_mat.duplicate()
+			faded.set_shader_parameter("paper_tint", palette[0].lightened(0.25).lerp(Color("fff7e9"), paper_fade))
+			_wash_tops[fade_key] = faded
+		return _wash_tops[fade_key]
 	if int(cfg.id) != 55: return top_mat
 	var colours := {"tube": "397dc5", "brushes": "62a96c", "washout": "ad8bc6", "chalk": "e6c34d", "easel": "409da9"}
 	var key: String = colours.get(route_motif, "409da9")
@@ -172,6 +182,17 @@ func route_top_material() -> Material:
 		_reveal_materials.append(painted)
 	return _reveal_tops[key]
 
+func route_side_material() -> Material:
+	if int(cfg.id) != 53: return side_mat
+	var fade_key := int(round(paper_fade * 100))
+	if not _wash_sides.has(fade_key):
+		var faded := ShaderMaterial.new()
+		faded.shader = load("res://shaders/biome_reveal.gdshader")
+		if ResourceLoader.exists(folder + "05-side.jpg"): faded.set_shader_parameter("source_texture", load(folder + "05-side.jpg"))
+		faded.set_shader_parameter("constant_colour", 1.0 - paper_fade * 0.9)
+		_wash_sides[fade_key] = faded
+	return _wash_sides[fade_key]
+
 func set_colour_reveal_range(low: float, high: float) -> void:
 	for material in _reveal_materials:
 		material.set_shader_parameter("reveal_start", low)
@@ -179,6 +200,7 @@ func set_colour_reveal_range(low: float, high: float) -> void:
 
 func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> StaticBody3D:
 	var body: StaticBody3D
+	var sides := route_side_material()
 	if round_:
 		body = StaticBody3D.new()
 		body.collision_layer = 1
@@ -194,11 +216,11 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 		cylinder.top_radius = width / 2.0
 		cylinder.bottom_radius = width / 2.0
 		cylinder.height = 0.8
-		mesh(body.position, cylinder, side_mat)
+		mesh(body.position, cylinder, sides)
 	else:
 		body = level.b.box(at - Vector3(0, 0.4, 0), Vector3(width, 0.8, depth), palette[0])
 		for child in body.get_children():
-			if child is MeshInstance3D: child.material_override = side_mat
+			if child is MeshInstance3D: child.material_override = sides
 	var top: PrimitiveMesh = CylinderMesh.new() if round_ else BoxMesh.new()
 	if round_:
 		top.top_radius = width / 2.0
@@ -255,6 +277,8 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 		"tube":
 			cube(at - Vector3(0, 4.5, 0), Vector3(width * 0.65, 8, 0.25), palette[1])
 		"chalk": cube(at - Vector3(0, 5, 0), Vector3(width, 9, depth), palette[1])
+		"washout":
+			for sheet in 3: cube(at + Vector3(sheet * 0.15, -0.9 - sheet * 0.15, 0), Vector3(width + 0.5, 0.1, depth + 0.5), Color("fff7e9"))
 		"castle":
 			cube(at - Vector3(0, 1.4, 0), Vector3(width + 0.6, 2.4, depth + 0.6), palette[1])
 			for side in [-1, 1]: cube(at + Vector3(side * (width / 2.0 + 0.5), -0.1, 0), Vector3(0.6, 1.3, 0.8), palette[2])

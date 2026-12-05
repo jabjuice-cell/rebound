@@ -3,6 +3,7 @@ render_mode diffuse_burley;
 uniform sampler2D source_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform float reveal_start = 0.0;
 uniform float reveal_end = 40.0;
+uniform float constant_colour = -1.0;
 varying vec3 world_position;
 varying vec3 world_normal;
 void vertex() {
@@ -17,6 +18,7 @@ void fragment() {
         + texture(source_texture, world_position.xy * 0.2).rgb * weights.z;
     float grain = dot(colour, vec3(0.2126, 0.7152, 0.0722));
     float colour_amount = smoothstep(reveal_start, reveal_end, world_position.y);
+    if (constant_colour >= 0.0) { colour_amount = constant_colour; }
     ALBEDO = mix(vec3(0.96, 0.94, 0.88) * (0.96 + grain * 0.04), colour, colour_amount);
     ROUGHNESS = 0.95;
 }

@@ -67,6 +67,7 @@ func _build() -> void:
 	var section_count: int = config.sections.size()
 	for si in section_count:
 		var desc: Dictionary = config.sections[si]
+		if int(config.id) == 53: scenery.paper_fade = float(si) / maxf(1.0, section_count - 1.0)
 		if int(config.id) % 10 == 5:
 			var motifs: Array = config.get("mix", [])
 			if not motifs.is_empty(): scenery.route_motif = motifs[si % motifs.size()]

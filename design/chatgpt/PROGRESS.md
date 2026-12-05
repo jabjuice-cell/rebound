@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Washout Islands (53), then Chalk Quarry (54) and The Unfinished Masterpiece (55).
+**Next:** Chalk Quarry (54), then The Unfinished Masterpiece (55).
 
 ## Done
 
@@ -59,6 +59,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 52 Brush Forest: seven images saved and deployed. Six green/ochre/cream turning sections hop bristle crowns and handle supports, with painted springs climbing through a tall brush grove. All sections, three secrets and continuous route passed: 22 checks, failed=0, zero deaths (8,978 continuous ticks). Imported, rendered and inspected.
 
+- 53 Washout Islands: seven images saved and deployed. Six peach/lilac/sea-green sections descend along layered paper shelves between painted springs. Tops and sides progressively fade to mostly blank paper. All sections, three secrets and continuous route passed: 22 checks, failed=0, zero deaths (8,835 continuous ticks). Imported and inspected in start and finish renders, including the live fade shader.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -92,4 +94,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- Remaining 3 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 2 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
