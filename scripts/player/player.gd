@@ -2299,7 +2299,7 @@ func _build_character() -> void:
 		_build_taw()
 
 
-## Taw: a deep cobalt glass marble with a cat's-eye, fold-out wooden limbs and felt feet.
+## Taw: fused cobalt glass with an amber cat's-eye and floating, handmade gloves and sneakers.
 func _build_taw() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
@@ -2317,8 +2317,8 @@ func _build_taw() -> void:
 	glass.rings = 24
 	_glass_mat = StandardMaterial3D.new()
 	_glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_glass_mat.albedo_color = Color(0.02, 0.22, 0.85, 0.84)  # deep cobalt, mostly solid
-	_glass_mat.roughness = 0.0
+	_glass_mat.albedo_color = Color(0.25, 0.65, 0.95, 0.18)
+	_glass_mat.roughness = 0.06
 	_glass_mat.metallic_specular = 1.0
 	_glass_mat.clearcoat_enabled = true
 	_glass_mat.clearcoat = 1.0
@@ -2332,121 +2332,115 @@ func _build_taw() -> void:
 	_glass_mat.emission = Color(0.05, 0.15, 0.5)
 	_glass_mat.emission_energy_multiplier = 0.0
 
-	# the cat's-eye: an amber iris with a slit pupil, looking out of the front (+Z)
+	# Opaque fused-glass core avoids overlapping transparent ribbons and their sorting artefacts.
+	var core := SphereMesh.new()
+	core.radius = MARBLE_RADIUS * 0.985
+	core.height = core.radius * 2.0
+	core.radial_segments = 48
+	core.rings = 24
+	var core_mat := ShaderMaterial.new()
+	core_mat.shader = preload("res://shaders/taw_glass_core.gdshader")
+	_mesh(core, core_mat, _spin, Vector3.ZERO)
+	_mesh(glass, _glass_mat, _spin, Vector3.ZERO)
+	var ink := _unshaded(Color("172539"))
+	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color("e0ae56")
+	brass.metallic = 0.75
+	brass.roughness = 0.24
+	# A layered amber iris: dark outline, fine brass bezel, radial fibres and a slit pupil.
 	_iris_mat = StandardMaterial3D.new()
 	_iris_mat.albedo_color = EYE_COLORS[""]
 	_iris_mat.roughness = 0.2
 	_iris_mat.emission_enabled = true
 	_iris_mat.emission = EYE_COLORS[""] * 0.5
-	var iris_m := SphereMesh.new()
-	iris_m.radius = 0.2
-	iris_m.height = 0.4
-	_iris = _mesh(iris_m, _iris_mat, _spin, Vector3(0, 0.06, 0.47))  # on the surface, so it always reads
-	_iris.scale = Vector3(1.0, 1.0, 0.3)
+	_iris = Node3D.new()
+	_spin.add_child(_iris)
+	_iris.position = Vector3(0, 0.075, 0.465)
+	_iris.scale.z = 0.3
+	_yo_pad(_iris, ink, Vector3(0, 0, -0.025), Vector3(0.268, 0.268, 0.23), 64)
+	_yo_pad(_iris, brass, Vector3.ZERO, Vector3(0.25, 0.25, 0.245), 64)
+	_yo_pad(_iris, _iris_mat, Vector3(0, 0, 0.035), Vector3(0.232, 0.232, 0.25), 64)
+	var fibre := _unshaded(Color("a65b25"))
+	for i in 32:
+		var a := TAU * float(i) / 32.0
+		var inner := Vector3(cos(a) * 0.148, sin(a) * 0.148, 0.239)
+		var outer := Vector3(cos(a + 0.045) * 0.212, sin(a + 0.045) * 0.212, 0.145)
+		_yo_thread(_iris, fibre if i % 3 else brass, inner, outer, 0.003)
 	var pupil_m := SphereMesh.new()
 	pupil_m.radius = 0.11
 	pupil_m.height = 0.22
 	var pupil_mat := StandardMaterial3D.new()
 	pupil_mat.albedo_color = Color(0.03, 0.02, 0.05)
 	pupil_mat.roughness = 0.1
-	_pupil = _mesh(pupil_m, pupil_mat, _spin, Vector3(0, 0.06, 0.52))
+	_pupil = _mesh(pupil_m, pupil_mat, _spin, Vector3(0, 0.075, 0.553))
 	_pupil.scale = Vector3(0.35, 1.0, 0.3)
-	# a faint swirl behind the eye, so it still reads as a marble when rolling
-	var swirl_mat := StandardMaterial3D.new()
-	swirl_mat.albedo_color = Color(EYE_COLORS[""], 0.55)
-	swirl_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	swirl_mat.emission_enabled = true
-	swirl_mat.emission = EYE_COLORS[""] * 0.25
-	var petal := SphereMesh.new()
-	petal.radius = 0.34
-	petal.height = 0.8
-	for i in 3:
-		var vane := _mesh(petal, swirl_mat, _spin, Vector3(0, 0, -0.05))
-		vane.scale = Vector3(0.5, 1.0, 0.06)
-		vane.rotation = Vector3(0.0, PI * float(i) / 3.0 + 0.4, 0.45 * (1.0 if i % 2 == 0 else -1.0))
-	var bubble := SphereMesh.new()
-	bubble.radius = 0.035
-	bubble.height = 0.07
-	var bmat := _unshaded(Color(1, 1, 1, 0.55))
-	for bp in [Vector3(0.24, 0.2, -0.1), Vector3(-0.2, -0.25, 0.05), Vector3(0.05, 0.32, -0.22)]:
-		_mesh(bubble, bmat, _spin, bp)
-	_mesh(glass, _glass_mat, _spin, Vector3.ZERO)
+	var shine := _unshaded(Color("fff9e8"))
+	_yo_pad(_iris, shine, Vector3(-0.065, 0.085, 0.43), Vector3(0.035, 0.046, 0.018))
+	_yo_pad(_iris, shine, Vector3(0.05, -0.07, 0.43), Vector3(0.014, 0.02, 0.012))
+	# A short asymmetric smile and a raised brow give the single eye a friendly expression.
+	var smile := Node3D.new()
+	_spin.add_child(smile)
+	smile.position = Vector3(0, -0.275, 0.49)
+	var smile_mat := _unshaded(Color("c4e6ed"))
+	smile_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_yo_stroke(smile, smile_mat, Vector2(-0.12, 0.015), Vector2(0.015, -0.075), Vector2(0.13, 0.03), 0.018)
+	var brow := Node3D.new()
+	_spin.add_child(brow)
+	brow.position = Vector3(0, 0.365, 0.355)
+	_yo_stroke(brow, ink, Vector2(-0.14, 0), Vector2(0, 0.06), Vector2(0.14, 0.012), 0.023)
+	# Curved studio glints sit on the glass surface and rotate with the marble.
+	var streak := SurfaceTool.new()
+	streak.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 20:
+		var vertices: Array[Vector3] = []
+		for t in [float(i) / 20.0, float(i + 1) / 20.0]:
+			var y: float = 0.16 + t * 0.2
+			var width: float = 0.014 * sin(PI * t) + 0.001
+			for side in [-1.0, 1.0]:
+				var x: float = -0.32 + t * 0.06 + width * side
+				vertices.append(Vector3(x, y, sqrt(maxf(0.0, 0.504 * 0.504 - x * x - y * y))))
+		for index in [0, 1, 2, 2, 1, 3]:
+			streak.set_normal(vertices[index].normalized())
+			streak.add_vertex(vertices[index])
+	var streak_mat := _unshaded(Color("e9faff"))
+	streak_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mesh(streak.commit(), streak_mat, _spin, Vector3.ZERO)
 
-	# brass equator band and two seams (where the limbs fold away)
-	var brass := StandardMaterial3D.new()
-	brass.albedo_color = Color(0.85, 0.62, 0.22)
-	brass.metallic = 0.9
-	brass.roughness = 0.25
-	var band := TorusMesh.new()
-	band.inner_radius = 0.485
-	band.outer_radius = 0.53
-	band.rings = 48
-	_mesh(band, brass, _spin, Vector3.ZERO)
-	var seam := TorusMesh.new()
-	seam.inner_radius = 0.495
-	seam.outer_radius = 0.515
-	seam.rings = 48
-	for yaw in [PI * 0.5 - 0.35, PI * 0.5 + 0.35]:
-		var sm := _mesh(seam, brass, _spin, Vector3.ZERO)
-		sm.rotation = Vector3(0.0, yaw, PI * 0.5)
-
-	# a fixed glint, like light catching the glass (doesn't spin)
-	var shine := SphereMesh.new()
-	shine.radius = 0.08
-	shine.height = 0.16
-	var glint := _mesh(shine, _unshaded(Color(1, 1, 1, 0.85)), _body, Vector3(-0.2, 0.28, 0.24))
-	glint.scale = Vector3(1.0, 0.6, 0.4)
-
-	# limbs: honey-varnished wood, red felt feet, folding out of the seams
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.86, 0.6, 0.32)
-	wood.roughness = 0.35
-	wood.clearcoat_enabled = true
-	wood.clearcoat = 0.6
-	var felt := StandardMaterial3D.new()
-	felt.albedo_color = Color(0.85, 0.15, 0.18)
-	felt.roughness = 1.0
+	# Floating tailored gloves and oxblood sneakers tuck into the marble on the existing rig.
+	var cream := _yo_mat(CraftMat.felt(Color("fff1d9")))
+	var glove_mat := _yo_mat(CraftMat.felt(Color("f3eee1")))
+	var navy := _yo_mat(CraftMat.felt(Color("253c60")))
+	var red := _yo_mat(CraftMat.felt(Color("aa3b47")))
+	var thread := _yo_mat(CraftMat.felt(Color("b7a78d")))
+	var gold_trim := _yo_mat(CraftMat.felt(Color("d6a84e")))
 	_limbs_root = Node3D.new()
 	_body.add_child(_limbs_root)
-	var thigh := CapsuleMesh.new()
-	thigh.radius = 0.065
-	thigh.height = 0.36
-	var shin := CapsuleMesh.new()
-	shin.radius = 0.058
-	shin.height = 0.34
-	var foot := SphereMesh.new()
-	foot.radius = 0.11
-	foot.height = 0.22
 	for side in [-1.0, 1.0]:
 		var hip := Node3D.new()
 		_limbs_root.add_child(hip)
 		hip.position = Vector3(0.2 * side, -0.36, 0.0)
-		_mesh(thigh, wood, hip, Vector3(0, -0.15, 0))
 		var knee := Node3D.new()
 		hip.add_child(knee)
 		knee.position = Vector3(0, -0.3, 0)
-		_mesh(shin, wood, knee, Vector3(0, -0.14, 0))
-		var ft := _mesh(foot, felt, knee, Vector3(0, -0.3, 0.05))
-		ft.scale = Vector3(1.0, 0.42, 1.5)
+		var foot := Node3D.new()
+		knee.add_child(foot)
+		foot.position = Vector3(0, -0.25, 0.05)
+		_yo_build_shoe(foot, side, red, cream, navy, gold_trim)
 		_hips.append(hip)
 		_knees.append(knee)
-	var arm := CapsuleMesh.new()
-	arm.radius = 0.045
-	arm.height = 0.32
-	var mitt := SphereMesh.new()
-	mitt.radius = 0.075
-	mitt.height = 0.15
 	for side in [-1.0, 1.0]:
 		var sh := Node3D.new()
 		_limbs_root.add_child(sh)
 		sh.position = Vector3(0.48 * side, 0.0, 0.0)
-		var a := _mesh(arm, wood, sh, Vector3(0.0, -0.14, 0.0))
-		a.rotation.z = 0.0
-		_mesh(mitt, felt, sh, Vector3(0.0, -0.3, 0.0))
+		var glove := Node3D.new()
+		sh.add_child(glove)
+		glove.position = Vector3(0, -0.25, 0)
+		_yo_build_glove(glove, side, glove_mat, cream, thread, navy)
 		sh.rotation.z = 0.5 * side
 		_shoulders.append(sh)
 
-	# promotion trinket: the King's crown clips onto the top of the band
+	# Promotion trinket: the King's crown floats above the glass.
 	_crown_top = Node3D.new()
 	_body.add_child(_crown_top)
 	_crown_top.position = Vector3(0, 0.5, 0)
@@ -3284,12 +3278,12 @@ func _build_yeoyo() -> void:
 
 
 ## Soft sculpted panels. Small components keep a rounded, stuffed-felt silhouette.
-func _yo_pad(parent: Node3D, mat: Material, pos: Vector3, size: Vector3) -> MeshInstance3D:
+func _yo_pad(parent: Node3D, mat: Material, pos: Vector3, size: Vector3, segments := 16) -> MeshInstance3D:
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
 	sphere.height = 2.0
-	sphere.radial_segments = 16
-	sphere.rings = 8
+	sphere.radial_segments = segments
+	sphere.rings = maxi(8, segments / 2)
 	var part := _mesh(sphere, mat, parent, pos)
 	part.scale = size
 	return part
