@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Compass Crossing (27), then a complete cross-biome replay and final delivery.
+**Next:** Complete the final replay of all 32 places and existing regressions, refresh the evidence reports, then deliver.
 
 ## Done
 
@@ -70,6 +70,9 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 - Weakest-course replay: Tube Falls passed all 22 checks again after the shared paint-input refinements; its continuous run remains death-free (9,079 ticks). Chalk Quarry also passed after the overhead landmark correction.
 - 26 The Chime Current: seven new images, a giant bead-bell wind chime, six circular sections with paired pin swings and fixed thread bridges, three secrets. Full course passed 22 checks, failed=0, zero deaths (8,315 continuous ticks). The new Ribbon Lagoon door passed its full 27-check hub test after routing around a raised secret shelf. Imported, rendered and inspected; Bead Reef art checks report 53 slots, 42 deployed assets, zero issues.
 
+- 27 Compass Crossing: seven new images, a real sequin compass rose, six broad-turn sections with paired swings and narrow needle walks, three secrets. Full course passed 22 checks, failed=0, zero deaths (8,250 continuous ticks). Ribbon Lagoon passed all 29 checks with both bonus doors. Imported, rendered and inspected; Bead Reef now has 60 art slots and 48 deployed assets, with zero art-check issues.
+- All artwork complete: 244 art slots across 32 places and five shared kits; three earlier corrected variants retained. The debug level list now sorts by level number and remains scrollable with gamepad focus.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -109,4 +112,4 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 ## Problems
 
-- All core places and bonus 26 are complete. Bonus 27 and the final cross-biome replay remain.
+- All 32 places and their artwork are complete. Final cross-biome verification is running.

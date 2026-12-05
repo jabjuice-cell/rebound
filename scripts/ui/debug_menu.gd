@@ -47,7 +47,9 @@ func _ready() -> void:
 	level_scroll.custom_minimum_size = Vector2(400, 650)
 	columns.add_child(level_scroll)
 	var levels := _column(level_scroll, "Level")
-	for n: int in BoardBase.LEVEL_NAMES:
+	var level_numbers := BoardBase.LEVEL_NAMES.keys()
+	level_numbers.sort()
+	for n: int in level_numbers:
 		_button(levels, "level:%d" % n, BoardBase.LEVEL_NAMES[n], _pick_level.bind(n))
 	_text(rows, "Choose: A / Enter     Close: B / Esc / F2", 18, Color(0.85, 0.85, 0.95))
 

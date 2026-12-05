@@ -12,6 +12,7 @@ def save(n):
     data=next((ROOT/'scripts/world/biomes').glob(f'*/level_{n}_*.json'))
     cfg=json.loads(data.read_text(encoding='utf-8'))
     paths=['design/chatgpt/PROGRESS.md','art/textures/CREDITS.md','scripts/world/board_base.gd']
+    paths.append('scripts/ui/debug_menu.gd')
     report=f'design/chatgpt/test-results/{cfg["biome"]}.json'
     if (ROOT/report).exists():paths.append(report)
     bonus_report=f'design/chatgpt/test-results/bonus-{n}.json'

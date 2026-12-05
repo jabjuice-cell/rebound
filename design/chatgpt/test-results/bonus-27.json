@@ -1,0 +1,73 @@
+[
+  {
+    "label": "level-27",
+    "passed": true,
+    "seconds": 85.44,
+    "summaries": [
+      "AUTOTEST DONE deaths=0 checks=22 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: three secret routes exist",
+      "CHECK OK: route 1 arrived standing, no deaths (1348 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 2 arrived standing, no deaths (1364 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 3 arrived standing, no deaths (1368 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 4 arrived standing, no deaths (1382 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 5 arrived standing, no deaths (1385 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 6 arrived standing, no deaths (1394 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: route 7 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 8 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 9 arrived standing, no deaths (273 ticks)",
+      "CHECK OK: secret collected by actual movement",
+      "CHECK OK: route 10 arrived standing, no deaths (8250 ticks)",
+      "CHECK OK: real pin latch and swing used",
+      "CHECK OK: continuous start-to-finish route shows return card"
+    ]
+  },
+  {
+    "label": "level-20",
+    "passed": true,
+    "seconds": 57.72,
+    "summaries": [
+      "AUTOTEST DONE deaths=1 checks=29 failed=0"
+    ],
+    "checks": [
+      "CHECK OK: door 21 points to a real scene",
+      "CHECK OK: door 22 points to a real scene",
+      "CHECK OK: door 23 points to a real scene",
+      "CHECK OK: door 24 points to a real scene",
+      "CHECK OK: door 25 points to a real scene",
+      "CHECK OK: door 26 points to a real scene",
+      "CHECK OK: door 27 points to a real scene",
+      "CHECK OK: door 0 points to a real scene",
+      "CHECK OK: door 30 points to a real scene",
+      "CHECK OK: hub route 1 reached safely",
+      "CHECK OK: hub route 2 reached safely",
+      "CHECK OK: hub route 3 reached safely",
+      "CHECK OK: hub route 4 reached safely",
+      "CHECK OK: hub route 5 reached safely",
+      "CHECK OK: hub route 6 reached safely",
+      "CHECK OK: hub route 7 reached safely",
+      "CHECK OK: hub route 8 reached safely",
+      "CHECK OK: hub route 9 reached safely",
+      "CHECK OK: hub route 10 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 11 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 12 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 13 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: hub route 14 reached safely",
+      "CHECK OK: hub secret actually collected",
+      "CHECK OK: fall recovery stays local"
+    ]
+  }
+]

@@ -45,3 +45,4 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | ../biomes/paintbox-falls | Chalk Quarry | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/paintbox-falls/54-chalk-quarry |
 | ../biomes/paintbox-falls | The Unfinished Masterpiece | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/paintbox-falls/55-the-unfinished-masterpiece |
 | ../biomes/bead-reef | The Chime Current bonus | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/bead-reef/26-the-chime-current |
+| ../biomes/bead-reef | Compass Crossing bonus | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/bead-reef/27-compass-crossing |
