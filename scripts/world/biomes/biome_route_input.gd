@@ -139,7 +139,9 @@ func _next_frame() -> InputFrame:
 		# expire before the deliberate hop, rather than accidentally calling a perfect rebound.
 		f.jump_pressed = action_age == 100 and player.is_on_floor()
 		f.jump_held = action_age >= 100 and action_age < 165
-		if player.global_position.y < pos.y + 0.8: f.move = Vector2.ZERO
+		if player.global_position.y > pos.y + Player.MARBLE_RADIUS + 0.05: airborne = true
+		if not airborne: f.move = Vector2.ZERO
+		if airborne and player.is_on_floor() and player.global_position.y > pos.y: f.curl_held = false
 		return f
 	if mode == "roll" or mode == "charge":
 		f.curl_held = true

@@ -42,3 +42,4 @@ All textures in this folder come from **ambientCG** (https://ambientcg.com) and 
 | ../biomes/paintbox-falls | Tube Falls | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/paintbox-falls/51-tube-falls |
 | ../biomes/paintbox-falls | Brush Forest | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/paintbox-falls/52-brush-forest |
 | ../biomes/paintbox-falls | Washout Islands | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/paintbox-falls/53-washout-islands |
+| ../biomes/paintbox-falls | Chalk Quarry | Built-in ChatGPT imagegen, project-owned; exact prompts and originals in output/imagegen/biomes/paintbox-falls/54-chalk-quarry |

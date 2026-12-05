@@ -106,6 +106,9 @@ func _build() -> void:
 			if mode == "swing": center_distance = (float(previous.width) + width) / 2.0 + jump_range * 1.6
 			if mode == "paint":
 				center_distance = 3.0
+				if int(config.id) in [54, 55]:
+					# Keep the entire primed pad clear of an overhead landing, including diagonals.
+					center_distance = (width + 3.2) * 0.5 / maxf(absf(heading.x), absf(heading.z)) + Player.MARBLE_RADIUS
 				dy = float(Rules.physics.surfaces.jelly.min_apex) * 0.7
 				b.paint_pad(source + Vector3(0, 0.04, 0), Vector3(3.2, 0.2, 3.2))
 			cursor += heading * center_distance + Vector3(0, dy, 0)
@@ -212,6 +215,7 @@ func _build() -> void:
 	if config.get("layout", "") in ["ring", "spiral", "switchback"]:
 		landmark_pos = (route_min + route_max) * 0.5
 		landmark_pos.y = maxf(-3, cursor.y * 0.5 - 6)
+	if config.landmark == "chalk": landmark_pos.x = route_max.x + 22.0
 	var landmark_yaw := 0.0
 	if int(config.id) % 10 == 5:
 		var last_route: Array = routes.back()
@@ -247,6 +251,7 @@ func _build() -> void:
 func _physics_process(delta: float) -> void:
 	_ticks += 1
 	super(delta)
+	if int(config.id) == 55: scenery.update_colour_reveal(player.global_position.y)
 
 func _section_hint(desc: Dictionary) -> String:
 	var modes: Array = []
@@ -365,6 +370,9 @@ func _autotest_tick() -> void:
 		_start_case(maxi(0, _only))
 		return
 	if _trace and _tick % 30 == 0: print("TRACE t=%d waypoint=%d pos=%s floor=%s" % [_tick - _test_start, _driver.index, player.global_position, player.is_on_floor()])
+	if _trace and _tick % 120 == 0:
+		var ceiling := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.UP * 10, 1, [player.get_rid()]))
+		if not ceiling.is_empty(): print("CEILING at=%s body=%s" % [ceiling.position, ceiling.collider.global_position])
 	var timed_out := _tick - _test_start > 120 * (180 if _test_case == routes.size() + secret_routes.size() else 40)
 	if not _driver.done and not timed_out and player.deaths == _deaths_start: return
 	check(_driver.done and player.is_on_floor() and player.deaths == _deaths_start, "route %d arrived standing, no deaths (%d ticks)" % [_test_case + 1, _tick - _test_start])

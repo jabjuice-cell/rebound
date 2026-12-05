@@ -2,7 +2,7 @@
 
 ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
-**Next:** Chalk Quarry (54), then The Unfinished Masterpiece (55).
+**Next:** The Unfinished Masterpiece (55), then full Paintbox Falls review and final cross-biome checks.
 
 ## Done
 
@@ -61,6 +61,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 53 Washout Islands: seven images saved and deployed. Six peach/lilac/sea-green sections descend along layered paper shelves between painted springs. Tops and sides progressively fade to mostly blank paper. All sections, three secrets and continuous route passed: 22 checks, failed=0, zero deaths (8,835 continuous ticks). Imported and inspected in start and finish renders, including the live fade shader.
 
+- 54 Chalk Quarry: seven images saved and deployed. Six slate/lemon/sky sections rise through pastel pillars and three-direction switchbacks, with painted springs between the ledges. All sections, three secrets and continuous route passed: 22 checks, failed=0, zero deaths (9,131 continuous ticks). Start and third-section renders inspected.
+
 ## Choices made
 
 - 2026-12-03: Warm ambient light and a calm top-surface shader suppress decorative artwork on landing faces; patterns stay on sides and backdrops. Initial render was too busy; corrected before saving.
@@ -92,6 +94,8 @@ ChatGPT keeps this up to date. Plan: [BIOMES.md](BIOMES.md).
 
 - 2026-12-04: Tall opening previews now sit lower according to model height. Tube Falls was recaptured to verify its tube fits vertically; Brush Forest shows whole bristle silhouettes instead of cropped handles.
 
+- 2026-12-05: A chalk landmark pillar overhung the third spring. The trace now identifies overhead bodies; moving the landmark beyond the course footprint cleared the obstruction. Angled spring landings also have clearance around the full primed pad, and the driver can finish walking onto a landing after the bounce. No controller or physics changes.
+
 ## Problems
 
-- Remaining 2 places and their artwork are not yet finished. No missing scenes are exposed through hub doors.
+- Remaining 1 place and their artwork are not yet finished. No missing scenes are exposed through hub doors.

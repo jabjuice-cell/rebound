@@ -13,6 +13,9 @@ var _lantern_materials: Dictionary = {}
 var _winter_materials: Dictionary = {}
 var _reveal_tops: Dictionary = {}
 var _reveal_materials: Array[ShaderMaterial] = []
+var _reveal_backgrounds: Array[ShaderMaterial] = []
+var _reveal_low := 0.0
+var _reveal_high := 1.0
 var paper_fade := 0.0
 var _wash_tops: Dictionary = {}
 var _wash_sides: Dictionary = {}
@@ -194,9 +197,26 @@ func route_side_material() -> Material:
 	return _wash_sides[fade_key]
 
 func set_colour_reveal_range(low: float, high: float) -> void:
+	_reveal_low = low
+	_reveal_high = maxf(low + 1, high)
 	for material in _reveal_materials:
 		material.set_shader_parameter("reveal_start", low)
-		material.set_shader_parameter("reveal_end", maxf(low + 1, high))
+		material.set_shader_parameter("reveal_end", _reveal_high)
+
+func update_colour_reveal(height: float) -> void:
+	if _reveal_backgrounds.is_empty(): return
+	var progress := clampf((height - _reveal_low) / (_reveal_high - _reveal_low), 0, 1)
+	progress = progress * progress * (3.0 - 2.0 * progress)
+	for material in _reveal_backgrounds: material.set_shader_parameter("colour_amount", progress)
+
+func revealing_backdrop(stem: String, repeats: Vector2, opacity: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/biome_backdrop_reveal.gdshader")
+	if ResourceLoader.exists(folder + stem + ".jpg"): material.set_shader_parameter("artwork", load(folder + stem + ".jpg"))
+	material.set_shader_parameter("repeat_uv", repeats)
+	material.set_shader_parameter("opacity", opacity)
+	_reveal_backgrounds.append(material)
+	return material
 
 func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> StaticBody3D:
 	var body: StaticBody3D
@@ -310,6 +330,7 @@ func backdrop(center: Vector3, extent: float, required_top: float = 40.0) -> voi
 		var q := QuadMesh.new()
 		q.size = Vector2(extent * 2.0, 24)
 		var mi := mesh(center + Vector3(sin(angle) * extent, 0, cos(angle) * extent), q, m)
+		if int(cfg.id) == 55: mi.material_override = revealing_backdrop("02-wall", Vector2(6, 1), 1.0)
 		mi.rotation.y = angle + PI
 		var sky := texture_material("03-sky", Color(cfg.sky))
 		sky.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -322,6 +343,7 @@ func backdrop(center: Vector3, extent: float, required_top: float = 40.0) -> voi
 		var sky_height := maxf(extent * 0.67, required_top - center.y - 12.0)
 		sq.size = Vector2(extent * 2.0, sky_height)
 		var sm := mesh(center + Vector3(sin(angle) * extent, 12 + sky_height * 0.5, cos(angle) * extent), sq, sky)
+		if int(cfg.id) == 55: sm.material_override = revealing_backdrop("03-sky", Vector2.ONE, 0.6)
 		sm.rotation.y = angle + PI
 	# The white-backed prop and landmark art becomes distant paper scenery. Main landmarks stay 3D.
 	for spec in [["06-props", -extent * 0.7], ["07-landmark", extent * 0.7]]:
