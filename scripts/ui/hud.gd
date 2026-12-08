@@ -220,6 +220,23 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 ## The buttons that matter for this player right now: on foot vs as the ball, the selected tool, swinging.
 static func prompt_for(p: Player) -> String:
 	var lines: Array[String] = []
+	if p.character == "taw":
+		lines.append("A jump    B / Q BLINK    X / E in the air: SLAM (tentative)")
+		lines.append("Jump, then RT / Shift in the air: hold to charge (aim with the stick), let go to LAUNCH. Land + tap A in time = BOUNCE")
+		lines.append("Help: Start / H")
+		return "
+".join(lines)
+	if p.character == "yeoyo":
+		if p.latched:
+			lines.append("Let go of RT / Shift to fling")
+		elif p.form == Player.Form.FOOT:
+			lines.append("A / Space jump (again in the air: double, hold A at the top to sleep)    X / E PUNCH (scatters balloons)    RT / Shift roll into the ball")
+		else:
+			lines.append("X / E PUNCH    B / Q BLINK    A jumps (stays rolled)")
+			lines.append("RT / Shift in the air near a pin = HOOK (then let go to fling, RT again = reel boost)    A after a rolled jump = unroll")
+		lines.append("Help: Start / H")
+		return "
+".join(lines)
 	if p.latched:
 		lines.append("Let go of X / E to fling")
 	elif p.form == Player.Form.FOOT:

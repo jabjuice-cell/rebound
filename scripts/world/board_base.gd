@@ -66,6 +66,7 @@ func setup_world() -> void:
 	add_to_group("level")
 	b = LevelBuilder.new(self)
 	b.environment()
+	LookKit.sync_fog.call_deferred(self)  # after the level has tinted its sky, the haze follows it
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)

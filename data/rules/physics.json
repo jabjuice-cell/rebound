@@ -221,6 +221,21 @@
     "stitch_window": 10.0,
     "pull_range": 12.0
   },
+  "knit": {
+    "_doc": "Knit's needle (X thrust, RT spear in the air, RT held on the ground = unravel into a yarn ball steered like tape). Horizontal runs only.",
+    "needle_range": 3.5,
+    "needle_time": 0.25,
+    "needle_cooldown": 0.5,
+    "spear_speed": 32.0,
+    "spear_arc": 0.25,
+    "thread_speed": 6.0,
+    "thread_turn_rate": 2.4,
+    "yarn_length": 18.0,
+    "min_scale": 0.45,
+    "ball_lag": 1.2,
+    "ravel_drop": 1.5,
+    "guide_radius": 0.6
+  },
   "tape": {
     "_doc": "Sticky tape from a dispenser: steer the end round corners until it meets a ledge.",
     "speed": 5.0,
@@ -230,5 +245,39 @@
     "bridge_range": 12.0,
     "launch_frac": 0.55,
     "launch_ramp": 0.6
+  },
+  "balloons": {
+    "_doc": "The only enemy: toy balloons. Leashed to home, drift at you inside notice_range, touching you kills. Knit's pin bursts them; Yeo-Yo's Punch knocks and stuns them.",
+    "leash": 2.5,
+    "notice_range": 7.0,
+    "hit_radius": 0.9,
+    "drift_speed": 1.4,
+    "knock_drag": 3.0,
+    "stun_time": 1.5,
+    "burst_speed": 8.0
+  },
+  "taw": {
+    "_doc": "Taw is always the ball. Instant direction changes (big multipliers on the marble's accel / turn rate, never brakes). Air charge: RT after a jump, falls charge_fall_speed m/s, never rises. After a launch, A in the tap window on the landing = bounce_jump_mult x the jump velocity.",
+    "accel_mult": 8.0,
+    "turn_mult": 40.0,
+    "brake_angle_deg": 181.0,
+    "charge_fall_speed": 1.2,
+    "bounce_jump_mult": 1.6
+  },
+  "yeoyo": {
+    "_doc": "Yeo-Yo's own moves: X = Punch (shove + knock balloons), B tap while rolled = blink (no ball dash). The ball is sluggish (ball_accel_mult / ball_turn_mult) and wobbles (wobble_accel m/s^2, from the tick counter). Sleep: hold A after a double jump or fling, sinks sleep_sink m/s for up to sleep_time s. Reel: RT after a fling with no hook in range = reel_boost x jump velocity, once per fling.",
+    "ball_accel_mult": 0.55,
+    "ball_turn_mult": 0.45,
+    "wobble_accel": 30.0,
+    "sleep_time": 1.2,
+    "sleep_sink": 0.4,
+    "reel_boost": 0.8,
+    "ram_time": 0.18,
+    "ram_speed": 10.0,
+    "ram_cooldown": 0.5,
+    "ram_radius": 3.2,
+    "ram_cone": 100.0,
+    "ram_knock": 14.0,
+    "blink_tap": 0.16
   }
 }

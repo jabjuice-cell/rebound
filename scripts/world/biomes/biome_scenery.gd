@@ -218,7 +218,8 @@ func revealing_backdrop(stem: String, repeats: Vector2, opacity: float) -> Shade
 	_reveal_backgrounds.append(material)
 	return material
 
-func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> StaticBody3D:
+func platform(at: Vector3, width: float, depth: float, round_: bool = false, yaw: float = 0.0) -> StaticBody3D:
+	var first_child := level.get_child_count()
 	var body: StaticBody3D
 	var sides := route_side_material()
 	if round_:
@@ -320,6 +321,14 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false) -> 
 		"easel":
 			rod(at + Vector3(-width / 2.0, -1, depth / 2.0), at + Vector3(width / 2.0, -1, -depth / 2.0), 0.3, palette[2])
 			cube(at - Vector3(0, 0.7, 0), Vector3(width + 1, 0.5, depth + 1), palette[1])
+	if yaw != 0.0 and not round_:
+		# Everything this pad made (collision, top, sides, motif) turns together about its centre.
+		var pivot := Node3D.new()
+		level.add_child(pivot)
+		pivot.position = at
+		for child in level.get_children().slice(first_child, level.get_child_count() - 1):
+			child.reparent(pivot, true)
+		pivot.rotation.y = yaw
 	return body
 
 func backdrop(center: Vector3, extent: float, required_top: float = 40.0) -> void:

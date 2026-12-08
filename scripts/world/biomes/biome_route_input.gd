@@ -30,6 +30,13 @@ func _init(p: Player, points: Array) -> void:
 	route = points
 	run = float(Rules.physics.foot.run_speed)
 
+## Distance from a pad's centre to its edge along a world-space direction (pads may be turned rectangles or rounds).
+static func ray_edge(pad: Dictionary, dir: Vector2) -> float:
+	var w := float(pad.get("width", 6.0))
+	if pad.get("shape", "rect") == "round": return w * 0.5
+	var local := Vector3(dir.x, 0, dir.y).rotated(Vector3.UP, -float(pad.get("yaw", 0.0)))
+	return minf(w * 0.5 / maxf(absf(local.x), 0.001), float(pad.get("depth", w)) * 0.5 / maxf(absf(local.z), 0.001))
+
 func sample() -> InputFrame:
 	var f := _next_frame()
 	if player.form == Player.Form.MARBLE: used_ball = true
@@ -78,9 +85,7 @@ func _next_frame() -> InputFrame:
 	var source: Vector3 = prev.pos
 	var travel := Vector2(pos.x - source.x, pos.z - source.z).normalized()
 	var from_center := Vector2(player.global_position.x - source.x, player.global_position.z - source.z).dot(travel)
-	var half_width: float = float(prev.get("width", 6.0)) / 2.0
-	var half_depth: float = float(prev.get("depth", 6.0)) / 2.0
-	var edge := minf(half_width / maxf(absf(travel.x), 0.001), half_depth / maxf(absf(travel.y), 0.001))
+	var edge := ray_edge(prev, travel)
 	if mode == "walk": return f
 	if mode in ["duck", "roll_down", "scarf"]:
 		f.curl_held = true

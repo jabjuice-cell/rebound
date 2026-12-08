@@ -110,3 +110,27 @@ The first Knit (mustard wool, button eyes, stitched mouth) looked creepy, like a
 - Visual detail added: footstep puffs, landing dust rings, take-off rings, speed lines and glints when rolling fast, sparkles rushing in while charging, leaning into turns, perfect-bounce rings, and a much stronger blink ghost trail.
 - Knit's yarn: a short tail low and off to one side; while charging, it lies thin and taut along the predicted arc (2–5 m) instead of dots.
 - **Next:** more developed, less cartoony designs. See "Round three" in `character-mockup-prompts.md`.
+
+## Yeo-Yo (moves) - built 2026-12-08 (target: `16-movesets.md`)
+
+Knit's foot tuning, but his own buttons (numbers in `physics.json` `yeoyo`):
+- **X = Punch**: a quick forward shove. Knocks every balloon in a ~100 degree front cone (3.2 m) away and stuns it (about 1.5 s), so a pack scatters and Knit's needle can burst them. Punch never bursts a balloon.
+- **Roll latch**: hold RT = ball. Jump (A) while rolled and he stays rolled after RT is released, through landing, until A is pressed again (air: uncurl and pop; ground: uncurl and a normal jump).
+- **Hook swing**: after a rolled jump, press RT again in the air near a pin to hook it. Overhead pin = vertical pendulum; floor pin = horizontal orbit around it. Let go to fling (a fling gives the hook, hover and reel back).
+- **Reel boost**: after a fling, RT in the air with no hook in range reels the cord back for one upward boost (`reel_boost` x jump velocity), once per fling.
+- **Double jump** on foot.
+- **Air hover ("sleep")**: after a double jump or a fling, hold A at the top: spins in place, sinks at `sleep_sink`, for up to `sleep_time`, once per airtime.
+- **Blink only while rolled**: B blinks (no ball dash at all, B on foot does nothing).
+- **Ball is hard to handle**: `ball_accel_mult` / `ball_turn_mult` (slow to speed up, wide turns) plus a deterministic wobble (`wobble_accel`, a sideways nudge from sine sums of the tick counter, no RNG).
+
+Balloons are the only enemy: leashed toy balloons that drift at you and kill on touch. Knit's pin bursts them; knocked balloons that hit a hazard or each other at speed burst.
+
+## Taw (moves) - built 2026-12-08 (target: `16-movesets.md`)
+
+Always the ball (never uncurls; respawns as the ball). Numbers in `physics.json` `taw`.
+- **Instant steering**: huge accel / turn multipliers and no braking angle, so direction changes are immediate.
+- **Air charge on RT** (B no longer charges): jump (A), then a NEW RT press in the air starts the charge. While charging he stretches long and thin along the stick direction, never rises and sinks at `charge_fall_speed`. Releasing RT launches the dash (wall rebound, smashes glass). Holding RT on the ground and pressing A is an ordinary jump. No ground charge.
+- **Bounce**: after a launch, tap A in the perfect window on the landing = a `bounce_jump_mult` x jump (about 1.6x) plus an expanding gold ground ring.
+- **B = blink**, in ball form.
+- **X in the air = Slam** (tentative): the Pawn's Tap Down stamp (shockwave on landing breaks glass, bumps buttons).
+- Test: `--autotest-taw`.

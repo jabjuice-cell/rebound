@@ -137,8 +137,28 @@ func _ready() -> void:
 			{"from": 230, "to": 300, "input": "b"},                             # ...and charge (Knit's yarn follows the arc)
 			{"from": 360, "to": 420, "input": "move", "value": Vector2(1, 0)},
 		])
+	elif "--autotest-taw" in args:  # Taw: always the ball, RT air charge + launch, combo bounce, blink, slam (on a private slab)
+		_autotest = true
+		_enter_arena()
+		b.block(280.0, 320.0, -1.0, 0.0, 280.0, 320.0, Color(0.6, 0.6, 0.7))
+		player.set_character("taw")
+		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
+		var taw_steps: Array = [
+			{"from": 10, "to": 30, "input": "curl"},                      # RT on the ground, then released: still the ball
+			{"from": 50, "to": 110, "input": "curl"}, {"from": 70, "to": 72, "input": "jump"},  # RT held, A on the ground: a normal jump
+			{"from": 190, "to": 192, "input": "jump"},                     # jump, then a NEW RT press in the air charges
+			{"from": 195, "to": 270, "input": "move", "value": Vector2(1, 0)},
+			{"from": 205, "to": 260, "input": "curl"},                     # hold = charge, release at 260 = launch
+			{"from": 470, "to": 471, "input": "b"},                        # B blinks the ball
+			{"from": 545, "to": 565, "input": "b"},                        # B in the air does not charge
+			{"from": 600, "to": 601, "input": "x"},                        # X in the air: slam
+		]
+		for t in range(262, 420, 6):  # tap A all the way down: one lands in the perfect window
+			taw_steps.append({"from": t, "to": t + 2, "input": "jump"})
+		player.input_source = ScriptedInputSource.new(taw_steps)
 	elif "--autotest-yeoyo" in args:  # Yeo-Yo (Knit's moves, a yo-yo body and cord): run, jump, curl, roll
 		_autotest = true
+		b.block(280.0, 320.0, -1.0, 0.0, 280.0, 320.0, Color(0.6, 0.6, 0.7))
 		player.set_character("yeoyo")
 		player.set("facing", Vector3.BACK)
 		(player.get("_visual") as Node3D).rotation.y = 0.0
@@ -147,6 +167,61 @@ func _ready() -> void:
 			{"from": 110, "to": 150, "input": "jump"},
 			{"from": 200, "to": 400, "input": "curl"},
 			{"from": 230, "to": 330, "input": "move", "value": Vector2(1, 0)},
+			# rolled jump, release RT, stay rolled, A unrolls (foot jump)
+			{"from": 440, "to": 460, "input": "curl"}, {"from": 450, "to": 452, "input": "jump"},
+			{"from": 610, "to": 612, "input": "jump"},
+			# B tap while rolled blinks; B on foot doesn't
+			{"from": 710, "to": 760, "input": "curl"}, {"from": 730, "to": 733, "input": "b"},
+			{"from": 790, "to": 792, "input": "b"},
+			# rolled jump, then RT again in the air hooks the overhead pin
+			{"from": 830, "to": 850, "input": "curl"}, {"from": 840, "to": 842, "input": "jump"},
+			{"from": 872, "to": 920, "input": "curl"},
+			# double jump, then hold A at the top: sleep (hover)
+			{"from": 980, "to": 985, "input": "jump"}, {"from": 1000, "to": 1160, "input": "jump"},
+			# B while rolled never charges (it blinks)
+			{"from": 1210, "to": 1300, "input": "curl"}, {"from": 1230, "to": 1260, "input": "b"},
+			# hook the overhead pin, fling, RT again with no pin left: reel boost
+			{"from": 1310, "to": 1330, "input": "curl"}, {"from": 1320, "to": 1322, "input": "jump"},
+			{"from": 1352, "to": 1400, "input": "curl"}, {"from": 1405, "to": 1440, "input": "curl"},
+			# rolled jump, RT in the air near a floor pin: orbit
+			{"from": 1510, "to": 1530, "input": "curl"}, {"from": 1520, "to": 1522, "input": "jump"},
+			{"from": 1545, "to": 1600, "input": "curl"},
+			# 120 ticks of rolling for the wobble replay
+			{"from": 1680, "to": 1800, "input": "curl"}, {"from": 1682, "to": 1800, "input": "move", "value": Vector2(1, 0)},
+		])
+	elif "--autotest-balloons" in args:  # a balloon pack on a private slab: Knit's pin bursts one, Yeo-Yo's Punch scatters + stuns, touch kills, reset restores
+		_autotest = true
+		_enter_arena()
+		b.block(280.0, 320.0, -1.0, 0.0, 280.0, 320.0, Color(0.6, 0.6, 0.7))
+		_balloons = b.balloon_pack(Vector3(300.0, 2.6, 300.0), 4, self, 1.2)
+		player.global_position = Vector3(300.0, 0.85, 310.0)  # 10 m off: outside the balloons' notice range
+		player.velocity = Vector3.ZERO
+		player.set("facing", Vector3.FORWARD)
+		player.input_source = ScriptedInputSource.new([
+			{"from": 10, "to": 15, "input": "fire", "value": (_balloons[0] as Node3D).global_position},
+			{"from": 71, "to": 72, "input": "x"},  # Yeo-Yo's Punch
+		])
+	elif "--autotest-knit" in args:  # Knit's needle: X thrust, RT spear in the air, RT on the ground = unravel (eye wall, guide holes, felt, out of yarn)
+		_autotest = true
+		_enter_arena()
+		b.block(280.0, 320.0, -1.0, 0.0, 280.0, 320.0, Color(0.6, 0.6, 0.7))
+		_kn_balloon = b.balloon(Vector3(300.0, 0.85, 307.0), self)  # 3 m ahead of the start
+		b.block(296.0, 304.0, 0.0, 8.0, 300.0, 302.0, Color(0.9, 0.5, 0.6), ["felt"])  # spear target / needle sticks in it
+		KnitGates.needle_eye(b.root, Vector3(300.0, 1.2, 306.0), Vector3.FORWARD)
+		var holes: Array[Vector3] = [Vector3(286.0, 0.5, 309.0), Vector3(286.0, 0.5, 306.0), Vector3(290.0, 0.5, 303.0), Vector3(290.0, 0.5, 299.0)]
+		KnitGates.guide_holes(b.root, holes)
+		rig.yaw = 0.0
+		_kn_tp(Vector3(300.0, 0.85, 310.0))
+		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
+		player.input_source = ScriptedInputSource.new([
+			{"from": 10, "to": 11, "input": "x"},                                 # A: needle thrust at the balloon 3 m ahead
+			{"from": 65, "to": 67, "input": "jump"}, {"from": 76, "to": 79, "input": "curl"},  # B: RT in the air = spear
+			{"from": 130, "to": 250, "input": "curl"}, {"from": 140, "to": 190, "input": "move", "value": Vector2(1, 0)},  # C: unravel, steer right, release
+			{"from": 275, "to": 375, "input": "move", "value": Vector2(0, -1)},   # D: walk into the eye wall (blocked)...
+			{"from": 385, "to": 495, "input": "curl"},                            # ...unravel through it
+			{"from": 530, "to": 830, "input": "curl"},                            # E: guide holes thread the needle
+			{"from": 860, "to": 1235, "input": "curl"},                           # F: out of yarn
+			{"from": 1250, "to": 1500, "input": "curl"},                          # G: the needle sticks in felt
 		])
 	elif "--autotest-swing" in args:  # run off the east edge, hang from the overhead pin, fling across
 		_autotest = true
@@ -552,7 +627,7 @@ func _build_scenery() -> void:
 	var bm := BoxMesh.new()
 	bm.size = Vector3(150, 1, 400)
 	slab.mesh = bm
-	slab.material_override = CraftMat.meadow()
+	slab.material_override = LookKit.ground_material()
 	add_child(slab)
 	slab.position = c - Vector3(0, 0.5, 0)
 	var wall_top := LevelBuilder.embroidery_backdrop(self, c, 68.0, c.y, 30, 190.0 / 68.0)
@@ -799,6 +874,28 @@ var _paint_max := [0.0, 0.0]  # --autotest-paint: highest point on felt, then on
 var _yo_cord_a := Vector3.ZERO
 var _yo_y_max := 0.0
 var _yo_x0 := 0.0
+var _yo_p := Vector3.ZERO
+var _balloons: Array = []
+var _kn_balloon: Node3D
+var _kn_launch_y := 0.0
+var _kn_pin_top := -INF
+var _kn_head0 := Vector3.ZERO
+var _kn_scale0 := 1.0
+var _kn_last_head := Vector3.ZERO
+var _kn_start := Vector3.ZERO
+var _kn_min_scale := 1.0
+var _kn_deaths := 0
+var _bl_deaths := 0
+var _bl_ram_from := Vector3.ZERO
+var _yo_sleep_vy := 0.0
+var _yo_wob_in := 0
+var _yo_wob_a := Vector3.ZERO
+var _taw_h0 := 0.0
+var _taw_h1 := 0.0
+var _taw_vy_max := -99.0
+var _taw_speed := 0.0
+var _taw_land := -1
+var _taw_p := Vector3.ZERO
 
 
 ## --autotest-yeoyo: the visual is built, the cord follows the body, and the pose sequence (run, jump, curl, roll) works.
@@ -807,7 +904,7 @@ func _yeoyo_checks() -> void:
 	var tail: PackedVector3Array = yarn.get("_tail")
 	_yo_y_max = maxf(_yo_y_max, player.global_position.y)
 	if _tick == 5:
-		check(player.character == "yeoyo" and player.can("swing") and player.can("pins") and player.can("charge"), "Yeo-Yo has Knit's moves")
+		check(player.character == "yeoyo" and player.can("swing") and player.can("pins") and not player.can("charge") and player.can("punch"), "Yeo-Yo has Knit's moves but no ball dash")
 		check(player.get("_yo_wheel") != null and (player.get("_shoulders") as Array).size() == 2 and player.get("_tool_holder") != null, "Yeo-Yo body, mitts and tool holder built")
 		check(yarn.visible and (player.get("_hand") as Node).is_inside_tree(), "cord shown, hand attach point in the tree")
 	elif _tick == 30:
@@ -822,6 +919,260 @@ func _yeoyo_checks() -> void:
 		check(player.form == Player.Form.MARBLE and float(player.get("_limb_out")) < 0.05, "curled into the wheel (limb_out=%.2f)" % float(player.get("_limb_out")))
 	elif _tick == 340:
 		check(player.global_position.x - _yo_x0 > 2.0, "rolled right (dx=%.2f)" % (player.global_position.x - _yo_x0))
+	elif _tick == 425:
+		_yo_teleport(Vector3(0.0, 0.85, 10.5))
+	elif _tick == 485:  # RT let go at 460 mid-air: still rolled
+		check(player.form == Player.Form.MARBLE and not player.is_on_floor(), "rolled jump, RT released: still the ball in the air")
+	elif _tick == 600:
+		check(player.form == Player.Form.MARBLE and player.is_on_floor(), "landing does not end the roll latch")
+	elif _tick == 615:
+		check(player.form == Player.Form.FOOT, "A after a rolled jump unrolls")
+	elif _tick == 625:
+		check(player.form == Player.Form.FOOT and not player.is_on_floor(), "...and on the ground it is a normal foot jump")
+	elif _tick == 700:
+		_yo_teleport(Vector3(0.0, 0.85, 10.5))
+	elif _tick == 729:
+		_yo_p = player.global_position
+	elif _tick == 745:
+		check(player.form == Player.Form.MARBLE and player.global_position.distance_to(_yo_p) > 1.5 and player.king_cooldown > 0.0, "B tap while rolled blinks (moved %.2f m)" % player.global_position.distance_to(_yo_p))
+	elif _tick == 770:
+		_yo_teleport(Vector3(0.0, 0.85, 10.5))
+	elif _tick == 789:
+		_yo_p = player.global_position
+	elif _tick == 800:
+		check(player.form == Player.Form.FOOT and player.king_cooldown <= 0.0 and player.global_position.distance_to(_yo_p) < 1.0, "B on foot does not blink for Yeo-Yo")
+	elif _tick == 815:
+		_yo_teleport(Vector3(0.0, 0.85, 10.5))
+		b.overhead_pin(Vector3(0.0, 4.2, 9.0), Vector3(0.0, 0.0, 1.0))
+	elif _tick == 880:
+		check(player.latched and player.latch_mode == "pendulum", "RT in the air after a rolled jump hooks the overhead pin (latched=%s)" % player.latched)
+	elif _tick == 935:
+		check(not player.latched and player.form == Player.Form.MARBLE, "letting go of the hook keeps him rolled")
+	elif _tick == 970:
+		_yo_respawn(Vector3(300.0, 0.85, 300.0))
+	elif _tick == 1002:
+		check(player.form == Player.Form.FOOT and player.air_jumps_left == 0 and player.velocity.y > 6.0, "double jump (air jumps left %d, vy=%.1f)" % [player.air_jumps_left, player.velocity.y])
+	elif _tick >= 1048 and _tick <= 1110:
+		_yo_sleep_vy = maxf(_yo_sleep_vy, absf(player.velocity.y))
+		if _tick == 1110:
+			check(_yo_sleep_vy <= 0.6 and player.get("_sleeping"), "holding A after the double jump hovers (max |vy|=%.2f over 0.5 s)" % _yo_sleep_vy)
+	elif _tick == 1170:
+		check(not player.get("_sleeping") and player.velocity.y < -1.0, "the hover ends when A is let go (vy=%.1f)" % player.velocity.y)
+	elif _tick == 1206:
+		_yo_respawn(Vector3(300.0, 0.85, 300.0))
+	elif _tick == 1240 or _tick == 1255:
+		check(not player.charging and not player.dashing(), "B as the rolled Yeo-Yo never charges")
+	elif _tick == 1305:
+		_yo_respawn(Vector3(300.0, 0.85, 300.0))
+		b.overhead_pin(Vector3(300.0, 4.2, 298.5), Vector3(0.0, 0.0, 1.0))
+	elif _tick == 1380:
+		check(player.latched and player.latch_mode == "pendulum", "hooked the overhead pin (latched=%s mode=%s)" % [player.latched, player.latch_mode])
+	elif _tick == 1403:
+		check(not player.latched and player.get("_reel_ok"), "fling armed the reel boost")
+		for n in get_tree().get_nodes_in_group("pivot_pin"):
+			n.remove_from_group("pivot_pin")  # nothing left to hook
+	elif _tick == 1410:
+		check(seen("Reel!") and player.velocity.y > 6.0, "RT after a fling with no hook reels for a boost (vy=%.1f)" % player.velocity.y)
+	elif _tick == 1500:
+		_yo_respawn(Vector3(300.0, 0.85, 300.0))
+		b.pivot_pin(Vector3(302.5, 0.0, 300.0))
+	elif _tick == 1580:
+		check(player.latched and player.latch_mode == "orbit", "RT in the air near a floor pin swings round it horizontally (mode=%s)" % player.latch_mode)
+	elif _tick == 1650:
+		for n in get_tree().get_nodes_in_group("pivot_pin"):
+			n.remove_from_group("pivot_pin")
+		_yo_respawn(Vector3(300.0, 0.85, 300.0))
+		player.set("_tick", 0)
+		_yo_wob_in = (player.input_source as ScriptedInputSource).tick
+	elif _tick == 1790:
+		_yo_wob_a = player.global_position
+		check(absf(_yo_wob_a.z - 300.0) > 0.01 and _yo_wob_a.x > 303.0, "the ball wobbles off a straight line (dz=%.3f, x=%.1f)" % [_yo_wob_a.z - 300.0, _yo_wob_a.x])
+	elif _tick == 1810:
+		_yo_respawn(Vector3(300.0, 0.85, 300.0))
+		player.set("_tick", 0)
+		(player.input_source as ScriptedInputSource).tick = _yo_wob_in
+	elif _tick == 1950:
+		check(player.global_position.distance_to(_yo_wob_a) < 0.001, "the wobble replays identically (%s vs %s)" % [player.global_position, _yo_wob_a])
+
+
+## --autotest-taw: always the ball; jump + RT in the air charges (never rises, sinks slowly) and launches; RT + A on the ground is a plain jump;
+## a timed A on the landing after a launch is a big bounce with a ground ring; B blinks; X in the air slams.
+func _taw_checks() -> void:
+	var slab := Vector3(285.0, 0.55, 300.0)
+	var y := player.global_position.y
+	match _tick:
+		3:
+			player.respawn(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.85, 10.5)), 0)
+		5:
+			check(player.character == "taw" and player.form == Player.Form.MARBLE, "Taw is the ball after spawn / respawn")
+		40:
+			check(player.form == Player.Form.MARBLE and not player.charging, "RT released on the ground: still the ball, no charge")
+			_yo_teleport(slab)
+		74:
+			check(not player.charging and player.velocity.y > 5.0, "RT held + A on the ground: a plain jump (vy=%.1f, charging=%s)" % [player.velocity.y, player.charging])
+		185:
+			_yo_teleport(slab)
+		210:
+			check(player.charging and not player.is_on_floor(), "jump, then RT in the air: charging")
+	if _tick > 70 and _tick < 160:
+		_taw_h0 = maxf(_taw_h0, y - 0.5)
+	if _tick == 165:
+		check(_taw_h0 > 1.8, "plain jump height %.2f m" % _taw_h0)
+	if _tick >= 210 and _tick < 260:
+		_taw_vy_max = maxf(_taw_vy_max, player.velocity.y)
+		if _tick == 216:
+			_taw_p = player.global_position
+		if _tick == 258:
+			check(_taw_vy_max <= 0.001 and _taw_p.y - y < 0.9 and player.charging, "charge: never rises (max vy %.2f), falls %.2f m in 0.4 s" % [_taw_vy_max, _taw_p.y - y])
+	if _tick > 261 and _tick < 280:
+		_taw_speed = maxf(_taw_speed, Vector3(player.velocity.x, 0.0, player.velocity.z).length())
+	if _tick == 280:
+		check(not player.charging and _taw_speed > player.ac_min * 0.9, "RT release launches (%.1f m/s, min dash %.1f)" % [_taw_speed, player.ac_min])
+	if _tick > 262 and _taw_land < 0 and player.is_on_floor():
+		_taw_land = _tick
+	if _taw_land > 0:
+		if _tick <= _taw_land + 100:
+			_taw_h1 = maxf(_taw_h1, y - 0.5)
+		if _tick == _taw_land + 8:
+			check(seen("BOUNCE") and get_tree().get_nodes_in_group("bounce_ring").size() > 0, "timed A on the landing: BOUNCE + gold ground ring")
+		if _tick == _taw_land + 101:
+			check(_taw_h1 > _taw_h0 * 1.8, "bounce jump %.2f m vs plain jump %.2f m" % [_taw_h1, _taw_h0])
+	match _tick:
+		440:
+			_yo_teleport(slab)
+		469:
+			_taw_p = player.global_position
+		480:
+			check(player.form == Player.Form.MARBLE and player.global_position.distance_to(_taw_p) > 1.5 and player.king_cooldown > 0.0, "B blinks the ball (moved %.2f m)" % player.global_position.distance_to(_taw_p))
+		540:
+			_yo_teleport(slab + Vector3(0.0, 6.0, 0.0))
+		555:
+			check(not player.charging, "B in the air does not charge")
+		590:
+			_yo_teleport(slab + Vector3(0.0, 6.0, 0.0))
+		604:
+			check(player.stamping and player.velocity.y < -20.0, "X in the air: Slam (vy=%.1f)" % player.velocity.y)
+		700:
+			autotest_done()
+
+
+## --autotest-balloons: Knit's pin bursts one, reset restores it, Yeo-Yo's Punch scatters and stuns the pack, touch kills (stunned balloons don't).
+func _balloon_checks() -> void:
+	match _tick:
+		60:
+			var bl := _balloons[0] as Node3D
+			check(bl.get("burst") and not bl.visible, "Knit's pin burst the balloon (hidden)")
+			check(not _balloons[1].get("burst") and not _balloons[2].get("burst"), "only the balloon it hit burst")
+		65:
+			for n in _balloons:
+				n.call("reset")
+			check(_balloons.all(func(n: Node3D) -> bool: return n.visible and not n.get("burst")), "reset() restores burst balloons")
+		70:
+			player.set_character("yeoyo")
+			_yo_teleport(Vector3(300.0, 0.85, 301.2))
+			player.set("facing", Vector3.FORWARD)
+			_bl_ram_from = player.global_position
+		130:
+			for n in _balloons:
+				var bl := n as Node3D
+				var home: Vector3 = bl.get("home")
+				check(bl.global_position.distance_to(home) >= 2.5 and bl.global_position.distance_to(_bl_ram_from) >= 2.5, "Punch scattered a balloon (moved %.1f m, %.1f m from Yeo-Yo)" % [bl.global_position.distance_to(home), bl.global_position.distance_to(_bl_ram_from)])
+				check(bl.call("is_stunned") and not bl.get("burst"), "...stunned, not burst")
+		150:
+			for n in _balloons:
+				n.call("reset")
+			_balloons[1].call("knock", Vector3.UP, 0.0)  # stunned, sitting still
+			_yo_teleport((_balloons[1] as Node3D).global_position - Vector3(0.0, 0.4, 0.0))
+			_bl_deaths = player.deaths
+		170:
+			check(player.deaths == _bl_deaths, "a stunned balloon is harmless")
+			_yo_teleport((_balloons[1] as Node3D).global_position - Vector3(0.0, 0.4, 0.0))
+			_balloons[1].call("reset")
+		185:
+			check(player.deaths == _bl_deaths + 1, "touching an unstunned balloon kills (deaths %d -> %d)" % [_bl_deaths, player.deaths])
+		200:
+			autotest_done()
+
+
+func _kn_tp(p: Vector3) -> void:
+	_yo_teleport(p)
+	player.set("facing", Vector3.FORWARD)
+
+
+## --autotest-knit: needle thrust, spear, unravel (steering, shrinking), needle eye, guide holes, ravel, out of yarn, sticking in felt.
+func _knit_checks() -> void:
+	if player.unravelling:
+		_kn_last_head = player.ur_head
+		_kn_min_scale = minf(_kn_min_scale, player.ur_scale)
+	for n in get_tree().get_nodes_in_group("thrown_pin"):
+		_kn_pin_top = maxf(_kn_pin_top, (n as Node3D).global_position.y)
+	match _tick:
+		20:
+			check(player.needle_ext > 1.0, "X thrusts the needle out (%.1f m)" % player.needle_ext)
+		50:
+			check(_kn_balloon.get("burst"), "the needle burst the balloon 3 m ahead")
+			check(player.needle_ext == 0.0 and player.get("_needle_t") < 0.0, "the needle is drawn back")
+		60:
+			_kn_tp(Vector3(300.0, 0.85, 312.0))
+			_kn_deaths = player.deaths
+		76:
+			_kn_launch_y = player.global_position.y
+			check(not player.is_on_floor(), "in the air for the spear")
+		82:
+			check(player.form == Player.Form.FOOT and player.pin_out, "RT in the air throws the spear instead of curling")
+		115:
+			var pin := player.call("_live_node", "player_pin") as Node3D
+			check(pin != null and absf(pin.global_position.z - 302.5) < 1.5, "the spear stuck in the felt (pivot pin at %s)" % [pin.global_position if pin != null else Vector3.ZERO])
+			check(_kn_pin_top > _kn_launch_y + 0.5, "the spear flew in an arc (top %.1f, launch %.1f)" % [_kn_pin_top, _kn_launch_y])
+		120:
+			_kn_tp(Vector3(300.0, 0.85, 312.0))
+		135:
+			check(player.unravelling and player.form == Player.Form.MARBLE, "RT held on the ground: Knit unravels into a yarn ball")
+			_kn_head0 = player.ur_heading
+			_kn_scale0 = player.ur_scale
+		200:
+			check(player.ur_heading.angle_to(_kn_head0) > 0.5, "the stick steers the needle (turned %.2f rad)" % player.ur_heading.angle_to(_kn_head0))
+			check(player.ur_scale < _kn_scale0 and player.ur_scale >= 0.45, "the ball shrinks as yarn is used (%.2f -> %.2f)" % [_kn_scale0, player.ur_scale])
+		260:
+			var d := Vector2(player.global_position.x - _kn_last_head.x, player.global_position.z - _kn_last_head.z).length()
+			check(not player.unravelling and player.form == Player.Form.FOOT and d < 0.5, "RT released on solid ground: bear form at the needle head (%.2f m off)" % d)
+		270:
+			_kn_tp(Vector3(300.0, 0.85, 312.0))
+		380:
+			check(player.global_position.z > 306.2 and not player.unravelling, "walking into the needle-eye wall is blocked (z=%.2f)" % player.global_position.z)
+		505:
+			check(player.global_position.z < 305.0 and not player.unravelling and player.deaths == _kn_deaths, "the unravelling needle passes through the eye (z=%.2f)" % player.global_position.z)
+		520:
+			_kn_tp(Vector3(286.0, 0.85, 312.0))
+		820:
+			check(player.unravelling and absf(player.ur_head.x - 290.0) < 0.5 and player.ur_head.z < 299.5, "guide holes threaded the needle round the corner (head %s)" % [player.ur_head])
+		840:
+			check(not player.unravelling and player.form == Player.Form.FOOT, "ravelled after the guide holes")
+		850:
+			_kn_tp(Vector3(310.0, 0.85, 316.0))
+			_kn_min_scale = 1.0
+		859:
+			_kn_start = player.global_position
+		1100:
+			check(player.unravelling and _kn_min_scale < 0.7, "still unravelling mid-run (scale %.2f)" % _kn_min_scale)
+		1225:
+			check(not player.unravelling and player.form == Player.Form.FOOT and player.global_position.distance_to(_kn_start) < 0.3, "out of yarn: back at the start (%.2f m off)" % player.global_position.distance_to(_kn_start))
+			check(_kn_min_scale < 0.5, "the ball shrank almost to its minimum (%.2f)" % _kn_min_scale)
+		1240:
+			_kn_tp(Vector3(300.0, 0.85, 310.0))
+		1430:
+			check(not player.unravelling and player.form == Player.Form.FOOT and absf(player.global_position.z - 302.55) < 0.5, "the needle stuck in felt: ravelled there (z=%.2f)" % player.global_position.z)
+		1500:
+			autotest_done()
+
+
+func _yo_respawn(p: Vector3) -> void:
+	player.respawn(Transform3D(Basis.IDENTITY, p), 0)
+
+
+func _yo_teleport(p: Vector3) -> void:
+	player.global_position = p
+	player.velocity = Vector3.ZERO
 
 
 var _dash_top := 0.0
@@ -903,6 +1254,8 @@ func _autotest_tick() -> void:
 			check(player.stamping and player.velocity.y < -20.0, "pawn tap-down stamp vy=%.1f stamping=%s" % [player.velocity.y, player.stamping])
 	if "--autotest-yeoyo" in OS.get_cmdline_user_args():
 		_yeoyo_checks()
+	if "--autotest-taw" in OS.get_cmdline_user_args():
+		_taw_checks()
 	if _tick == 590 and "--autotest-fall" in OS.get_cmdline_user_args():  # respawned and standing: must face away from the camera
 		var km := player.get("_knit_model") as Node3D
 		var fwd: Vector3 = km.global_basis.z if km != null else Vector3.ZERO
@@ -946,7 +1299,11 @@ func _autotest_tick() -> void:
 			check(p.x > 30.6 and p.y > 0.0, "swung across the gap onto the far ledge (pos=%s)" % [p])
 		elif "--autotest-yarn" in OS.get_cmdline_user_args():
 			check(seen("Fling!"), "yarn latch flung the ball")
-	if _tick >= 900:
+	if "--autotest-balloons" in OS.get_cmdline_user_args():
+		_balloon_checks()
+	if "--autotest-knit" in OS.get_cmdline_user_args():
+		_knit_checks()
+	if _tick >= (1960 if "--autotest-yeoyo" in OS.get_cmdline_user_args() else 900) and not "--autotest-balloons" in OS.get_cmdline_user_args() and not "--autotest-taw" in OS.get_cmdline_user_args() and not "--autotest-knit" in OS.get_cmdline_user_args():
 		var args := OS.get_cmdline_user_args()
 		if "--autotest" in args:
 			check(player.deaths == 0 and seen("PERFECT"), "move check: no deaths and a PERFECT tap (deaths=%d)" % player.deaths)

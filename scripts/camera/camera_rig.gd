@@ -7,7 +7,7 @@ var target: Player
 var cam: Camera3D
 var yaw: float = 0.0
 var pitch: float = -0.32
-var distance: float = 7.5
+var distance: float = float(LookKit.cfg().camera.distance)
 var zones: Array = []
 var _shake: float = 0.0
 var _focus: Vector3 = Vector3.ZERO
@@ -24,7 +24,7 @@ var _cross: Control
 func _ready() -> void:
 	top_level = true
 	cam = Camera3D.new()
-	cam.fov = 62.0
+	cam.fov = float(LookKit.cfg().camera.fov)
 	cam.far = 500.0
 	add_child(cam)
 	cam.make_current()
@@ -42,6 +42,9 @@ func _ready() -> void:
 	add_child(_marker)
 	_marker.top_level = true
 	_marker.visible = false
+	if not bool(LookKit.cfg().camera.tilt_shift):  # off by default: it hid distance (look.json "camera.tilt_shift")
+		_build_crosshair()
+		return
 	var lens := CanvasLayer.new()  # tilt-shift: the top and bottom of the picture go soft, like a photo of a tiny model
 	lens.layer = -1
 	add_child(lens)
@@ -52,6 +55,10 @@ func _ready() -> void:
 	glass.material = _tilt
 	lens.add_child(glass)
 	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_crosshair()
+
+
+func _build_crosshair() -> void:
 	var layer := CanvasLayer.new()  # the aiming crosshair
 	add_child(layer)
 	_cross = Crosshair.new()
@@ -94,7 +101,7 @@ func _physics_process(delta: float) -> void:
 		var h: Vector3 = target.tape_heading
 		yaw = lerp_angle(yaw, atan2(-h.x, -h.z), 1.0 - exp(-4.0 * delta))
 		zone = null
-	var want_dist := 7.5
+	var want_dist := float(LookKit.cfg().camera.distance)
 	var aiming: bool = target.pin_aiming
 	_aim_k = move_toward(_aim_k, 1.0 if aiming else 0.0, delta * 6.0)
 	if aiming:
@@ -147,11 +154,12 @@ func _physics_process(delta: float) -> void:
 		off = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * _shake * 0.25
 		_shake = maxf(_shake - delta, 0.0)
 	if target.fov_kick > 0.0:  # blink punch: widen the view for a moment
-		cam.fov = 62.0 + target.fov_kick
+		cam.fov = float(LookKit.cfg().camera.fov) + target.fov_kick
 		target.fov_kick = 0.0
-	cam.fov = lerpf(cam.fov, lerpf(62.0, 55.0, _aim_k), 1.0 - exp(-10.0 * delta))
+	cam.fov = lerpf(cam.fov, lerpf(float(LookKit.cfg().camera.fov), float(LookKit.cfg().camera.aim_fov), _aim_k), 1.0 - exp(-10.0 * delta))
 	_cross.visible = _aim_k > 0.5
-	_tilt.set_shader_parameter("amount", 1.0 - 0.85 * _aim_k)  # clear view while aiming
+	if _tilt != null:
+		_tilt.set_shader_parameter("amount", 1.0 - 0.85 * _aim_k)  # clear view while aiming
 	(_cross as Crosshair).locked = target.pin_target_ok
 	cam.global_position = desired + off
 	if cam.global_position.distance_to(_focus) > 0.05:

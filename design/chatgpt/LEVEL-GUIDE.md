@@ -48,6 +48,15 @@ Spare buttons are locked unless the player has the checker piece, so don't need 
 - Difficulty rises from stage 1 to the finale, and from biome 1 to biome 5.
 - **Finale:** 7-9 sections, mixing all the biome's ideas on one giant landmark.
 
+## Biome levels use the level engine (read `design/15-level-engine.md`)
+Biome stages are JSON in `scripts/world/biomes/<biome>/level_NN_name.json`. You only author the **anchors**; the planner builds the rest of each section (stairs, long jumps, zigzags, drops, tightropes, hazard hops, curves, forks) with a rising, deterministic difficulty curve.
+- Per section: `title`, `hint` and `steps` as before: `[turn, rise, gap_factor, mode, width]`. Only `mode` (and `width` for special modes) matter now. Give a section **1-3 special-mode steps** (walk, cut, tape, swing, thread, paint, charge, roll_down, duck, scarf) and pad them with `"jump"` steps (or `"roll"` for Marble sections). The number of steps sets the section length (about 10).
+- Use `"layout"` (ring, spiral, switchback, harbour, roofs, market, zigzag, forest, ascent, descent, islands, ridge) as a hint for the path's bias; the path wanders, so don't rely on exact angles. `"round": true` favours round pads.
+- Thread sections must keep their blink geometry; the planner runs them along -Z.
+- Do not tune gaps or pad sizes per step: numbers come from `data/rules/design.json` -> `course`.
+- Course ramps by level number: biome 1 easiest to biome 5 hardest. Keep the level number in the file name.
+- Always re-run `--autotest-level N`. The route bot must finish every section, all three secrets and the continuous run with `failed=0`.
+
 ## Hubs: open exploring
 - A compact open area, about 80-120 m across, with no set route. The landmark shows from everywhere.
 - **5 doors**, each in its own mini-scene previewing that stage. Use `b.board_door(pos, level_number, title, self)`.

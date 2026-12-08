@@ -19,5 +19,27 @@
     "fixed_if_precision_ratio_above": 0.6,
     "free_if_secret_density_above": 0.5,
     "transition_time": 0.6
+  },
+  "course": {
+    "_doc": "Beat-based course planner (scripts/world/biomes/course_planner.gd, design/15-level-engine.md). Gap values are fractions of the flat jump range; the level tier (0 first biome level .. 1 last) picks the end of each ramp.",
+    "gap_start": 0.45,
+    "gap_end": [0.62, 0.8],
+    "gap_hard_cap": 0.84,
+    "pad_start": 5.0,
+    "pad_end": [3.6, 2.5],
+    "rise_start": 0.25,
+    "rise_end": [0.5, 0.8],
+    "dip": 0.18,
+    "roll_gap_cap": 0.6,
+    "roll_pad_min": 4.2,
+    "roll_rise_cap": 0.4,
+    "wander_max": 0.8,
+    "wander_relax": 0.8,
+    "wander_noise": 0.2,
+    "net_climb": { "default": 1.0, "ascent": 4.0, "spiral": 3.0, "ring": 2.5, "switchback": 3.0, "descent": -4.0, "islands": -2.5 },
+    "pad_margin": 1.0,
+    "head_clearance": 4.5,
+    "secret_distance": 8.0,
+    "balloons": { "from_section": 1, "max_per_section": 2, "clearance": 6.2, "ring_radius": 1.0 }
   }
 }

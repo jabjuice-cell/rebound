@@ -20,6 +20,7 @@ const MARBLE_RADIUS := 0.5
 const MASK_WORLD := 1
 const MASK_THIN := 4
 const MASK_HAZARD := 8
+const MASK_EYE := 32  # needle-eye gates: solid for walkers, ignored by Knit's unravelling needle
 const CHAIN_SEMITONES := [0, 2, 4, 5, 7, 9, 11, 12]
 const GOLD := Color(1.0, 0.8, 0.2)
 const PIECE_COLORS := {
@@ -37,7 +38,7 @@ const KNIT_YARN := Color(1.0, 0.5, 0.78)  # the glowing glass thread
 ## What each character can do. Knit: fast and far. Dama: careful and precise. Taw: the old all-rounder.
 const CHARACTER_MOVES := {
 	"knit": ["charge", "swing", "pins"],
-	"yeoyo": ["charge", "swing", "pins"],  # Yeo-Yo: Knit's exact moveset (and tuning), a yo-yo to look at
+	"yeoyo": ["swing", "pins", "punch"],  # Yeo-Yo: Knit's moves (no ball dash) plus X = Punch, a rolled-jump latch, a hook, hover and reel
 	"button": ["blink", "checker", "charge"],
 	"taw": ["blink", "checker", "charge"],
 }
@@ -88,6 +89,23 @@ var _tape_target: Vector3 = Vector3.ZERO
 var _tape_has_target: bool = false
 var _tape_t: float = 0.0
 var pin_pos: Vector3 = Vector3.ZERO
+# Knit's needle: X thrust, RT spear in the air, RT held on the ground = unravel (a yarn ball steered like tape)
+var needle_ext: float = 0.0  # how far the thrust needle is out right now
+var _needle_t: float = -1.0
+var _needle_cd: float = 0.0
+var _needle_dir: Vector3 = Vector3.FORWARD
+var _k_rt_prev: bool = false
+var unravelling: bool = false
+var ur_head: Vector3 = Vector3.ZERO
+var ur_heading: Vector3 = Vector3.FORWARD
+var ur_points: Array = []
+var ur_used: float = 0.0
+var ur_scale: float = 1.0
+var _ur_start: Vector3 = Vector3.ZERO
+var _ur_guide: Array = []
+var _ur_gi: int = 0
+var _needle_node: Node3D
+var _yarn_line: MeshInstance3D
 var swing_radius: float = 2.0
 var swing_dir: float = 1.0
 var latch_range: float = 4.5
@@ -192,6 +210,25 @@ var late_n: Vector3 = Vector3.ZERO
 var late_collider: Object = null
 var perfect_chain: int = 0
 var king_cooldown: float = 0.0
+# Yeo-Yo only: Punch (X), the roll latch (stay rolled after a rolled jump), the hook (RT in the air) and the B tap-blink.
+var _ram_t := 0.0
+var _ram_cd := 0.0
+var _ram_dir := Vector3.FORWARD
+var _roll_latched := false
+var _rt_edge := false  # RT went down this tick (Taw's air charge, Yeo-Yo's hook / reel)
+var _tick := 0  # physics ticks since spawn: the seed of Yeo-Yo's deterministic ball wobble
+var _wobble := 0.0  # -1..1, Yeo-Yo's ball wobble this tick (also drives the wobble visual)
+var _bounce_armed := false  # Taw: launched from the air, the next floor landing can be a combo bounce
+var _bounce_off_t := -1.0
+var _sleep_ok := false  # Yeo-Yo: a double jump or a fling lets him hover once
+var _sleeping := false
+var _sleep_t := 0.0
+var _taw_stretch := 0.0
+var _reel_ok := false  # Yeo-Yo: one reel boost after each fling
+var _hook_used := false
+var _rt_prev := false
+var _b_pend := false
+var _b_pend_t := 0.0
 var invuln: float = 0.0
 var freeze_ticks: int = 0
 var blink_buffer: float = 0.0  # a B press during the cooldown fires as soon as it's ready
@@ -296,7 +333,7 @@ func _ready() -> void:
 	add_to_group("player")
 	_load_tuning()
 	collision_layer = 2
-	collision_mask = MASK_WORLD | MASK_THIN
+	collision_mask = MASK_WORLD | MASK_THIN | MASK_EYE
 	floor_snap_length = 0.3
 	floor_max_angle = deg_to_rad(50.0)
 	_capsule.radius = FOOT_RADIUS
@@ -386,7 +423,8 @@ func _load_tuning() -> void:
 	checker_lead = checker.get("air_drop_lead_time", 0.12)
 	kinged_mult = checker.get("kinged_jump_mult", 1.4)
 	_base_tuning = {"roll_max_speed": roll_max_speed, "roll_accel": roll_accel, "turn_rate": turn_rate,
-		"launch_min": launch_min, "launch_max": launch_max, "ac_min": ac_min, "ac_max": ac_max}
+		"launch_min": launch_min, "launch_max": launch_max, "ac_min": ac_min, "ac_max": ac_max,
+		"brake_angle_deg": st.get("brake_angle_deg", 130.0)}
 	_apply_character_tuning()
 
 
@@ -399,8 +437,11 @@ func _apply_character_tuning() -> void:
 		return
 	var c: Dictionary = Rules.physics.get("characters", {}).get("knit" if character == "yeoyo" else character, {})
 	roll_max_speed = _base_tuning["roll_max_speed"] * float(c.get("roll_speed_mult", 1.0))
-	roll_accel = _base_tuning["roll_accel"] * float(c.get("roll_accel_mult", 1.0))
-	turn_rate = _base_tuning["turn_rate"] * float(c.get("turn_mult", 1.0))
+	var t: Dictionary = Rules.physics.get("taw", {}) if character == "taw" else {}  # Taw: instant direction changes
+	var y: Dictionary = Rules.physics.get("yeoyo", {}) if character == "yeoyo" else {}  # Yeo-Yo: a sluggish, wide-turning ball
+	roll_accel = _base_tuning["roll_accel"] * float(c.get("roll_accel_mult", 1.0)) * float(t.get("accel_mult", 1.0)) * float(y.get("ball_accel_mult", 1.0))
+	turn_rate = _base_tuning["turn_rate"] * float(c.get("turn_mult", 1.0)) * float(t.get("turn_mult", 1.0)) * float(y.get("ball_turn_mult", 1.0))
+	brake_angle = deg_to_rad(float(t.get("brake_angle_deg", _base_tuning["brake_angle_deg"])))
 	var cm := float(c.get("charge_mult", 1.0))
 	launch_min = _base_tuning["launch_min"] * cm
 	launch_max = _base_tuning["launch_max"] * cm
@@ -412,8 +453,13 @@ func _apply_character_tuning() -> void:
 
 func _physics_process(delta: float) -> void:
 	var f := input_source.sample()
+	var rt_phys := f.curl_held  # the physical RT / Shift (Knit's needle moves; he curls with RB only)
+	var k_edge := rt_phys and not _k_rt_prev
+	_k_rt_prev = rt_phys
 	if f.curl_toggle_pressed and not pin_aiming:
 		curl_toggled = not curl_toggled  # RB: ball mode on / off
+	if character == "knit":
+		f.curl_held = curl_toggled
 	if curl_toggled:
 		f.curl_held = true
 	if _curl_block:  # RT just fired a pin: ignore it until released
@@ -421,16 +467,33 @@ func _physics_process(delta: float) -> void:
 			f.curl_held = false
 		else:
 			_curl_block = false
+	var rt_raw := f.curl_held
+	var rt_edge := rt_raw and not _rt_prev
+	_rt_prev = rt_raw
+	_rt_edge = rt_edge
+	if character == "taw":
+		f.curl_held = true  # Taw never uncurls: RT only matters for the air charge
+	if character == "yeoyo" and _roll_latched:
+		if not rt_raw and f.jump_pressed:  # A after a rolled jump: unroll (the foot / pop code below does the rest)
+			_roll_latched = false
+			if is_on_floor():
+				jump_buffer = jump_buffer_time
+		else:
+			f.curl_held = true
+	elif character != "yeoyo":
+		_roll_latched = false
 	if freeze_ticks > 0:  # hit-stop after a perfect wall crack
 		freeze_ticks -= 1
 		return
 	if f.restart:
 		die()
 		return
+	_tick += 1
 	_tick_timers(delta)
 	_knit_extras(delta)
 	_pin_upkeep(delta)
 	_update_pin_aim(f)
+	_needle_tick(delta)
 	if zip_ticks > 0:
 		if f.jump_pressed:  # presses during the blink are kept and fire the moment it ends
 			jump_buffer = jump_buffer_time
@@ -449,6 +512,14 @@ func _physics_process(delta: float) -> void:
 	if taping:
 		_tape_step(f, delta)
 		return
+	if unravelling:
+		_unravel_step(f, rt_phys, delta)
+		return
+	if character == "knit" and k_edge and not latched and not charging and form == Form.FOOT:
+		if is_on_floor():
+			_start_unravel()
+			return
+		_throw_spear(f)
 	if f.y_pressed and form == Form.FOOT and not is_on_floor() and not latched:
 		_pawn_move(f)  # Y in the air: side-hop or stamp
 	elif f.y_pressed and dispenser != null and form == Form.FOOT:
@@ -474,8 +545,21 @@ func _physics_process(delta: float) -> void:
 	elif wheel_open:
 		wheel_open = false
 		select_tool(TOOLS[wheel_pick])
+	if character == "yeoyo":
+		if is_on_floor():
+			_hook_used = false
+		if f.checker_pressed:  # X is Punch for Yeo-Yo (nothing else)
+			if _ram_cd <= 0.0 and not latched and not charging:
+				_start_ram()
+			f.checker_pressed = false
+			f.checker_held = false
+		if _ram_t > 0.0:
+			_ram_step(delta)
+			return
 	if latched:
 		var hold := f.checker_held and (latch_mode == "yank" or form == Form.MARBLE or latch_mode == "pendulum")
+		if character == "yeoyo":
+			hold = rt_raw  # the hook holds while RT is held
 		if not hold or (form == Form.FOOT and latch_mode == "orbit"):
 			_release_latch()
 		else:
@@ -486,9 +570,23 @@ func _physics_process(delta: float) -> void:
 		if latched:
 			_latched_step(f, delta)
 			return
+	elif character == "yeoyo" and rt_edge and _roll_latched and form == Form.MARBLE and not is_on_floor() and (not _hook_used or _reel_ok):
+		if not _hook_used:
+			_hook_used = true  # one hook attempt per jump (a fling gives it back)
+			_try_latch()
+		if latched:
+			_reel_ok = false
+			_latched_step(f, delta)
+			return
+		if _reel_ok:  # no hook in range: reel the cord back for one boost
+			_reel_ok = false
+			velocity.y = maxf(velocity.y, 0.0) + Rules.jump_velocity * float(Rules.physics.get("yeoyo", {}).get("reel_boost", 0.8))
+			_fx_ring(global_position, Color(0.96, 0.9, 0.74, 0.9), 2.0, 0.3)
+			_play(_snd_whizz, 1.6, -8.0)
+			_say("Reel!", Color(0.96, 0.9, 0.74))
 	if pin_aiming and (form != Form.FOOT or f.b_pressed or pin_out or tool != "pins"):
 		pin_aiming = false  # blinking or switching tools stops aiming
-	if form == Form.FOOT and tool == "pins" and not pin_out and (pin_aiming or f.checker_pressed):
+	if character != "knit" and form == Form.FOOT and tool == "pins" and not pin_out and (pin_aiming or f.checker_pressed):
 		# X = aim: the camera comes in over the shoulder and looks anywhere. RT fires at the crosshair, X again stops.
 		if pin_aiming and f.checker_pressed:
 			pin_aiming = false
@@ -514,10 +612,14 @@ func _physics_process(delta: float) -> void:
 				facing = cf.normalized()
 			_check_landing()
 			return
+	if character == "yeoyo" and _sleep_step(f, delta):
+		return
+	if character == "taw" and f.checker_pressed and not is_on_floor() and stamp_ready and not stamping and not charging:
+		_taw_slam()  # X in the air: Slam (tentative)
 	if form == Form.FOOT:
-		if f.checker_pressed and _use_tool():  # X uses the selected tool (an overhead pin to hang from came first)
+		if f.checker_pressed and _use_tool(f):  # X uses the selected tool (an overhead pin to hang from came first)
 			return
-		if f.b_pressed:  # B always blinks
+		if f.b_pressed and character != "yeoyo":  # B always blinks (Yeo-Yo only blinks while rolled)
 			blink_buffer = 0.15
 		if blink_buffer > 0.0 and king_cooldown <= 0.0:
 			blink_buffer = 0.0
@@ -526,6 +628,8 @@ func _physics_process(delta: float) -> void:
 				return
 		_physics_foot(f, delta)
 	else:
+		if (character == "yeoyo" or character == "taw") and _marble_blink(f):
+			return
 		_physics_marble(f, delta)
 	_check_landing()
 
@@ -537,6 +641,11 @@ func _process(delta: float) -> void:
 
 func _tick_timers(delta: float) -> void:
 	king_cooldown = maxf(king_cooldown - delta, 0.0)
+	_ram_cd = maxf(_ram_cd - delta, 0.0)
+	if _bounce_off_t > 0.0:
+		_bounce_off_t -= delta
+		if _bounce_off_t <= 0.0:
+			_bounce_armed = false
 	blink_buffer = maxf(blink_buffer - delta, 0.0)
 	_air_jump_buf = maxf(_air_jump_buf - delta, 0.0)
 	_brake_fx_t = maxf(_brake_fx_t - delta, 0.0)
@@ -612,6 +721,8 @@ func _physics_foot(f: InputFrame, delta: float) -> void:
 		jump_buffer = 0.0
 		_air_jump_buf = 0.0
 		_combo("double")
+		if character == "yeoyo":
+			_sleep_ok = true  # hold A at the top to hover
 		jump_cut_done = false
 		_burst(global_position - Vector3.UP * 0.8, Color(1, 1, 1, 0.8), 1.4)
 		_play(_snd_crack, 1.5, -16.0)
@@ -631,6 +742,13 @@ func _physics_foot(f: InputFrame, delta: float) -> void:
 
 func _physics_marble(f: InputFrame, delta: float) -> void:
 	var on_floor := is_on_floor()
+	if stamping:  # Taw's Slam: straight down, shockwave on landing
+		if on_floor:
+			_stamp_land()
+		else:
+			velocity = Vector3(0.0, -float(Rules.physics.get("pawn_moves", {}).get("tap_down", {}).get("speed", 25.0)), 0.0)
+			move_and_slide()
+			return
 
 	# A tap just AFTER an impact also counts as a perfect.
 	if late_t >= 0.0:
@@ -662,11 +780,14 @@ func _physics_marble(f: InputFrame, delta: float) -> void:
 			glide_t = 0.0  # a dash keeps its flat flight for the ledge it rolls off
 		if f.jump_pressed:
 			velocity.y = Rules.jump_velocity  # the Marble can jump too
+			if character == "yeoyo":
+				_roll_latched = true  # stays rolled after RT is released, until A is pressed again
 			_play(_snd_crack, 1.2, -14.0)
 		_roll(f, delta)
-		if f.b_pressed or (f.checker_pressed and not can("swing")):  # B (or X, if X isn't the swing) charges
+		if character != "taw" and can("charge") and (f.b_pressed or (f.checker_pressed and not can("swing"))):  # B (or X, if X isn't the swing) charges
 			_charge_begin(true)
 	else:
+		_wobble = 0.0
 		_air_marble(f, delta)
 
 	var v_before := velocity
@@ -680,6 +801,12 @@ func _roll(f: InputFrame, delta: float) -> void:
 	var along := gvec - n * gvec.dot(n)
 	velocity += along * slope_gain * delta
 	_steer(_wish_dir(f.move), delta, 1.0, along.length() > 0.8)
+	if character == "yeoyo":  # the wobble: a deterministic pseudo-random sideways nudge (tick counter only)
+		var tk := float(_tick)
+		_wobble = sin(tk * 0.09) * 0.5 + sin(tk * 0.231 + 1.7) * 0.3 + sin(tk * 0.517 + 4.1) * 0.2
+		var wf := Vector3(velocity.x, 0.0, velocity.z)
+		if wf.length() > 1.0:
+			velocity += Vector3.UP.cross(wf.normalized()) * _wobble * float(Rules.physics.get("yeoyo", {}).get("wobble_accel", 30.0)) * delta
 	if _floor_in_group("felt"):
 		velocity = velocity.move_toward(Vector3.ZERO, 25.0 * delta)
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
@@ -690,6 +817,90 @@ func _roll(f: InputFrame, delta: float) -> void:
 
 
 # ---------------------------------------------------------------- pin swing (Knit)
+
+## Yeo-Yo's X: a quick shove forward. Every balloon in the front cone within ram_radius is knocked away and stunned.
+func _start_ram() -> void:
+	var c: Dictionary = Rules.physics.get("yeoyo", {})
+	_ram_t = float(c.get("ram_time", 0.18))
+	_ram_cd = float(c.get("ram_cooldown", 0.5))
+	_ram_dir = Vector3(facing.x, 0.0, facing.z).normalized() if Vector3(facing.x, 0.0, facing.z).length() > 0.01 else Vector3.FORWARD
+	var cos_half := cos(deg_to_rad(float(c.get("ram_cone", 100.0)) * 0.5))
+	for n in get_tree().get_nodes_in_group("balloon"):
+		var bl := n as Node3D
+		if bl == null or bl.get("burst"):
+			continue
+		var to := bl.global_position - global_position
+		var flat := Vector3(to.x, 0.0, to.z)
+		if to.length() > float(c.get("ram_radius", 3.2)) or (flat.length() > 0.3 and flat.normalized().dot(_ram_dir) < cos_half):
+			continue
+		var away := (flat.normalized() if flat.length() > 0.05 else _ram_dir) + Vector3.UP * 0.25
+		bl.call("knock", away, float(c.get("ram_knock", 14.0)))
+	_fx_ring(global_position + _ram_dir * 0.8, Color(1.0, 0.8, 0.4, 0.8), 2.2, 0.3)
+	_play(_snd_crack, 0.8, -6.0)
+
+
+func _ram_step(delta: float) -> void:
+	var c: Dictionary = Rules.physics.get("yeoyo", {})
+	_ram_t -= delta
+	velocity.x = _ram_dir.x * float(c.get("ram_speed", 10.0))
+	velocity.z = _ram_dir.z * float(c.get("ram_speed", 10.0))
+	velocity.y = maxf(velocity.y - Rules.gravity_down * delta, -max_fall)
+	facing = _ram_dir
+	move_and_slide()
+	if _ram_t <= 0.0:
+		var hv := Vector3(velocity.x, 0.0, velocity.z).limit_length(run_speed if form == Form.FOOT else roll_max_speed)
+		velocity = Vector3(hv.x, velocity.y, hv.z)
+	_check_landing()
+
+
+## Yeo-Yo and Taw, as the ball: B blinks (a press during the cooldown fires when it's ready). True on the tick a blink starts.
+func _marble_blink(f: InputFrame) -> bool:
+	if f.b_pressed:
+		blink_buffer = 0.15
+	if blink_buffer > 0.0 and king_cooldown <= 0.0:
+		blink_buffer = 0.0
+		_end_charge()
+		_king_blink(f)
+		return zip_ticks > 0
+	return false
+
+
+## Yeo-Yo's air hover ("sleep"): after a double jump or a fling, hold A at the top to spin in place and hang.
+func _sleep_step(f: InputFrame, delta: float) -> bool:
+	if is_on_floor() or latched:
+		_sleeping = false
+		return false
+	var c: Dictionary = Rules.physics.get("yeoyo", {})
+	if not _sleeping:
+		if not (_sleep_ok and f.jump_held and velocity.y <= 0.5):
+			return false
+		_sleeping = true
+		_sleep_ok = false  # once per airtime
+		_sleep_t = 0.0
+		_say("Zzz...", Color(0.7, 0.8, 1.0))
+	_sleep_t += delta
+	if not f.jump_held or _sleep_t >= float(c.get("sleep_time", 1.2)):
+		_sleeping = false
+		return false
+	var hv := Vector3(velocity.x, 0.0, velocity.z).move_toward(Vector3.ZERO, 14.0 * delta)
+	velocity = Vector3(hv.x, -float(c.get("sleep_sink", 0.4)), hv.z)
+	move_and_slide()
+	_check_landing()
+	return true
+
+
+## Taw's X in the air: the Pawn's Tap Down stamp as the ball (tentative move).
+func _taw_slam() -> void:
+	stamp_ready = false
+	stamping = true
+	_end_charge()
+	dash_t = 0.0
+	glide_t = 0.0
+	tapped = false
+	velocity = Vector3(0.0, -float(Rules.physics.get("pawn_moves", {}).get("tap_down", {}).get("speed", 25.0)), 0.0)
+	_play(_snd_crack, 0.8, -12.0)
+	_combo("stamp")
+
 
 func _try_latch() -> void:
 	var best: Node3D = null
@@ -804,6 +1015,10 @@ func _release_latch() -> void:
 	if latch_mode == "pendulum":
 		velocity *= 1.35  # a strong fling off the swing
 	_refill_air()  # a fling gives you every move back
+	if character == "yeoyo":
+		_sleep_ok = true  # hover, reel and hook again
+		_reel_ok = true
+		_hook_used = false
 	_combo("swing")
 	_play(_snd_crack, 1.6, -8.0)
 	_say("Fling! %d m/s" % int(Vector3(velocity.x, 0.0, velocity.z).length()), KNIT_YARN)
@@ -850,6 +1065,9 @@ func set_character(id: String) -> void:
 		return
 	character = id
 	latched = false
+	_roll_latched = false
+	_ram_t = 0.0
+	_b_pend = false
 	if _visual != null:
 		_visual.queue_free()
 	_hips.clear()
@@ -859,6 +1077,8 @@ func set_character(id: String) -> void:
 	_build_character()
 	_apply_character_tuning()
 	_apply_piece_color()
+	if id == "taw" and _shape != null:
+		_set_form(Form.MARBLE, true)  # Taw is always the ball
 	_animate_form(true)
 	if _yarn != null:
 		var cord := character == "yeoyo"
@@ -1030,11 +1250,13 @@ func _rebuild_visuals() -> void:
 
 
 ## X on foot: use the selected tool. True if the tick is used up (the tape starts).
-func _use_tool() -> bool:
+func _use_tool(f: InputFrame) -> bool:
 	match tool:
 		"pins":
 			if pin_out:
 				_recall_pin()
+			elif character == "knit":
+				_needle_thrust(f)
 		"buttons":
 			_checker_drop()
 		"tape":
@@ -1174,6 +1396,276 @@ func give_pin() -> void:
 	pin_out = false
 	_pin_far_t = 0.0
 	status_changed.emit()
+
+
+# ---------------------------------------------------------------- Knit's needle
+
+func _knit_cfg() -> Dictionary:
+	return Rules.physics.get("knit", {})
+
+
+## X: thrust the needle a short way (stick direction, else facing) and draw it back. Bursts balloons on the way.
+func _needle_thrust(f: InputFrame) -> void:
+	if _needle_cd > 0.0 or _needle_t >= 0.0:
+		return
+	var d := _wish_dir(f.move)
+	d.y = 0.0
+	_needle_dir = d.normalized() if d.length() > 0.2 else facing
+	facing = _needle_dir
+	_needle_t = 0.0
+	_needle_cd = float(_knit_cfg().get("needle_cooldown", 0.5))
+	_play(_snd_crack, 2.2, -8.0)
+
+
+## Each tick: the thrust needle's out-and-back (pops balloons on its path), and the yarn trailing a flying spear.
+func _needle_tick(delta: float) -> void:
+	_needle_cd = maxf(_needle_cd - delta, 0.0)
+	if unravelling:
+		return
+	var o := global_position + Vector3.UP * 0.1
+	var pts: Array = []
+	var tip := o
+	if _needle_t >= 0.0:
+		var k := _knit_cfg()
+		var dur := float(k.get("needle_time", 0.25))
+		var reach := float(k.get("needle_range", 3.5))
+		var ex: Array[RID] = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + _needle_dir * reach, MASK_WORLD, ex))
+		if not hit.is_empty():
+			reach = o.distance_to(hit["position"])
+		_needle_t += delta
+		needle_ext = reach * sin(PI * clampf(_needle_t / dur, 0.0, 1.0))
+		tip = o + _needle_dir * needle_ext
+		LevelBuilder.Balloon.pop_along(get_tree(), o, tip)
+		pts = [o, tip]
+		if _needle_t >= dur:
+			_needle_t = -1.0
+			needle_ext = 0.0
+	else:
+		needle_ext = 0.0
+		var flying := _live_node("thrown_pin")
+		if pin_out and flying != null:
+			tip = flying.global_position
+			pts = [o, tip]
+	_knit_visuals(pts, tip, tip - o)
+
+
+## The needle model at the tip and a yarn line along `pts` (empty hides both).
+func _knit_visuals(pts: Array, tip: Vector3, dir: Vector3) -> void:
+	if not is_instance_valid(_yarn_line):
+		_yarn_line = MeshInstance3D.new()
+		_yarn_line.top_level = true
+		_yarn_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_yarn_line.material_override = _yarn_material()
+		add_child(_yarn_line)
+		_needle_node = Node3D.new()
+		_needle_node.top_level = true
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.025
+		cm.bottom_radius = 0.025
+		cm.height = 0.9
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.rotation.x = PI * 0.5
+		mi.position.z = 0.45
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.85, 0.87, 0.92)
+		m.metallic = 0.8
+		m.roughness = 0.25
+		mi.material_override = m
+		_needle_node.add_child(mi)
+		add_child(_needle_node)
+	(_yarn_line.material_override as StandardMaterial3D).albedo_color = yarn_col
+	var show := pts.size() >= 2
+	_yarn_line.visible = show
+	_needle_node.visible = show
+	if not show:
+		return
+	_yarn_line.global_transform = Transform3D.IDENTITY
+	_yarn_line.mesh = _yarn_tube(pts, 0.04)
+	if dir.length() > 0.01:
+		_needle_node.global_transform = Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP if absf(dir.normalized().y) < 0.95 else Vector3.RIGHT), tip)
+
+
+func _yarn_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = yarn_col
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+
+## A thin square tube along the points: the yarn.
+static func _yarn_tube(points: Array, r: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 0
+	for i in points.size() - 1:
+		var a: Vector3 = points[i]
+		var b: Vector3 = points[i + 1]
+		if a.distance_to(b) < 0.001:
+			continue
+		var d := (b - a).normalized()
+		var u := d.cross(Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).normalized() * r
+		var v := d.cross(u).normalized() * r
+		var c := [u + v, u - v, -u - v, -u + v]
+		for k in 4:
+			for q in [a + c[k], b + c[k], b + c[(k + 1) % 4], a + c[k], b + c[(k + 1) % 4], a + c[(k + 1) % 4]]:
+				st.add_vertex(q)
+				n += 1
+	if n == 0:
+		return null
+	st.generate_normals()
+	return st.commit()
+
+
+## RT in the air: throw the needle like a spear (an upward arc). It sticks into soft / felt and bursts balloons.
+func _throw_spear(f: InputFrame) -> void:
+	var level := get_tree().get_first_node_in_group("level")
+	if level == null or pin_out:
+		return
+	var k := _knit_cfg()
+	var d := _wish_dir(f.move)
+	d.y = 0.0
+	d = d.normalized() if d.length() > 0.2 else facing
+	facing = d
+	var speed := float(k.get("spear_speed", 32.0))
+	level.call("fire_pin", global_position + Vector3.UP * 0.45 + d * 0.6, d * speed + Vector3.UP * speed * float(k.get("spear_arc", 0.25)))
+	pin_out = true
+	_play(_snd_crack, 2.6, -8.0)
+	status_changed.emit()
+
+
+## RT held on the ground: Knit unravels into a yarn ball and the needle leads, steered like the sticky tape.
+func _start_unravel() -> void:
+	unravelling = true
+	_ur_start = global_position
+	_set_form(Form.MARBLE, true)
+	velocity = Vector3.ZERO
+	ur_heading = Vector3(facing.x, 0.0, facing.z).normalized() if Vector2(facing.x, facing.z).length() > 0.01 else Vector3.FORWARD
+	ur_head = global_position + ur_heading * 0.6
+	ur_points = [global_position]
+	ur_used = 0.6
+	ur_scale = 1.0
+	_ur_guide = []
+	_ur_gi = 0
+	_say("Unravelling: steer the needle, let go of RT to ravel back", yarn_col)
+
+
+func _unravel_step(f: InputFrame, rt_held: bool, delta: float) -> void:
+	var k := _knit_cfg()
+	velocity = Vector3.ZERO
+	if not rt_held:
+		_ravel_at(ur_head)
+		return
+	var ex: Array[RID] = [get_rid()]
+	var space := get_world_3d().direct_space_state
+	var guided := not _ur_guide.is_empty()
+	if guided:  # threading guide holes: the yarn steers itself along their line
+		var want: Vector3 = _ur_guide[_ur_gi] - ur_head
+		want.y = 0.0
+		if want.length() < 0.25:
+			_ur_gi += 1
+			if _ur_gi >= _ur_guide.size():
+				_ur_guide = []
+				guided = false
+			else:
+				want = _ur_guide[_ur_gi] - ur_head
+				want.y = 0.0
+		if guided:
+			ur_heading = want.normalized()
+	if not guided:
+		ur_heading = ur_heading.rotated(Vector3.UP, -f.move.x * float(k.get("thread_turn_rate", 2.4)) * delta).normalized()
+		_ur_try_guide(float(k.get("guide_radius", 0.6)))
+	var step := ur_heading * float(k.get("thread_speed", 6.0)) * delta
+	if not guided:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(ur_head, ur_head + ur_heading * 0.4, MASK_WORLD, ex))
+		if not hit.is_empty():
+			var c := hit["collider"] as Node
+			if c != null and (c.is_in_group("soft") or c.is_in_group("felt")):  # the needle sticks: ravel here
+				ur_head = hit["position"]
+				_ravel_at(hit["position"] - ur_heading * (FOOT_RADIUS + 0.15))
+				return
+			step = Vector3.ZERO  # a hard wall: the needle waits for you to steer away
+	ur_head += step
+	ur_used += step.length()
+	if ur_head.distance_to(ur_points.back()) >= 0.3:
+		ur_points.append(ur_head)
+	ur_scale = lerpf(1.0, float(k.get("min_scale", 0.45)), clampf(ur_used / float(k.get("yarn_length", 18.0)), 0.0, 1.0))
+	global_position = _ur_ball_pos(float(k.get("ball_lag", 1.2)))
+	_knit_visuals(ur_points + [ur_head], ur_head, ur_heading)
+	if ur_used >= float(k.get("yarn_length", 18.0)):
+		_end_unravel(_ur_start, "Out of yarn: back where you started")
+
+
+## The ball sits `lag` metres back along the yarn from the needle head.
+func _ur_ball_pos(lag: float) -> Vector3:
+	var poly := ur_points + [ur_head]
+	var total := 0.0
+	for i in poly.size() - 1:
+		total += (poly[i] as Vector3).distance_to(poly[i + 1])
+	var s := maxf(total - lag, 0.0)
+	for i in poly.size() - 1:
+		var a: Vector3 = poly[i]
+		var b: Vector3 = poly[i + 1]
+		var l := a.distance_to(b)
+		if s <= l or i == poly.size() - 2:
+			return a.lerp(b, clampf(s / maxf(l, 0.001), 0.0, 1.0))
+		s -= l
+	return ur_head
+
+
+## Entering the first of a row of guide holes hands the steering to the yarn.
+func _ur_try_guide(radius: float) -> void:
+	for n in get_tree().get_nodes_in_group("guide_hole"):
+		if int(n.get_meta("index", -1)) != 0:
+			continue
+		var p := (n as Node3D).global_position
+		if Vector2(p.x - ur_head.x, p.z - ur_head.z).length() < radius and absf(p.y - ur_head.y) < 0.8:
+			_ur_guide = n.get_meta("chain")
+			_ur_gi = 1
+			if _ur_guide.size() < 2:
+				_ur_guide = []
+			return
+
+
+## Let go of RT or the needle stuck: Knit ravels back into a bear at `spot`, if there is floor and standing room; else he goes home.
+func _ravel_at(spot: Vector3) -> void:
+	var drop := float(_knit_cfg().get("ravel_drop", 1.5))
+	var ex: Array[RID] = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 0.3, spot + Vector3.DOWN * (drop + 0.3), MASK_WORLD, ex))
+	if not hit.is_empty() and hit["normal"].y > 0.7:
+		var at: Vector3 = hit["position"] + Vector3.UP * (FOOT_HEIGHT * 0.5 + 0.02)
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = _capsule
+		q.transform = Transform3D(Basis.IDENTITY, at)
+		q.collision_mask = MASK_WORLD | MASK_EYE
+		q.exclude = ex
+		if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			_end_unravel(at, "Ravelled!")
+			return
+	_end_unravel(_ur_start, "No room to ravel: back where you started")
+
+
+func _end_unravel(at: Vector3, msg: String) -> void:
+	var heading := ur_heading
+	_cancel_unravel()
+	_set_form(Form.FOOT)
+	global_position = at
+	velocity = Vector3.ZERO
+	facing = heading
+	_knit_visuals([], at, Vector3.ZERO)
+	_fx_ring(at - Vector3.UP * (FOOT_HEIGHT * 0.5 - 0.05), Color(yarn_col, 0.9), 1.6, 0.3)
+	_say(msg, yarn_col)
+
+
+func _cancel_unravel() -> void:
+	unravelling = false
+	ur_scale = 1.0
+	ur_points = []
+	_ur_guide = []
+	_needle_t = -1.0
+	if is_instance_valid(_yarn_line):
+		_knit_visuals([], Vector3.ZERO, Vector3.ZERO)
 
 
 func _start_tape() -> void:
@@ -1424,7 +1916,7 @@ func _steer(wish: Vector3, delta: float, strength: float, on_slope: bool = false
 
 
 func _air_marble(f: InputFrame, delta: float) -> void:
-	if f.b_pressed and charge_ready and can("charge"):
+	if (_rt_edge if character == "taw" else f.b_pressed) and charge_ready and can("charge"):  # Taw: RT charges in the air, B blinks
 		_charge_begin(false)
 		_charge_update(f, delta, false)
 		return
@@ -1475,6 +1967,8 @@ func _charge_update(f: InputFrame, delta: float, on_floor: bool) -> void:
 	else:
 		velocity = velocity.lerp(charge_entry * ac_keep, 1.0 - exp(-12.0 * delta))
 		velocity.y -= Rules.gravity_down * ac_gravity * delta
+		if character == "taw" and not charge_on_ground:  # Taw hangs: never rises, sinks very slowly
+			velocity.y = -float(Rules.physics.get("taw", {}).get("charge_fall_speed", 1.2))
 	# horizontal aim only
 	var wish := _wish_dir(f.move)
 	if wish.length() > 0.2:
@@ -1487,10 +1981,12 @@ func _charge_update(f: InputFrame, delta: float, on_floor: bool) -> void:
 	var t := clampf(charge_t / full, 0.0, 1.0)
 	var speed := lerpf(launch_min, launch_max, t) if charge_on_ground else lerpf(ac_min, ac_max, t)
 	_show_charge(charge_dir, t, speed)
-	if not (f.b_held or (f.checker_held and not can("swing"))):  # no auto-launch: you choose the moment
+	var held := _rt_prev if character == "taw" else (f.b_held or (f.checker_held and not can("swing")))
+	if not held:  # no auto-launch: you choose the moment
 		velocity = charge_dir * speed
 		if not charge_on_ground:
 			dash_t = dash_time
+			_bounce_armed = character == "taw"  # land and tap A in time: the combo bounce
 			_combo("charge")
 		glide_t = glide_time
 		_end_charge()
@@ -1527,8 +2023,11 @@ func _marble_contacts(v_before: Vector3, was_on_floor: bool) -> void:
 		return
 	if was_on_floor and best_n.y > 0.7:
 		return  # just rolling
-	if best_vn > -2.0:
+	var armed_floor := _bounce_armed and best_n.y > 0.7
+	if best_vn > -2.0 and not armed_floor:
 		return  # grazing touch
+	if armed_floor:
+		_bounce_off_t = tap_after + 0.05
 	var was_dashing := dashing()
 	dash_t = 0.0
 	glide_t = 0.0
@@ -1635,6 +2134,13 @@ func _rebound(v_in: Vector3, n: Vector3, grade: Grade, collider: Object) -> void
 		out.y = maxf(out.y, sqrt(2.0 * Rules.gravity_up * jelly_min_apex))  # jelly bounces the Marble high
 		apex_cap = jelly_max_apex
 	out.y = minf(out.y, sqrt(2.0 * Rules.gravity_up * apex_cap))
+	if _bounce_armed and not is_wall and grade == Grade.PERFECT and not jelly:  # Taw's combo bounce
+		_bounce_armed = false
+		out.y = Rules.jump_velocity * float(Rules.physics.get("taw", {}).get("bounce_jump_mult", 1.6))
+		var ring := _fx_ring(global_position - Vector3.UP * (MARBLE_RADIUS - 0.04), Color(1.0, 0.85, 0.25, 0.95), 4.5, 0.6)
+		if ring != null:
+			ring.add_to_group("bounce_ring")
+		_say("BOUNCE!", GOLD)
 	if out.length() > max_speed:
 		out = out.normalized() * max_speed
 	velocity = out
@@ -1920,11 +2426,18 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	_hop_t = 0.0
 	combo_n = 0
 	pin_aiming = false
+	_cancel_unravel()
 	_set_form(Form.FOOT, true)
 	global_transform = xf
+	if character == "taw":
+		_set_form(Form.MARBLE, true)
 	velocity = Vector3.ZERO
 	facing = -xf.basis.z
 	_end_charge()
+	_bounce_armed = false
+	_sleeping = false
+	_sleep_ok = false
+	_reel_ok = false
 	dash_t = 0.0
 	glide_t = 0.0
 	tapped = false
@@ -1938,6 +2451,10 @@ func respawn(xf: Transform3D, stack: int) -> void:
 	jump_buffer = 0.0
 	_refill_air()
 	latched = false
+	_roll_latched = false
+	_hook_used = false
+	_ram_t = 0.0
+	_b_pend = false
 	curl_toggled = false
 	wheel_open = false
 	pin_out = false
@@ -1999,6 +2516,8 @@ func _refill_air() -> void:
 	pop_ready = true
 	hop_ready = true
 	stamp_ready = true
+	_sleep_ok = false
+	_sleeping = false
 
 
 ## Y in the air. Stick held: En Passant, a quick sideways (any way) hop with a little lift. Stick neutral: Tap Down,
@@ -3162,32 +3681,20 @@ func _build_yeoyo() -> void:
 	var rim := CylinderMesh.new()
 	rim.top_radius = r
 	rim.bottom_radius = r
-	rim.height = 0.16
+	rim.height = 0.205  # the two halves meet at the middle: one unbroken disc, so the face has no groove across it
 	rim.radial_segments = 40
 	var dome := SphereMesh.new()
 	dome.radius = r
 	dome.height = r * 2.0
 	dome.radial_segments = 40
 	dome.rings = 20
-	var band := CylinderMesh.new()  # the turquoise rim band
-	band.top_radius = r + 0.012
-	band.bottom_radius = r + 0.012
-	band.height = 0.04
-	band.radial_segments = 40
 	var cap := SphereMesh.new()
 	cap.radius = 0.1
 	cap.height = 0.2
 	for side in [-1.0, 1.0]:
 		_mesh(rim, _glass_mat, _yo_wheel, Vector3(0.1 * side, 0, 0)).rotation.z = PI * 0.5
 		_mesh(dome, _glass_mat, _yo_wheel, Vector3(0.18 * side, 0, 0)).scale = Vector3(0.31, 1.0, 1.0)
-		_mesh(band, band_mat, _yo_wheel, Vector3(0.055 * side, 0, 0)).rotation.z = PI * 0.5
 		_mesh(cap, band_mat, _yo_wheel, Vector3(0.31 * side, 0, 0)).scale = Vector3(0.4, 1.0, 1.0)
-	var axle := CylinderMesh.new()  # the thin dark gap between the halves
-	axle.top_radius = r - 0.01
-	axle.bottom_radius = r - 0.01
-	axle.height = 0.05
-	axle.radial_segments = 40
-	_mesh(axle, dark, _yo_wheel, Vector3.ZERO).rotation.z = PI * 0.5
 	# Applique face: warm ivory eyes, turquoise irises and a stitched, lopsided smile.
 	_yo_brows.clear()
 	var white := StandardMaterial3D.new()
@@ -3306,23 +3813,12 @@ func _yo_build_shoe(foot: Node3D, side: float, teal: Material, cream: Material, 
 	_yo_pad(foot, cream, Vector3(0, -0.057, 0.04), Vector3(0.2, 0.045, 0.284))
 	_yo_pad(foot, teal, Vector3.ZERO, Vector3(0.184, 0.13, 0.25))
 	_yo_pad(foot, cream, Vector3(0, -0.008, 0.19), Vector3(0.176, 0.088, 0.112))
-	_yo_pad(foot, sole, Vector3(0, 0.09, -0.09), Vector3(0.133, 0.055, 0.13))
-	_yo_pad(foot, teal, Vector3(0, 0.108, -0.09), Vector3(0.114, 0.035, 0.11))
-	_yo_pad(foot, cream, Vector3(0, 0.10, 0.045), Vector3(0.066, 0.038, 0.125))
+	_yo_pad(foot, teal, Vector3(0, 0.1, -0.09), Vector3(0.12, 0.04, 0.12))  # plain teal collar
 	# Pink heel tab and a matching side applique tie the shoes to the body colour.
 	_yo_pad(foot, pink, Vector3(0, 0.09, -0.205), Vector3(0.042, 0.07, 0.018))
 	_yo_pad(foot, pink, Vector3(0.174 * side, 0.015, -0.015), Vector3(0.018, 0.048, 0.07))
-	for i in 3:
-		var z := -0.015 + i * 0.053
-		for s in [-1.0, 1.0]:
-			_yo_pad(foot, sole, Vector3(0.077 * s, 0.114, z), Vector3(0.014, 0.009, 0.014))
-		_yo_thread(foot, cream, Vector3(-0.078, 0.127, z - 0.014), Vector3(0.078, 0.127, z + 0.026), 0.007)
-		_yo_thread(foot, cream, Vector3(0.078, 0.131, z - 0.014), Vector3(-0.078, 0.131, z + 0.026), 0.007)
-	# Bow loops lie across the tongue, with two short loose lace ends.
-	for s in [-1.0, 1.0]:
-		_yo_thread(foot, cream, Vector3(0, 0.15, -0.025), Vector3(0.065 * s, 0.16, -0.06), 0.007)
-		_yo_thread(foot, cream, Vector3(0.065 * s, 0.16, -0.06), Vector3(0, 0.15, -0.045), 0.007)
-		_yo_thread(foot, cream, Vector3(0, 0.15, -0.025), Vector3(0.048 * s, 0.143, 0.04), 0.006)
+	for z in [0.0, 0.07]:  # two thin laces, the colour of the upper
+		_yo_thread(foot, teal, Vector3(-0.078, 0.127, z), Vector3(0.078, 0.127, z), 0.007)
 	# Evenly spaced contrasting stitches around the toe welt.
 	for i in 9:
 		var a := float(i) / 8.0 * PI
@@ -3398,6 +3894,10 @@ func _yeoyo_animate(delta: float, speed: float, on_floor: bool, flat: Vector3) -
 			rate = 10.0 + 40.0 * ck
 		_yo_spin = wrapf(_yo_spin + rate * delta, -PI, PI)
 		_yo_idle = 0.0
+		if speed > 1.0 and on_floor:
+			_body.rotation.z = _wobble * 0.16  # the ball wobbles
+	elif _sleeping:
+		_yo_spin = wrapf(_yo_spin + 36.0 * delta, -PI, PI)  # asleep: the wheel spins fast in place
 	else:
 		_yo_spin = lerpf(wrapf(_yo_spin, -PI, PI), 0.0, 1.0 - exp(-10.0 * delta))
 		if on_floor and speed < 0.3 and not charging:
@@ -3831,11 +4331,19 @@ func _update_visuals(delta: float) -> void:
 			spin_axis = Vector3.UP.cross(charge_dir)
 			spin = 10.0 + 40.0 * clampf(charge_t / ac_full, 0.0, 1.0)
 		if spin_axis.length() > 0.01:
-			_spin.rotate(_visual.global_transform.basis.inverse() * spin_axis.normalized(), spin * delta)
+			_spin.rotate((_visual.global_transform.basis.orthonormalized().inverse() * spin_axis).normalized(), spin * delta)  # (a blink squashes the visual)
 		var csq := 0.25 * clampf(charge_t / ac_full, 0.0, 1.0) if charging else 0.0
-		_body.scale = Vector3(1.0 + sq * 0.5 + csq * 0.5, 1.0 - sq - csq, 1.0 + sq * 0.5 + csq * 0.5)
+		_body.scale = Vector3(1.0 + sq * 0.5 + csq * 0.5, 1.0 - sq - csq, 1.0 + sq * 0.5 + csq * 0.5) * ur_scale  # unravelling shrinks the ball
+		if unravelling:  # the ball rolls along its yarn
+			var ahead := ur_head - global_position
+			if ahead.length() > 0.05:
+				_spin.rotate(Vector3.RIGHT, -6.0 * delta)
 		_body.position.y = lerpf(0.0, 0.25, _limb_out) + _pop_offset
 		_body.rotation = Vector3.ZERO
+		_taw_stretch = move_toward(_taw_stretch, 1.0 if (character == "taw" and charging and not charge_on_ground) else 0.0, delta * 12.0)
+		if _taw_stretch > 0.0:  # Taw charging: long and thin, pointing where he aims
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(charge_dir.x, charge_dir.z), 1.0 - exp(-25.0 * delta))
+			_body.scale = _body.scale.lerp(Vector3(0.7, 0.7, 1.6), _taw_stretch)
 	else:
 		# stand the eye back up, facing forward
 		_spin.basis = _spin.basis.orthonormalized().slerp(Basis.IDENTITY, 1.0 - exp(-14.0 * delta))

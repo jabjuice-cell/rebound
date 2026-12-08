@@ -19,6 +19,8 @@ const CHECKER_RADIUS := 0.85  # placed checkers (1.7 m across)
 
 var root: Node3D
 var _mats: Dictionary = {}
+var _balloon_n := 0
+const BALLOON_COLORS := [Color(1.0, 0.25, 0.3), Color(0.25, 0.6, 1.0), Color(1.0, 0.85, 0.2), Color(0.4, 0.85, 0.45), Color(0.85, 0.4, 0.9)]
 
 
 func _init(p_root: Node3D) -> void:
@@ -27,35 +29,8 @@ func _init(p_root: Node3D) -> void:
 
 # ---------------------------------------------------------------- environment
 
-func environment() -> void:
-	var we := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("5fb8ca")  # sky.jpg felt blue, so the band fades into it
-	sm.sky_horizon_color = Color("5fb8ca")
-	sm.ground_horizon_color = Color("fff3dc")
-	sm.ground_bottom_color = Color("3cc8c8")
-	sky.sky_material = sm
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.8
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.glow_bloom = 0.0
-	env.tonemap_exposure = 0.8
-	env.ssao_enabled = true
-	we.environment = env
-	root.add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
-	sun.light_energy = 1.25
-	sun.light_color = Color(1.0, 0.95, 0.86)
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
-	root.add_child(sun)
+func environment(biome_slug: String = "") -> void:
+	LookKit.apply_environment(root, biome_slug)
 
 
 # ---------------------------------------------------------------- materials
@@ -120,16 +95,16 @@ func _surface(color: Color, kind: String) -> Material:
 		"cork":
 			return CraftMat.cork()
 		"felt":
-			return CraftMat.felt(color)
+			return LookKit.material("felt", color)
 		"plastic":
 			var h := color.h
 			if color.s < 0.15 and color.v > 0.85:
-				return CraftMat.paper(color * 0.86)  # near-white would clip: tone to cream
+				return LookKit.material("paper", color * 0.86)  # near-white would clip: tone to cream
 			if h > 0.06 and h < 0.12 and color.s > 0.25:
 				if color.v > 0.85:
 					return CraftMat.cardboard()
-				return CraftMat.cork() if color.v > 0.6 else CraftMat.wood()
-			return CraftMat.felt(color)
+				return CraftMat.cork() if color.v > 0.6 else LookKit.material("wood", Color(0.5, 0.33, 0.2))
+			return LookKit.material("plastic", color)
 	return mat(color, kind)
 
 
@@ -403,12 +378,7 @@ func _fill_box(body: CollisionObject3D, size: Vector3, color: Color, kind: Strin
 	var surf := _surface(color, kind)
 	if size.y >= 0.4 and surf is StandardMaterial3D and surf.get_meta("craft", "") == "felt":
 		surf = CraftMat.felt_embroidered(color)
-	if kind == "jelly" or kind == "glass":
-		var bm := BoxMesh.new()
-		bm.size = size
-		mi.mesh = bm
-	else:  # craft pieces have soft rounded edges
-		mi.mesh = CraftMat.rounded_box(size, 0.1)
+	mi.mesh = LookKit.rounded_box_mesh(size)  # visual only: soft bevelled edges, collision stays the exact box
 	mi.material_override = surf
 	body.add_child(mi)
 	if surf.get_meta("craft", "") == "felt" and size.x >= 1.0 and size.z >= 1.0 and size.y >= 0.25:
@@ -663,13 +633,15 @@ func hazard(x0: float, x1: float, z0: float, z1: float, floor_y: float) -> void:
 	pin.top_radius = 0.0
 	pin.bottom_radius = 0.1
 	pin.height = 0.45
+	var pin_mat := CraftMat.hazard_pins().duplicate() as StandardMaterial3D  # its own copy, so only hazard pins get the outline
+	pin_mat.next_pass = LookKit.outline_material()
 	var x := lo.x + 0.2
 	while x < hi.x:
 		var z := lo.z + 0.2
 		while z < hi.z:
 			var mi := MeshInstance3D.new()
 			mi.mesh = pin
-			mi.material_override = CraftMat.hazard_pins()
+			mi.material_override = pin_mat
 			root.add_child(mi)
 			mi.position = Vector3(x, floor_y + 0.3, z)
 			z += 0.4
@@ -970,6 +942,75 @@ func overhead_pin(head: Vector3, out_dir: Vector3) -> void:
 	marker.set_meta("overhead", true)
 	root.add_child(marker)
 	marker.position = head
+
+
+## A toy balloon enemy leashed to `pos`. Touch kills; a Knit pin bursts it; Yeo-Yo's Ram knocks and stuns it.
+func balloon(pos: Vector3, _level: Node = null) -> Node3D:
+	var bl := Balloon.new()
+	bl.home = pos
+	bl.color = BALLOON_COLORS[_balloon_n % BALLOON_COLORS.size()]
+	bl.phase = float(_balloon_n) * 1.7
+	_balloon_n += 1
+	bl.add_to_group("balloon")
+	bl.add_to_group("resettable")
+	root.add_child(bl)
+	bl.position = pos
+	var body := Node3D.new()
+	bl.add_child(body)
+	bl.body = body
+	var m := StandardMaterial3D.new()  # glossy toy rubber
+	m.albedo_color = bl.color
+	m.roughness = 0.12
+	m.metallic_specular = 1.0
+	m.rim_enabled = true
+	m.rim = 0.4
+	m.next_pass = LookKit.outline_material()
+	var sm := SphereMesh.new()
+	sm.radius = Balloon.RADIUS
+	sm.height = Balloon.RADIUS * 2.0
+	var mi := MeshInstance3D.new()
+	mi.mesh = sm
+	mi.scale = Vector3(1.0, 1.2, 1.0)
+	mi.material_override = m
+	body.add_child(mi)
+	var knot := MeshInstance3D.new()
+	var km := CylinderMesh.new()
+	km.top_radius = 0.0
+	km.bottom_radius = 0.09
+	km.height = 0.16
+	knot.mesh = km
+	knot.material_override = m
+	knot.position = Vector3(0, -Balloon.RADIUS * 1.2 - 0.05, 0)
+	knot.rotation.x = PI
+	body.add_child(knot)
+	var str_mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.01
+	cm.bottom_radius = 0.01
+	cm.height = 0.55
+	str_mi.mesh = cm
+	str_mi.material_override = mat(Color(0.96, 0.94, 0.88), "felt")
+	str_mi.position = Vector3(0, -Balloon.RADIUS * 1.2 - 0.38, 0)
+	body.add_child(str_mi)
+	var snd := AudioStreamPlayer3D.new()
+	if ResourceLoader.exists("res://audio/sfx/crack.wav"):
+		snd.stream = load("res://audio/sfx/crack.wav")
+	snd.pitch_scale = 2.4
+	snd.volume_db = -4.0
+	bl.add_child(snd)
+	bl.snd = snd
+	return bl
+
+
+## `count` balloons ringed round `center` (deterministic layout, alternating heights).
+func balloon_pack(center: Vector3, count: int, level: Node = null, radius := 1.6) -> Array:
+	var out: Array = []
+	for i in count:
+		var a := TAU * float(i) / float(maxi(count, 1))
+		var off := Vector3(cos(a), 0.0, sin(a)) * (radius if count > 1 else 0.0)
+		off.y = 0.3 if i % 2 == 0 else -0.3
+		out.append(balloon(center + off, level))
+	return out
 
 
 ## A pin Knit fired into a soft surface. It's a swing point (overhead if it's in a wall or ceiling) and can be pulled out.
@@ -1539,6 +1580,136 @@ func label(pos: Vector3, text: String) -> Label3D:
 
 # ---------------------------------------------------------------- inner node types
 
+class Balloon extends Node3D:
+	const RADIUS := 0.5
+	var home := Vector3.ZERO
+	var vel := Vector3.ZERO
+	var stun := 0.0
+	var burst := false
+	var color := Color.RED
+	var phase := 0.0
+	var body: Node3D
+	var snd: AudioStreamPlayer3D
+	var _ticks := 0
+	var _player: Node3D
+
+	func _physics_process(delta: float) -> void:
+		if burst:
+			return
+		_ticks += 1
+		var c: Dictionary = Rules.physics.get("balloons", {})
+		body.position.y = sin(float(_ticks) * 0.035 + phase) * 0.14  # gentle bob, driven by the tick count
+		body.rotation.z = sin(float(_ticks) * 0.6) * 0.4 if stun > 0.0 else sin(float(_ticks) * 0.02 + phase) * 0.05
+		stun = maxf(stun - delta, 0.0)
+		if vel.length() > 0.05:
+			var spd := vel.length()
+			var step := vel * delta
+			var q := PhysicsRayQueryParameters3D.create(global_position, global_position + step + vel.normalized() * RADIUS, 1)
+			var hit := get_world_3d().direct_space_state.intersect_ray(q)
+			if hit.is_empty():
+				global_position += step
+			else:
+				vel = vel.bounce(hit["normal"]) * 0.6
+			vel *= exp(-float(c.get("knock_drag", 3.0)) * delta)
+			if spd > float(c.get("burst_speed", 8.0)) and _crashed(spd, float(c.get("burst_speed", 8.0))):
+				pop()
+				return
+		else:
+			vel = Vector3.ZERO
+		if stun > 0.0:
+			return
+		if not is_instance_valid(_player):
+			_player = get_tree().get_first_node_in_group("player") as Node3D
+		var target := home
+		if _player != null and global_position.distance_to(_player.global_position) < float(c.get("notice_range", 7.0)):
+			target = home + (_player.global_position - home).limit_length(float(c.get("leash", 2.5)))
+		global_position = global_position.move_toward(target, float(c.get("drift_speed", 1.4)) * delta)
+		if _player != null and _player.has_method("hit_hazard") and global_position.distance_to(_player.global_position) < float(c.get("hit_radius", 0.9)):
+			_player.call("hit_hazard")
+
+	## Knocked into a hazard or hard into another balloon: bursts.
+	func _crashed(spd: float, burst_speed: float) -> bool:
+		var sq := PhysicsShapeQueryParameters3D.new()
+		var sh := SphereShape3D.new()
+		sh.radius = RADIUS * 0.8
+		sq.shape = sh
+		sq.transform = global_transform
+		sq.collision_mask = LAYER_HAZARD
+		sq.collide_with_areas = true
+		sq.collide_with_bodies = false
+		if not get_world_3d().direct_space_state.intersect_shape(sq, 1).is_empty():
+			return true
+		for n in get_tree().get_nodes_in_group("balloon"):
+			var o := n as Balloon
+			if o == self or o.burst or o.global_position.distance_to(global_position) > RADIUS * 2.0:
+				continue
+			var to := (o.global_position - global_position).normalized()
+			if (vel - o.vel).dot(to) > burst_speed:
+				o.pop()
+				return true
+		return false
+
+	func knock(dir: Vector3, speed: float) -> void:
+		if burst:
+			return
+		vel = dir.normalized() * speed
+		stun = float(Rules.physics.get("balloons", {}).get("stun_time", 1.5))
+
+	func is_stunned() -> bool:
+		return stun > 0.0
+
+	func pop() -> void:
+		if burst:
+			return
+		burst = true
+		visible = false
+		vel = Vector3.ZERO
+		snd.play()
+		var p := CPUParticles3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.09, 0.09)
+		var pm := StandardMaterial3D.new()
+		pm.albedo_color = color
+		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		qm.material = pm
+		p.mesh = qm
+		p.amount = 28
+		p.one_shot = true
+		p.explosiveness = 1.0
+		p.lifetime = 0.9
+		p.direction = Vector3.UP
+		p.spread = 180.0
+		p.initial_velocity_min = 2.0
+		p.initial_velocity_max = 5.0
+		p.gravity = Vector3(0, -6.0, 0)
+		p.angular_velocity_min = -360.0
+		p.angular_velocity_max = 360.0
+		get_parent().add_child(p)
+		p.global_position = global_position
+		p.emitting = true
+		get_tree().create_timer(1.5).timeout.connect(p.queue_free)
+
+	## Pins fly through here: any live balloon within reach of the segment bursts. True if one did.
+	static func pop_along(tree: SceneTree, a: Vector3, b: Vector3) -> bool:
+		var any := false
+		for n in tree.get_nodes_in_group("balloon"):
+			var bl := n as Balloon
+			if bl.burst:
+				continue
+			if Geometry3D.get_closest_point_to_segment(bl.global_position, a, b).distance_to(bl.global_position) < RADIUS + 0.15:
+				bl.pop()
+				any = true
+		return any
+
+	func reset() -> void:
+		burst = false
+		visible = true
+		vel = Vector3.ZERO
+		stun = 0.0
+		global_position = home
+
+
 class Hazard extends Area3D:
 	func _ready() -> void:
 		body_entered.connect(_on_body)
@@ -1746,6 +1917,9 @@ class ThrownPin extends Node3D:
 		var p := global_position
 		vel.y -= gravity * delta
 		var np := p + vel * delta
+		if Balloon.pop_along(get_tree(), p, np):
+			queue_free()  # the pin pops its balloon and falls back to the hand
+			return
 		var q := PhysicsRayQueryParameters3D.create(p, np + vel.normalized() * 0.25, 1)
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():
