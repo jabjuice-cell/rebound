@@ -60,7 +60,7 @@ func _ready() -> void:
 var planner: CoursePlanner
 var footprints: Array = []  # {pos, r}: every pad placed so far, for overlap and head-clearance checks
 var overlap_notes := 0
-const NUDGES := [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.5, -1.5, 2.2, -2.2, PI]
+const NUDGES := [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.5, -1.5, 2.2, -2.2, PI, 0.17, -0.17, 0.52, -0.52, 0.87, -0.87, 1.2, -1.2, 1.8, -1.8, 2.6, -2.6]
 
 func _fp(pos: Vector3, w: float, d: float, shape: String) -> void:
 	footprints.append({"pos": pos, "r": w * 0.5 if shape == "round" else 0.45 * sqrt(w * w + d * d)})
@@ -114,8 +114,10 @@ func _place(spec: Dictionary, previous: Dictionary, source: Vector3, rise: float
 		var pos: Vector3 = source + g.heading * g.dist + Vector3(0, g.dy, 0)
 		g.pos = pos
 		if first.is_empty(): first = g
-		if not _blocked(pos, r) and not _blocked(source.lerp(pos, 0.5), 1.0): return g
+		var skip := 3 if spec.mode == "paint" else 1  # the jelly bounce rises past the pads just behind it
+		if not _blocked(pos, r, skip) and not _blocked(source.lerp(pos, 0.5), 1.0, skip): return g
 	overlap_notes += 1
+	print("COURSE_NOTE no clear heading: beat=%s mode=%s at=%s" % [spec.beat, spec.mode, first.pos])
 	return first
 
 func _side_free(at: Vector3, r: float, skip: Array = []) -> bool:
@@ -156,6 +158,7 @@ func _secret_spot(start: Vector3, rise: float) -> Vector3:
 		var spot: Vector3 = start + Vector3.FORWARD.rotated(Vector3.UP, angle) * distance + Vector3(0, rise * 0.35, 0)
 		if _side_free(spot, 3.0): return spot
 	overlap_notes += 1
+	print("COURSE_NOTE no clear heading: secret")
 	return start + Vector3(-distance, rise * 0.35, 0)
 
 func _build() -> void:
@@ -340,6 +343,7 @@ func _build() -> void:
 		landmark_pos = (route_min + route_max) * 0.5
 		landmark_pos.y = maxf(-3, cursor.y * 0.5 - 6)
 	if config.landmark == "chalk": landmark_pos.x = route_max.x + 22.0
+	if int(config.id) % 10 != 5: landmark_pos = _landmark_spot(landmark_pos, 14.0)
 	var landmark_yaw := 0.0
 	if int(config.id) % 10 == 5:
 		var last_route: Array = routes.back()
@@ -363,7 +367,7 @@ func _build() -> void:
 	var opening_side := Vector3(-opening_direction.z, 0, opening_direction.x)
 	var preview_heights := {"dragon": 25.5, "loom": 24.0, "train": 21.0, "cardigan": 26.0, "yeti": 30.0, "tube": 26.5, "brushes": 27.0, "easel": 32.0, "chime": 24.0, "compass": 22.0}
 	var preview_y := minf(-2.0, 6.0 - float(preview_heights.get(config.landmark, 14.0)) * 0.5)
-	scenery.landmark(opening_direction * 32.0 + opening_side * 18.0 + Vector3(0, preview_y, 0), config.landmark, 0.5, atan2(-opening_direction.x, -opening_direction.z))
+	scenery.landmark(_landmark_spot(opening_direction * 32.0 + opening_side * 18.0 + Vector3(0, preview_y, 0), 8.0), config.landmark, 0.5, atan2(-opening_direction.x, -opening_direction.z))
 	var center := (route_min + route_max) * 0.5
 	center.y = -14
 	var scenery_extent := maxf(100.0, maxf(route_max.x - route_min.x, route_max.z - route_min.z) * 0.65)
@@ -373,6 +377,27 @@ func _build() -> void:
 	kill_y = minf(-15, route_min.y - 24)
 
 ## Balloons wait beside the route (never in the bot's line): packs ringed round a point well outside every route and its leash.
+func _nearest_pad(at: Vector3) -> float:
+	var best := INF
+	for f in footprints: best = minf(best, Vector2(at.x - f.pos.x, at.z - f.pos.z).length() - float(f.r))
+	return best
+
+## Big 3D landmarks have collision: keep them off the wandering route.
+func _landmark_spot(want: Vector3, clearance: float) -> Vector3:
+	var best := want
+	var best_d := _nearest_pad(want)
+	if best_d >= clearance: return want
+	for ring in range(1, 10):
+		for k in 12:
+			var cand := want + Vector3.FORWARD.rotated(Vector3.UP, TAU * float(k) / 12.0) * float(ring) * 6.0
+			cand.y = want.y
+			var d := _nearest_pad(cand)
+			if d > best_d:
+				best = cand
+				best_d = d
+			if d >= clearance: return cand
+	return best
+
 func _place_balloons() -> void:
 	if not b.has_method("balloon_pack"): return
 	var cfg_b: Dictionary = Rules.design.course.balloons
@@ -534,14 +559,15 @@ func _autotest_tick() -> void:
 	if _trace and _tick % 120 == 0 and _driver.index < _driver.route.size():
 		var aim: Vector3 = _driver.route[_driver.index].pos - player.global_position
 		aim.y = 0
-		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + aim.normalized() * 1.5, 1, [player.get_rid()]))
+		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + aim.normalized() * 1.5, 255, [player.get_rid()]))
 		var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.DOWN * 3, 1, [player.get_rid()]))
+		print("LASTFRAME ", _driver.recording.back().move, _driver.recording.back().jump_pressed, " jumped=", _driver.jumped, " form=", player.form, " latched=", player.latched)
 		if not below.is_empty(): print("BELOW %s at %s rot=%s vel=%s" % [below.collider, below.position, below.collider.global_rotation, player.velocity])
 		if not wall.is_empty(): print("BLOCKED by %s at %s" % [wall.collider, wall.position])
 	if _trace and _tick % 120 == 0:
 		var ceiling := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.UP * 10, 1, [player.get_rid()]))
 		if not ceiling.is_empty(): print("CEILING at=%s body=%s" % [ceiling.position, ceiling.collider.global_position])
-	var timed_out := _tick - _test_start > 120 * (180 if _test_case == routes.size() + secret_routes.size() else 40)
+	var timed_out := _tick - _test_start > 120 * maxi(180 if _test_case == routes.size() + secret_routes.size() else 40, 6 * _driver.route.size() + 10)
 	if not _driver.done and not timed_out and player.deaths == _deaths_start: return
 	check(_driver.done and player.is_on_floor() and player.deaths == _deaths_start, "route %d arrived standing, no deaths (%d ticks)" % [_test_case + 1, _tick - _test_start])
 	var modes: Array = []

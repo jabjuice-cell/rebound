@@ -9,6 +9,7 @@ var age := 0
 var action_age := 0
 var airborne := false
 var jumped := false
+var jump_tick := 0
 var done := false
 var used_swing := false
 var used_ball := false
@@ -52,7 +53,7 @@ func sample() -> InputFrame:
 	var forward := -player.camera_basis.z
 	forward.y = 0
 	f.move = Vector2(world_move.dot(right.normalized()), -world_move.dot(forward.normalized()))
-	recording.append({"tick": age, "move": [f.move.x, f.move.y], "jump_pressed": f.jump_pressed, "jump_held": f.jump_held, "jump_released": f.jump_released, "curl_held": f.curl_held, "checker_pressed": f.checker_pressed, "checker_held": f.checker_held, "checker_released": f.checker_released, "b_pressed": f.b_pressed, "b_held": f.b_held, "b_released": f.b_released, "select_tool": f.select_tool, "position": [player.position.x, player.position.y, player.position.z], "on_floor": player.is_on_floor()})
+	recording.append({"tick": age, "move": [f.move.x, f.move.y], "jump_pressed": f.jump_pressed, "jump_held": f.jump_held, "jump_released": f.jump_released, "curl_held": f.curl_held, "ball_held": f.ball_held, "checker_pressed": f.checker_pressed, "checker_held": f.checker_held, "checker_released": f.checker_released, "b_pressed": f.b_pressed, "b_held": f.b_held, "b_released": f.b_released, "select_tool": f.select_tool, "position": [player.position.x, player.position.y, player.position.z], "on_floor": player.is_on_floor()})
 	age += 1
 	return f
 
@@ -89,7 +90,7 @@ func _next_frame() -> InputFrame:
 	var edge := ray_edge(prev, travel)
 	if mode == "walk": return f
 	if mode in ["duck", "roll_down", "scarf"]:
-		f.curl_held = true
+		f.ball_held = true
 		return f
 	if mode == "thread":
 		if action_age == 0 and from_center >= Vector2(pos.x - source.x, pos.z - source.z).length() * 0.5 - 1.0:
@@ -136,7 +137,7 @@ func _next_frame() -> InputFrame:
 			f.move = Vector2.ZERO
 			f.checker_pressed = action_age == 8
 			return f
-		f.curl_held = true
+		f.ball_held = true
 		for pad in player.get_tree().get_nodes_in_group("paintable"):
 			if pad.get("painted"): used_paint = true
 		if player.velocity.y > sqrt(2.0 * Rules.gravity_up * float(Rules.physics.foot.jump_height)):
@@ -147,10 +148,10 @@ func _next_frame() -> InputFrame:
 		f.jump_held = action_age >= 100 and action_age < 165
 		if player.global_position.y > pos.y + Player.MARBLE_RADIUS + 0.05: airborne = true
 		if not airborne: f.move = Vector2.ZERO
-		if airborne and player.is_on_floor() and player.global_position.y > pos.y: f.curl_held = false
+		if airborne and player.is_on_floor() and player.global_position.y > pos.y: f.ball_held = false
 		return f
 	if mode == "roll" or mode == "charge":
-		f.curl_held = true
+		f.ball_held = true
 	if mode == "charge":
 		if from_center >= edge - 1.2 and action_age == 0: action_age = 1
 		if action_age > 0:
@@ -158,7 +159,7 @@ func _next_frame() -> InputFrame:
 			f.b_pressed = action_age == 3
 			f.b_held = action_age >= 3 and action_age < 35
 			f.b_released = action_age == 35
-			if action_age > 35 and player.is_on_floor(): f.curl_held = false
+			if action_age > 35 and player.is_on_floor(): f.ball_held = false
 		return f
 	if mode == "swing":
 		f.select_tool = "pins"
@@ -172,8 +173,11 @@ func _next_frame() -> InputFrame:
 	if pos.y > source.y + 0.15:
 		var target_radius: float = float(target.get("width", 6.0)) / 2.0
 		jump_at = minf(jump_at, Vector2(pos.x - source.x, pos.z - source.z).length() - target_radius - 0.8)
+	if jumped and player.is_on_floor() and age - jump_tick > 24 and mode != "swing":
+		jumped = false  # the hop never left the ground (or landed short): try again
 	if not jumped and player.is_on_floor() and from_center >= maxf(0.0, jump_at):
 		f.jump_pressed = true
 		jumped = true
+		jump_tick = age
 	f.jump_held = jumped and player.velocity.y >= 0.0
 	return f
