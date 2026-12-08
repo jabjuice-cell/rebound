@@ -122,15 +122,29 @@ static func _surface(k: Dictionary, color: Color) -> ShaderMaterial:
 	return m
 
 
-## The soft, low-contrast table-cloth ground (replaces the noisy meadow). Colour defaults to look.json.
-static func ground_material(color: Color = Color(0, 0, 0, 0)) -> ShaderMaterial:
+## The soft, low-contrast table-cloth ground. `tint` (a biome colour) is made deep and muted (value ~0.38, saturation ~0.4);
+## no tint = the default warm dark wood-table colour from look.json. See also ground_for_biome.
+static func ground_material(tint: Color = Color(0, 0, 0, 0)) -> ShaderMaterial:
 	var g: Dictionary = cfg().ground
-	if color.a == 0.0:
-		color = Color(g.color)
-	var key := "ground_" + color.to_html()
+	var c := Color(g.color) if tint.a == 0.0 else tint
+	c = Color.from_hsv(c.h, clampf(c.s * 0.5, 0.18, 0.3), 0.3)
+	var key := "ground_" + c.to_html()
 	if not _mats.has(key):
-		_mats[key] = _surface(g, color)
+		_mats[key] = _surface(g, c)
 	return _mats[key]
+
+
+## Ground for a biome slug: the "ground" colour in look.json tints, else the default.
+static func ground_for_biome(slug: String) -> ShaderMaterial:
+	var t: Dictionary = cfg().tints.get(slug, {})
+	return ground_material(Color(t.ground) if t.has("ground") else Color(0, 0, 0, 0))
+
+
+## Quiets a busy backdrop texture material (embroidered walls): slightly darker, a touch greyer. Edits `mat` in place.
+static func calm_wallpaper(mat: Material) -> Material:
+	if mat is StandardMaterial3D:
+		(mat as StandardMaterial3D).albedo_color = Color(cfg().background.wallpaper)
+	return mat
 
 
 ## Cheap inverted-hull outline: set as `material.next_pass` of a mesh's material (balloons, hazards, characters).

@@ -109,12 +109,11 @@ func _geometry(spec: Dictionary, previous: Dictionary, angle: float, rise: float
 func _place(spec: Dictionary, previous: Dictionary, source: Vector3, rise: float, jump_range: float) -> Dictionary:
 	var r: float = spec.w * 0.5 if spec.shape == "round" else 0.45 * sqrt(spec.w * spec.w + spec.d * spec.d)
 	var first: Dictionary = {}
-	for off in NUDGES:
+	for off in ([0.0, PI] if spec.get("fixed", false) else NUDGES):
 		var g := _geometry(spec, previous, float(spec.hdg) + off, rise, jump_range)
 		var pos: Vector3 = source + g.heading * g.dist + Vector3(0, g.dy, 0)
 		g.pos = pos
 		if first.is_empty(): first = g
-		if spec.get("fixed", false): return g
 		if not _blocked(pos, r) and not _blocked(source.lerp(pos, 0.5), 1.0): return g
 	overlap_notes += 1
 	return first
@@ -532,6 +531,13 @@ func _autotest_tick() -> void:
 		_start_case(maxi(0, _only))
 		return
 	if _trace and _tick % 30 == 0: print("TRACE t=%d waypoint=%d pos=%s floor=%s target=%s %s" % [_tick - _test_start, _driver.index, player.global_position, player.is_on_floor(), _driver.route[_driver.index].pos, _driver.route[_driver.index].mode])
+	if _trace and _tick % 120 == 0 and _driver.index < _driver.route.size():
+		var aim: Vector3 = _driver.route[_driver.index].pos - player.global_position
+		aim.y = 0
+		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + aim.normalized() * 1.5, 1, [player.get_rid()]))
+		var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.DOWN * 3, 1, [player.get_rid()]))
+		if not below.is_empty(): print("BELOW %s at %s rot=%s vel=%s" % [below.collider, below.position, below.collider.global_rotation, player.velocity])
+		if not wall.is_empty(): print("BLOCKED by %s at %s" % [wall.collider, wall.position])
 	if _trace and _tick % 120 == 0:
 		var ceiling := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.UP * 10, 1, [player.get_rid()]))
 		if not ceiling.is_empty(): print("CEILING at=%s body=%s" % [ceiling.position, ceiling.collider.global_position])

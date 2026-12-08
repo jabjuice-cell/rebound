@@ -239,12 +239,15 @@ static func prompt_for(p: Player) -> String:
 ".join(lines)
 	if p.latched:
 		lines.append("Let go of X / E to fling")
+	elif p.unravelling:
+		lines.append("Steer the needle with the stick    Let go of RT / Shift to ravel back into Knit (out of yarn = back to the start)")
+		lines.append("Needle eyes and guide holes let you through    The needle sticks in felt / cork: Knit ravels there")
 	elif p.form == Player.Form.FOOT:
-		lines.append("A / Space jump (again in the air: double)    B / Q blink    RT / Shift curl into the ball")
+		lines.append("A / Space jump (again in the air: double)    B / Q blink    RB curl into the ball    Hold RT / Shift on the ground: UNRAVEL    RT / Shift in the air: throw the needle")
 		var use := ""
 		match p.tool:
 			"pins":
-				use = "pull your pin back" if p.pin_out else ("stop aiming    RT / Shift FIRE" if p.pin_aiming else "aim your pin")
+				use = "pull your needle back" if p.pin_out else ("stop aiming    RT / Shift FIRE" if p.pin_aiming else "thrust the needle (bursts balloons)")
 			"buttons":
 				use = "drop a button (air) / toss one (ground)"
 			"tape":

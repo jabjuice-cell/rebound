@@ -134,3 +134,11 @@ Always the ball (never uncurls; respawns as the ball). Numbers in `physics.json`
 - **B = blink**, in ball form.
 - **X in the air = Slam** (tentative): the Pawn's Tap Down stamp (shockwave on landing breaks glass, bumps buttons).
 - Test: `--autotest-taw`.
+
+## Knit's needle (2026-12-08)
+Knit no longer curls with RT (RB / Tab still toggles the ball) and has no pin aim. Numbers: `data/rules/physics.json` "knit". Test: `--autotest-knit`.
+- **X (needle thrust):** on foot or in the air, the needle shoots `needle_range` (3.5 m) in the stick direction (facing if neutral) and back in `needle_time` (0.25 s), yarn line to Knit, bursts balloons on its path. Cooldown `needle_cooldown`. If the needle is stuck out as a spear, X pulls it back.
+- **RT in the air (jumping needlecast):** throws the needle as a spear (`spear_speed`, upward `spear_arc`), yarn trailing. Sticks in soft / felt as the usual pivot pin; bursts balloons.
+- **Hold RT on the ground (unravel):** Knit becomes a yarn ball and the needle leads, steered with the stick like sticky tape (`thread_turn_rate`, horizontal only). The ball follows the yarn `ball_lag` behind and shrinks to `min_scale` over the `yarn_length` (18 m) budget. He ravels back to a bear at the needle head when RT is released (floor within `ravel_drop` and standing room) or when the needle sticks in soft / felt. No room, or out of yarn: back to where he started.
+- **Needle eyes** (`KnitGates.needle_eye`, group `needle_eye`): a wall with an eye-shaped opening. An invisible gate (layer 32) stops walkers; the unravelling needle and ball ignore it. **Guide holes** (`KnitGates.guide_holes`, group `guide_hole`): entering the first ring threads the needle through the rest along the polyline.
+- B still blinks on foot.

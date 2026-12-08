@@ -61,7 +61,7 @@ func _ready() -> void:
 		_enter_arena()
 		player.global_position = Vector3(-18.5, 8.9, 22.8)
 		player.input_source = ScriptedInputSource.new([
-			{"from": 5, "to": 1000, "input": "curl"},
+			{"from": 5, "to": 1000, "input": "ball"},
 			{"from": 5, "to": 120, "input": "move", "value": Vector2(0, 1)},  # nudge into the trough
 		])
 	elif "--autotest-yarn" in args:
@@ -70,7 +70,7 @@ func _ready() -> void:
 		player.global_position = Vector3(8.0, 0.85, 18.0)  # 3 m in front of a pin
 		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
 		player.input_source = ScriptedInputSource.new([
-			{"from": 5, "to": 700, "input": "curl"},
+			{"from": 5, "to": 700, "input": "ball"},
 			{"from": 10, "to": 50, "input": "move", "value": Vector2(1, 0)},  # roll sideways past the pin
 			{"from": 50, "to": 230, "input": "x"},                             # latch, spin up, release = fling
 			{"from": 400, "to": 460, "input": "b"},                            # charge (the yarn points the way)
@@ -87,7 +87,7 @@ func _ready() -> void:
 		_autotest = true
 		player.input_source = ScriptedInputSource.new([
 			{"from": 20, "to": 120, "input": "move", "value": Vector2(1, 0)},
-			{"from": 20, "to": 200, "input": "curl"},
+			{"from": 20, "to": 200, "input": "ball"},
 			{"from": 600, "to": 700, "input": "move", "value": Vector2(0, -1)},
 		])
 	elif "--autotest-pawn" in args:  # Y in the air: side-hop right (En Passant), then a Tap Down stamp
@@ -101,25 +101,20 @@ func _ready() -> void:
 			{"from": 200, "to": 240, "input": "jump"},
 			{"from": 240, "to": 241, "input": "y"},
 		])
-	elif "--autotest-aim" in args:  # free pin aim (look straight up, X stops, RT fires, yank it back), then a dash into a wall
+	elif "--autotest-aim" in args:  # a ball dash into a wall (RB toggles the ball; Knit's pin aim became the needle, see --autotest-knit)
 		_autotest = true
 		_enter_arena()
 		player.global_position = Vector3(-12.0, 0.85, 59.0)
 		rig.yaw = PI * 0.5
 		player.input_source = ScriptedInputSource.new([
-			{"from": 20, "to": 21, "input": "x"},   # aim
-			{"from": 90, "to": 91, "input": "x"},   # X again: stop, don't fire
-			{"from": 110, "to": 111, "input": "x"},
-			{"from": 140, "to": 141, "input": "rt"},  # fire at the cork ceiling
-			{"from": 200, "to": 201, "input": "x"},  # yank it back
-			{"from": 310, "to": 700, "input": "curl"},
+			{"from": 309, "to": 310, "input": "curl_toggle"},
 			{"from": 320, "to": 420, "input": "b"},
 			{"from": 320, "to": 425, "input": "move", "value": Vector2(1, 0)},
 		])
 	elif "--autotest-gaps" in args:  # a FULL charge over each charge gap must end up on its landing pad
 		_autotest = true
 		player.input_source = ScriptedInputSource.new([
-			{"from": 5, "to": 890, "input": "curl"},
+			{"from": 5, "to": 890, "input": "ball"},
 			{"from": 10, "to": 110, "input": "b"}, {"from": 10, "to": 112, "input": "move", "value": Vector2(0, -1)},
 			{"from": 410, "to": 510, "input": "b"}, {"from": 410, "to": 512, "input": "move", "value": Vector2(0, -1)},
 		])
@@ -132,7 +127,7 @@ func _ready() -> void:
 			{"from": 90, "to": 130, "input": "jump"},
 			{"from": 158, "to": 162, "input": "move", "value": Vector2(1, 0)},
 			{"from": 160, "to": 161, "input": "blink"},                         # Dama only: the ghosting blink
-			{"from": 200, "to": 330, "input": "curl"},
+			{"from": 200, "to": 330, "input": "ball"},
 			{"from": 230, "to": 300, "input": "move", "value": Vector2(1, 0)},  # aim right...
 			{"from": 230, "to": 300, "input": "b"},                             # ...and charge (Knit's yarn follows the arc)
 			{"from": 360, "to": 420, "input": "move", "value": Vector2(1, 0)},
@@ -235,19 +230,18 @@ func _ready() -> void:
 			{"from": 126, "to": 196, "input": "x"},                             # ...catch the second, fling across
 			{"from": 70, "to": 320, "input": "move", "value": Vector2(1, 0)},
 		])
-	elif "--autotest-crafts" in args:  # Knit auto-aims her one pin into cork, pulls it back, then pulls a pin out of the droppable panel
+	elif "--autotest-crafts" in args:  # Knit throws her one spear into cork from the air, pulls it back, then pulls a pin out of the droppable panel
 		_autotest = true
 		_enter_arena()
 		player.global_position = Vector3(-12.0, 0.85, 59.0)
+		player.set("facing", Vector3.LEFT)
 		rig.yaw = PI * 0.5  # face the cork wall (-X)
 		player.feedback.connect(func(text: String, _c: Color) -> void: print("[t=%d] feedback: %s" % [_tick, text]))
 		player.input_source = ScriptedInputSource.new([
-			{"from": 10, "to": 15, "input": "fire", "value": Vector3(-16.0, 0.79, 58.92)},     # auto-aim and fire the pin into the cork wall
-			{"from": 50, "to": 51, "input": "x"},     # pull it back
-			{"from": 70, "to": 75, "input": "fire", "value": Vector3(-16.0, 0.76, 58.9)},     # fire again
-			{"from": 90, "to": 91, "input": "x"},     # pull again
-			{"from": 150, "to": 155, "input": "fire", "value": Vector3(11.6, 5.3, 51.2)},   # (teleported to the droppable panel) fire into the cork plank
-			{"from": 190, "to": 191, "input": "x"},   # pull: the plank falls
+			{"from": 5, "to": 7, "input": "jump"}, {"from": 15, "to": 18, "input": "curl"},      # spear into the cork wall
+			{"from": 55, "to": 56, "input": "x"},     # pull it back
+			{"from": 150, "to": 153, "input": "curl"},  # (teleported above the droppable panel's floor) spear into the cork plank
+			{"from": 195, "to": 196, "input": "x"},   # pull: the plank falls
 			{"from": 240, "to": 241, "input": "color"},
 		])
 	elif "--autotest-tape" in args:  # steer tape from the dispenser round the wall
@@ -304,10 +298,10 @@ func _ready() -> void:
 		player.input_source = ScriptedInputSource.new([
 			{"from": 5, "to": 6, "input": "select", "value": "paint"},
 			{"from": 10, "to": 30, "input": "jump"},               # felt: curl in the air, the ball just lands
-			{"from": 20, "to": 130, "input": "curl"},
+			{"from": 20, "to": 130, "input": "ball"},
 			{"from": 160, "to": 161, "input": "x"},                # paint the pad
 			{"from": 180, "to": 200, "input": "jump"},             # jelly: the ball bounces high
-			{"from": 190, "to": 400, "input": "curl"},
+			{"from": 190, "to": 400, "input": "ball"},
 		])
 	elif "--autotest-menu" in args:  # the opening choice: picking "Play" goes straight to Board 1
 		_autotest = true
@@ -822,7 +816,7 @@ func _start_autotest() -> void:
 		{"from": 140, "to": 141, "input": "blink"},          # snap forward
 		{"from": 195, "to": 196, "input": "select", "value": "buttons"},
 		{"from": 200, "to": 201, "input": "x"},              # none yet: "out of buttons"
-		{"from": 260, "to": 700, "input": "curl"},           # Marble
+		{"from": 260, "to": 700, "input": "ball"},           # Marble
 		{"from": 346, "to": 372, "input": "b"},              # a short ground charge, launch forward
 		{"from": 399, "to": 400, "input": "jump"},           # tap at impact
 		{"from": 430, "to": 490, "input": "b"},              # charge in the air (hold B), flat dash
@@ -1059,9 +1053,11 @@ func _taw_checks() -> void:
 ## --autotest-balloons: Knit's pin bursts one, reset restores it, Yeo-Yo's Punch scatters and stuns the pack, touch kills (stunned balloons don't).
 func _balloon_checks() -> void:
 	match _tick:
+		8:  # level with the first balloon, 3 m away, facing it
+			_yo_teleport((_balloons[0] as Node3D).global_position + Vector3(0.0, 0.0, 3.0))
 		60:
 			var bl := _balloons[0] as Node3D
-			check(bl.get("burst") and not bl.visible, "Knit's pin burst the balloon (hidden)")
+			check(bl.get("burst") and not bl.visible, "Knit's needle burst the balloon (hidden)")
 			check(not _balloons[1].get("burst") and not _balloons[2].get("burst"), "only the balloon it hit burst")
 		65:
 			for n in _balloons:
@@ -1113,7 +1109,8 @@ func _knit_checks() -> void:
 			check(_kn_balloon.get("burst"), "the needle burst the balloon 3 m ahead")
 			check(player.needle_ext == 0.0 and player.get("_needle_t") < 0.0, "the needle is drawn back")
 		60:
-			_kn_tp(Vector3(300.0, 0.85, 312.0))
+			_kn_tp(Vector3(300.0, 0.85, 294.0))  # south of the felt, spear thrown +Z (the eye wall is on the other side)
+			player.set("facing", Vector3.BACK)
 			_kn_deaths = player.deaths
 		76:
 			_kn_launch_y = player.global_position.y
@@ -1122,7 +1119,7 @@ func _knit_checks() -> void:
 			check(player.form == Player.Form.FOOT and player.pin_out, "RT in the air throws the spear instead of curling")
 		115:
 			var pin := player.call("_live_node", "player_pin") as Node3D
-			check(pin != null and absf(pin.global_position.z - 302.5) < 1.5, "the spear stuck in the felt (pivot pin at %s)" % [pin.global_position if pin != null else Vector3.ZERO])
+			check(pin != null and absf(pin.global_position.z - 299.4) < 1.0, "the spear stuck in the felt (pivot pin at %s)" % [pin.global_position if pin != null else Vector3.ZERO])
 			check(_kn_pin_top > _kn_launch_y + 0.5, "the spear flew in an arc (top %.1f, launch %.1f)" % [_kn_pin_top, _kn_launch_y])
 		120:
 			_kn_tp(Vector3(300.0, 0.85, 312.0))
@@ -1181,21 +1178,6 @@ var _dash_back := 0.0
 
 func _aim_test_tick() -> void:
 	match _tick:
-		50, 120:
-			rig.pitch = 1.3
-		85:
-			check(player.pin_aiming and -player.camera_basis.z.y > 0.9, "free aim looks nearly straight up (y=%.2f)" % -player.camera_basis.z.y)
-			check(player.pin_target_ok, "the crosshair marks the cork ceiling")
-		100:
-			check(not player.pin_aiming and not player.pin_out, "X again stops aiming without firing")
-		150:
-			check(player.pin_out, "RT fires")
-		190:
-			check(player.call("_live_node", "player_pin") != null, "the pin stuck where the crosshair was")
-		210:
-			check(not player.pin_out and player.pin_back_t > 0.0, "the pin is yanked out and on its way back")
-		290:
-			check(player.pin_back_t <= 0.0, "the pin is back in the hand")
 		300:
 			player.global_position = Vector3(-1.0, 0.85, 51.0)
 			player.velocity = Vector3.ZERO
@@ -1264,8 +1246,8 @@ func _autotest_tick() -> void:
 		check(get_tree().get_nodes_in_group("tape").size() > 0, "dispenser tape stuck to the far ledge")
 	if _tick == 480 and "--autotest-bridge" in OS.get_cmdline_user_args():
 		check(player.global_position.x > 15.0 and player.global_position.y > 0.5, "walked across the tape bridge (pos=%s)" % [player.global_position])
-	if _tick == 100 and "--autotest-crafts" in OS.get_cmdline_user_args():  # on to the droppable panel
-		player.global_position = Vector3(15.5, 0.85, 50.9)
+	if _tick == 148 and "--autotest-crafts" in OS.get_cmdline_user_args():  # on to the droppable panel (in the air, level with the plank)
+		player.global_position = Vector3(15.5, 3.8, 50.9)
 		player.set("facing", Vector3.LEFT)
 		rig.yaw = PI * 0.5
 	if _tick == 300 and "--autotest-crafts" in OS.get_cmdline_user_args():

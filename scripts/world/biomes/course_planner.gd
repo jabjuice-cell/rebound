@@ -250,7 +250,7 @@ func _finalize(si: int, specs: Array, c: Dictionary) -> void:
 		wander = wander * float(rules.wander_relax) + float(p.drift) + rng.randf_range(-1.0, 1.0) * float(rules.wander_noise)
 		if absf(float(p.drift)) < 1.5: wander = clampf(wander, -wmax, wmax)
 		p.hdg = _base(si, float(k) / float(specs.size())) + wander + float(p.off)
-		if p.mode == "thread":
+		if p.mode in ["thread", "swing"]:  # the pin swing plane and blink bars are authored along -Z
 			p.hdg = 0.0
 			p.fixed = true
 			wander = -_base(si, float(k) / float(specs.size()))

@@ -533,7 +533,7 @@ func _solve_steps(i: int) -> Array:
 				{"from": 290, "to": 340, "input": "jump"},
 				{"from": 377, "to": 427, "input": "jump"},
 				{"from": 415, "to": 416, "input": "jump"},
-				{"from": 485, "to": 1500, "input": "curl"},
+				{"from": 485, "to": 1500, "input": "ball"},
 				{"from": 712, "to": 800, "input": "b"},
 			]
 		1:
@@ -598,7 +598,7 @@ func _solve_steps(i: int) -> Array:
 			]
 		8:  # skyline: roll off the finish platform's right edge onto the jelly pad
 			return [
-				{"from": 5, "to": 600, "input": "curl"},
+				{"from": 5, "to": 600, "input": "ball"},
 				{"from": 5, "to": 112, "input": "move", "value": Vector2(1, 0)},
 			]
 	return []

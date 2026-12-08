@@ -21,14 +21,14 @@
     "plastic": { "roughness": 0.22, "specular": 0.8,  "noise_scale": 5.0, "noise_amount": 0.02, "rim": 0.30, "rim_power": 2.5, "alpha": 1.0, "top_lift": 0.1 },
     "glass":   { "roughness": 0.04, "specular": 1.0,  "noise_scale": 4.0, "noise_amount": 0.02, "rim": 0.55, "rim_power": 2.0, "alpha": 0.32 }
   },
-  "ground": { "color": "46685a", "roughness": 1.0, "noise_scale": 2.2, "noise_amount": 0.03, "rim": 0.0, "top_lift": 0.0 },
+  "ground": { "color": "4a3d33", "roughness": 1.0, "noise_scale": 2.2, "noise_amount": 0.08, "rim": 0.0, "top_lift": 0.0 },
   "outline": { "width": 0.03, "color": "2a2233" },
-  "background": { "darken": 0.3, "desaturate": 0.45 },
+  "background": { "darken": 0.3, "desaturate": 0.45, "wallpaper": "cfc7bc" },
   "tints": {
     "paper-skies":    { "sky_top": "8cc4e0", "sky_horizon": "d6ecf2", "sun_color": "fff0d8" },
     "bead-reef":      { "sky_top": "3fa8b8", "sky_horizon": "9ad8d8", "sun_color": "e6f4ff", "ambient_color": "9fd0e6" },
     "lantern-quilt":  { "sky_top": "3b3a73", "sky_horizon": "7a5a8c", "sun_color": "ffd2a0", "ambient_color": "a9a0e0" },
     "woolly-winter":  { "sky_top": "b9d4ea", "sky_horizon": "e9f1f7", "sun_color": "fff7e9", "ambient_color": "c8dcff" },
-    "paintbox-falls": { "sky_top": "f0d8b0", "sky_horizon": "fbeed8", "sun_color": "fff0d0" }
+    "paintbox-falls": { "ground": "3b6670", "sky_top": "f0d8b0", "sky_horizon": "fbeed8", "sun_color": "fff0d0" }
   }
 }

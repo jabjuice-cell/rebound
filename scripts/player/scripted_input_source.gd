@@ -32,16 +32,15 @@ func sample() -> InputFrame:
 				f.curl_toggle_pressed = f.curl_toggle_pressed or tick == a
 			"curl":
 				f.curl_held = f.curl_held or held
+			"ball":
+				f.ball_held = f.ball_held or held
 			"b", "blink", "charge":
 				f.b_pressed = f.b_pressed or tick == a
 				f.b_held = f.b_held or held
 				f.b_released = f.b_released or tick == b
-			"fire":  # X to aim (at the point in "value"), then RT 4 ticks later
-				f.checker_pressed = f.checker_pressed or tick == a
-				f.checker_held = f.checker_held or tick == a
-				f.checker_released = f.checker_released or tick == a + 1
-				f.fire_pressed = f.fire_pressed or tick == a + 4
-				f.aim_at = s["value"]
+			"fire":  # Knit throws his one needle exactly at the point in "value" (the old aim + RT, 4 ticks after `from`)
+				if tick == a + 4:
+					f.spear_at = s["value"]
 			"rt":
 				f.fire_pressed = f.fire_pressed or tick == a
 			"checker", "x":

@@ -82,6 +82,7 @@ func _next_frame() -> InputFrame:
 		return _next_frame()
 	var dir := delta.normalized()
 	f.move = dir * minf(1.0, distance * 3.0 / run)
+	if mode in ["jump", "swing"] and distance > 0.6: f.move = dir * clampf(distance * 3.0 / run, 0.6, 1.0)  # stay above the stick deadzone
 	var source: Vector3 = prev.pos
 	var travel := Vector2(pos.x - source.x, pos.z - source.z).normalized()
 	var from_center := Vector2(player.global_position.x - source.x, player.global_position.z - source.z).dot(travel)

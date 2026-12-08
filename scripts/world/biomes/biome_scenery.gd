@@ -51,18 +51,7 @@ func _init(owner_level: Node3D, config: Dictionary) -> void:
 				sky_mat.sky_horizon_color = Color(cfg.sky).lightened(0.06)
 				sky_mat.ground_horizon_color = Color(cfg.sky)
 				sky_mat.ground_bottom_color = Color(cfg.sky).darkened(0.25)
-			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			env.ambient_light_color = Color("fff1d6")
-			env.ambient_light_energy = 0.65
-			if cfg.biome == "woolly-winter":
-				env.ambient_light_color = Color("fff7e9")
-				env.ambient_light_energy = 0.55
-		if child is DirectionalLight3D:
-			child.light_energy = 1.1
-			child.light_color = Color("fff0d0")
-			if cfg.biome == "woolly-winter":
-				child.light_energy = 1.0
-				child.light_color = Color("fff7e9")
+			LookKit.sync_fog(level)  # ambient and sun stay with look.json (tints per biome)
 
 func texture_material(stem: String, tint: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -241,7 +230,9 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false, yaw
 	else:
 		body = level.b.box(at - Vector3(0, 0.4, 0), Vector3(width, 0.8, depth), palette[0])
 		for child in body.get_children():
-			if child is MeshInstance3D: child.material_override = sides
+			if child is MeshInstance3D:
+				child.material_override = sides
+				child.mesh = LookKit.rounded_box_mesh(Vector3(width, 0.8, depth))
 	var top: PrimitiveMesh = CylinderMesh.new() if round_ else BoxMesh.new()
 	if round_:
 		top.top_radius = width / 2.0
@@ -332,6 +323,18 @@ func platform(at: Vector3, width: float, depth: float, round_: bool = false, yaw
 	return body
 
 func backdrop(center: Vector3, extent: float, required_top: float = 40.0) -> void:
+	var first_child := level.get_child_count()
+	_backdrop(center, extent, required_top)
+	var scenery_root := Node3D.new()
+	level.add_child(scenery_root)
+	for child in level.get_children().slice(first_child, level.get_child_count() - 1):
+		if child is MeshInstance3D: child.reparent(scenery_root, true)
+	LookKit.calm_background(scenery_root)
+	var ground := PlaneMesh.new()
+	ground.size = Vector2(extent * 2.4, extent * 2.4)
+	mesh(center + Vector3(0, -0.5, 0), ground, LookKit.ground_for_biome(String(cfg.biome)))
+
+func _backdrop(center: Vector3, extent: float, required_top: float = 40.0) -> void:
 	if cfg.landmark == "moon":
 		# The canal is a sewn blue ribbon below the decks, with no new gameplay surface.
 		cube(center + Vector3(0, 8, 0), Vector3(extent * 2, 0.12, extent * 2), Color("263d69"))

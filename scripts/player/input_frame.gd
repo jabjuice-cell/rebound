@@ -8,6 +8,7 @@ var jump_pressed: bool = false  # A
 var jump_held: bool = false
 var jump_released: bool = false
 var curl_held: bool = false  # RT or LT
+var ball_held: bool = false  # scripts and the playtester: be the Marble (what RB-toggle on does for a player). Knit's RT is the needle, not the ball
 var curl_toggle_pressed: bool = false  # RB: switch ball / normal without holding
 var b_pressed: bool = false  # B: Pawn = blink (always), Marble = charge (hold)
 var b_held: bool = false
@@ -25,4 +26,5 @@ var tool_direct: String = ""  # keyboard 1-4 / D-pad: pick a tool directly
 var select_tool: String = ""  # scripted tests: pick a tool by name
 var restart: bool = false
 var fire_pressed: bool = false  # RT: fires the pin while aiming (RT is also the curl, which waits while you aim)
+var spear_at: Vector3 = Vector3.INF  # scripts and the playtester: Knit throws his needle at exactly this point (a lobbed throw, any time he holds it)
 var aim_at: Vector3 = Vector3.INF  # scripts and the playtester only: the point they aim a pin at (people aim with the camera)

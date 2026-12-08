@@ -36,7 +36,7 @@ Every multi-character level is built from obstacles only one character can pass,
 | **Mini game** | 1 | special rules | score / time / place | bespoke |
 
 ### Mini games (proposals for "???")
-1. **Marble run**: exists (marble race).
+1. **Marble run**: **built by ChatGPT** (`scripts/kart/`, a marble race through a cardboard space course; `design/chatgpt/KART-RACING.md`). It is the first biome mini game slot to fill; each biome can get its own track theme.
 2. **Balloon gallery**: Knit, time attack. Balloons drift in patterns; burst as many as possible in 60 s with chains.
 3. **Yo-yo tricks**: Yeo-Yo rhythm. Swing a chain of hooks on the beat for a combo score.
 4. **Taw pinball**: Taw in a tabletop pinball board; bumpers, ramps, glass targets.

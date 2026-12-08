@@ -215,6 +215,7 @@ static func embroidery_backdrop(parent: Node3D, center: Vector3, radius: float, 
 		sts[t].commit(mesh)
 		var m := StandardMaterial3D.new()
 		m.albedo_texture = load("res://art/textures/Embroidery/%s.jpg" % texs[t])
+		LookKit.calm_wallpaper(m)
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.roughness = 1.0
 		m.texture_repeat = false

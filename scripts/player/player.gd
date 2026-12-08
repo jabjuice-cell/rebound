@@ -459,7 +459,7 @@ func _physics_process(delta: float) -> void:
 	if f.curl_toggle_pressed and not pin_aiming:
 		curl_toggled = not curl_toggled  # RB: ball mode on / off
 	if character == "knit":
-		f.curl_held = curl_toggled
+		f.curl_held = curl_toggled or f.ball_held
 	if curl_toggled:
 		f.curl_held = true
 	if _curl_block:  # RT just fired a pin: ignore it until released
@@ -520,6 +520,9 @@ func _physics_process(delta: float) -> void:
 			_start_unravel()
 			return
 		_throw_spear(f)
+	if character == "knit" and f.spear_at != Vector3.INF and not pin_out and not latched:
+		_aim_point = f.spear_at
+		_fire_pin()
 	if f.y_pressed and form == Form.FOOT and not is_on_floor() and not latched:
 		_pawn_move(f)  # Y in the air: side-hop or stamp
 	elif f.y_pressed and dispenser != null and form == Form.FOOT:
