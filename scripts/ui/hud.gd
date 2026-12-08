@@ -38,6 +38,10 @@ var _wheel: Control
 var _wheel_labels: Array = []
 var _menu: PanelContainer
 var _menu_label: Label
+var _bubble: Label
+var _bubble_t := 0.0
+var _bubble_player: Node3D
+var last_bark := ""
 
 
 func _ready() -> void:
@@ -204,6 +208,40 @@ func set_prompt(text: String) -> void:
 func show_menu(text: String) -> void:
 	_menu_label.text = text
 	_menu.visible = text != ""
+
+
+## A speech bubble above the player that fades after about 2 s.
+func bark_bubble(text: String, character: String, p: Node3D) -> void:
+	if _bubble == null:
+		_bubble = _label(20, Color.WHITE)
+		_bubble.add_theme_stylebox_override("normal", _box(Color(0.1, 0.09, 0.15, 0.85)))
+		_bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(_bubble)
+	last_bark = text
+	_bubble.text = text
+	_bubble.add_theme_color_override("font_color", Player.CHARACTER_COLORS.get(character, Color.WHITE).lightened(0.4))
+	_bubble.modulate.a = 1.0
+	_bubble.visible = true
+	_bubble_t = 2.0
+	_bubble_player = p
+	_place_bubble()
+
+
+func _place_bubble() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or not is_instance_valid(_bubble_player) or cam.is_position_behind(_bubble_player.global_position):
+		return
+	var sp := cam.unproject_position(_bubble_player.global_position + Vector3(0, 1.8, 0))
+	_bubble.position = sp - Vector2(_bubble.size.x * 0.5, _bubble.size.y)
+
+
+func _process(delta: float) -> void:
+	if _bubble == null or not _bubble.visible:
+		return
+	_bubble_t -= delta
+	_bubble.modulate.a = clampf(_bubble_t / 0.5, 0.0, 1.0)
+	_bubble.visible = _bubble_t > 0.0
+	_place_bubble()
 
 
 func flash(text: String, color: Color = Color.WHITE) -> void:

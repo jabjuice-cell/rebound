@@ -8,6 +8,7 @@ extends CharacterBody3D
 
 signal stamp_landed(hits: int)  # Tap Down landed; hits = buttons / glass the shockwave reached
 signal died
+signal barked(text: String, character: String)  # a spoken line (English subtitle; the sound is babble)
 signal feedback(text: String, color: Color)
 signal status_changed
 
@@ -263,6 +264,17 @@ var _shape: CollisionShape3D
 var _capsule := CapsuleShape3D.new()
 var _sphere := SphereShape3D.new()
 var _visual: Node3D
+# idle animations (visual only) and barks
+var idle_delay := 6.0  # seconds without input, standing, before the idle animation
+var idle_anim := ""  # "" = none, else "trick" / "tangle" / "spin" / "scarf"
+var _idle_input_t := 0.0
+var _idle_anim_t := 0.0
+var _idle_count := 0
+var _idle_spin := 0.0
+var _idle_base_y := 0.0
+var _idle_scarf: MeshInstance3D
+var _bark_counts := {}
+var _snd_bark: AudioStreamPlayer
 var _ring: MeshInstance3D
 var _ring_mat: StandardMaterial3D
 var _shadow: MeshInstance3D
@@ -453,6 +465,7 @@ func _apply_character_tuning() -> void:
 
 func _physics_process(delta: float) -> void:
 	var f := input_source.sample()
+	_idle_watch(f, delta)
 	var rt_phys := f.curl_held  # the physical RT / Shift (Knit's needle moves; he curls with RB only)
 	var k_edge := rt_phys and not _k_rt_prev
 	_k_rt_prev = rt_phys
@@ -460,6 +473,8 @@ func _physics_process(delta: float) -> void:
 		curl_toggled = not curl_toggled  # RB: ball mode on / off
 	if character == "knit":
 		f.curl_held = curl_toggled or f.ball_held
+	elif f.ball_held:  # scripted "be a ball" intent: the others ball up on RT
+		f.curl_held = true
 	if curl_toggled:
 		f.curl_held = true
 	if _curl_block:  # RT just fired a pin: ignore it until released
@@ -639,6 +654,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_visuals(delta)
+	_idle_visual(delta)
 	_update_yarn(delta)
 
 
@@ -1066,6 +1082,7 @@ func _update_cord(delta: float) -> void:
 func set_character(id: String) -> void:
 	if id == character:
 		return
+	_idle_cancel()
 	character = id
 	latched = false
 	_roll_latched = false
@@ -2421,6 +2438,7 @@ func hit_hazard() -> void:
 
 func die() -> void:
 	deaths += 1
+	bark("death")
 	died.emit()
 
 
@@ -2695,6 +2713,111 @@ func _blink_blocked(from: Vector3, to: Vector3) -> bool:
 	if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 		return true
 	return _overlaps(to + Vector3.UP * 0.05, MASK_WORLD | MASK_THIN, false)
+
+
+## A line for this event (deterministic: cycles through the character's list), subtitled and babbled.
+func bark(event: String) -> void:
+	var n: int = _bark_counts.get(event, 0)
+	_bark_counts[event] = n + 1
+	var text := Babble.line(character, event, n)
+	if text == "":
+		return
+	barked.emit(text, character)
+	if _snd_bark == null:
+		_snd_bark = AudioStreamPlayer.new()
+		add_child(_snd_bark)
+	_snd_bark.stream = Babble.stream(character, text)
+	_snd_bark.play()
+
+
+func _idle_watch(f: InputFrame, delta: float) -> void:
+	var busy := f.move.length() > 0.05 or f.jump_held or f.jump_pressed or f.curl_held or f.curl_toggle_pressed or f.ball_held \
+		or f.b_held or f.b_pressed or f.checker_held or f.checker_pressed or f.y_held or f.y_pressed or f.restart or f.fire_pressed \
+		or f.wheel_held or f.tool_cycle != 0 or f.tool_direct != "" or f.color_pressed
+	var still := is_on_floor() and Vector2(velocity.x, velocity.z).length() < 0.3 and not charging and not latched and not unravelling
+	if busy or not still:
+		_idle_input_t = 0.0
+		if idle_anim != "":
+			_idle_cancel()
+		return
+	_idle_input_t += delta
+	if idle_anim == "" and _idle_input_t >= idle_delay and _visual != null:
+		_idle_count += 1
+		_idle_anim_t = 0.0
+		_idle_spin = 0.0
+		_idle_base_y = _visual.rotation.y
+		match character:
+			"yeoyo":
+				idle_anim = "tangle" if _idle_count % 3 == 0 else "trick"
+			"taw":
+				idle_anim = "spin"
+			_:
+				idle_anim = "scarf"
+				_idle_scarf = MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.1, 1.0, 0.03)
+				_idle_scarf.mesh = bm
+				var sm := StandardMaterial3D.new()
+				sm.albedo_color = Color(0.9, 0.3, 0.35)
+				_idle_scarf.material_override = sm
+				_visual.add_child(_idle_scarf)
+
+
+func _idle_cancel() -> void:
+	if idle_anim == "":
+		return
+	idle_anim = ""
+	_idle_input_t = 0.0
+	if is_instance_valid(_idle_scarf):
+		_idle_scarf.queue_free()
+	_idle_scarf = null
+	if _visual != null:
+		_visual.rotation.x = 0.0
+		_visual.rotation.z = 0.0
+
+
+## Pose overlay applied after the normal visuals; never touches physics state.
+func _idle_visual(delta: float) -> void:
+	if idle_anim == "" or _visual == null:
+		return
+	_idle_anim_t += delta
+	var t := _idle_anim_t
+	var dur := 4.5
+	match idle_anim:
+		"trick":  # swing the cord arm round and round
+			dur = 4.0
+			if _shoulders.size() == 2:
+				_shoulders[1].rotation.z = 2.0 + sin(t * 10.0) * 0.6
+			if _yo_wheel != null:
+				_yo_wheel.rotation.x += 12.0 * delta
+		"tangle":  # wobble, trip over the cord, lie there, untangle, huff
+			dur = 3.8
+			var tilt := 0.0
+			if t < 1.2:
+				tilt = sin(t * 14.0) * 0.12
+			elif t < 1.5:
+				tilt = lerpf(0.0, 1.5, (t - 1.2) / 0.3)
+			elif t < 3.0:
+				tilt = 1.5 + sin(t * 18.0) * 0.1
+			elif t < 3.6:
+				tilt = lerpf(1.5, 0.0, (t - 3.0) / 0.6)
+			_visual.rotation.z = tilt
+		"spin":  # faster and faster, then dizzy
+			if t < 3.0:
+				_idle_spin += lerpf(2.0, 30.0, pow(t / 3.0, 2.0)) * delta
+			var k := clampf((t - 3.0) / 1.5, 0.0, 1.0)
+			_visual.rotation.y = _idle_base_y + _idle_spin
+			_visual.rotation.z = sin(t * 7.0) * 0.18 * (1.0 - k) if t > 3.0 else 0.0
+			_visual.rotation.x = cos(t * 5.0) * 0.12 * (1.0 - k) if t > 3.0 else 0.0
+		_:  # knit a tiny scarf, then hold it up
+			if is_instance_valid(_idle_scarf):
+				var g := clampf(t / 3.0, 0.05, 1.0)
+				_idle_scarf.scale = Vector3(1.0, g * 0.5, 1.0)
+				_idle_scarf.position = Vector3(0.0, 0.55 - g * 0.25, 0.3)
+			_visual.rotation.z = sin(t * 6.0) * 0.05
+	if t >= dur:
+		_idle_cancel()
+		bark("idle")
 
 
 func _say(text: String, color: Color = Color.WHITE) -> void:

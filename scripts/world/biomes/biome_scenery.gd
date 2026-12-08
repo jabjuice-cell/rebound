@@ -377,8 +377,113 @@ func _backdrop(center: Vector3, extent: float, required_top: float = 40.0) -> vo
 		var cutout := mesh(center + Vector3(float(spec[1]), 15, -extent + 1), q, mat)
 		cutout.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+const STICKY_JOKES := ["too hard?", "make it harder", "who keeps losing my dice", "TODO: fun", "ship it (jump later)", "is this a bug? keep it", "ask the King about the bridge", "coffee. now.", "players will never find this", "add more yarn", "pawns can't read, move on"]
+static var _doodle_cache: Dictionary = {}
+
+## Workshop clutter beside a prop: a doodle scrap, a sticky note, a coffee ring. Seeded from the level id + prop spot, no collision,
+## and always hung 1 m or less from the prop (props stand clear of the route pads), so it never sits on a pad.
+func workshop_detail(at: Vector3, index: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = ("%d:%d:%s:workshop" % [int(cfg.id), index, str(at.snappedf(0.5))]).hash()
+	var yaw := rng.randf_range(-0.6, 0.6)
+	var kind := rng.randi() % 4
+	_scrap(at + Vector3(0.4, 1.1, 0.0), _doodle_texture(kind, rng.seed), Vector2(1.2, 1.2), yaw)
+	if index % 2 == 0:
+		var note_at := at + Vector3(-0.5, 1.9, 0.1)
+		var note := _scrap(note_at, _flat_texture(Color(1.0, 0.92, 0.35)), Vector2(0.9, 0.9), yaw * 0.5 + 0.1)
+		var lab := Label3D.new()
+		lab.text = STICKY_JOKES[rng.randi() % STICKY_JOKES.size()]
+		lab.pixel_size = 0.006
+		lab.font_size = 36
+		lab.width = 120.0
+		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lab.modulate = Color(0.2, 0.15, 0.1)
+		lab.outline_size = 0
+		lab.double_sided = true
+		lab.position = Vector3(0, 0, 0.01)
+		note.add_child(lab)
+	if index % 3 == 0:
+		var ring := _scrap(at + Vector3(0.0, 0.04, 0.0), _doodle_texture(9, 0), Vector2(0.7, 0.7), 0.0)
+		ring.rotation = Vector3(-PI * 0.5, rng.randf_range(0.0, TAU), 0.0)
+
+func _scrap(pos: Vector3, tex: Texture2D, size: Vector2, yaw_: float) -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = size
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 1.0
+	var mi := mesh(pos, quad, m)
+	mi.rotation.y = yaw_
+	return mi
+
+static func _flat_texture(c: Color) -> Texture2D:
+	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	img.fill(c)
+	return ImageTexture.create_from_image(img)
+
+static func _ink(img: Image, x: int, y: int, r: int, c: Color) -> void:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var px := x + dx
+			var py := y + dy
+			if px >= 0 and py >= 0 and px < img.get_width() and py < img.get_height() and dx * dx + dy * dy <= r * r:
+				img.set_pixel(px, py, c)
+
+static func _stroke(img: Image, a: Vector2, b: Vector2, c: Color) -> void:
+	var steps := int(a.distance_to(b)) + 1
+	for i in steps + 1:
+		var p := a.lerp(b, float(i) / steps)
+		_ink(img, int(p.x), int(p.y), 2, c)
+
+## Simple pencil doodles: 0 face, 1 arrow ("this way (probably)"), 2 crossed-out box, 3 star; 9 = coffee ring (transparent middle).
+static func _doodle_texture(kind: int, _seed: int) -> Texture2D:
+	if _doodle_cache.has(kind):
+		return _doodle_cache[kind]
+	var n := 96
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var ink := Color(0.12, 0.12, 0.2)
+	if kind == 9:
+		img.fill(Color(0, 0, 0, 0))
+		for y in n:
+			for x in n:
+				var d := Vector2(x - n / 2, y - n / 2).length()
+				if d > 34.0 and d < 42.0:
+					img.set_pixel(x, y, Color(0.42, 0.26, 0.12, 0.55))
+	else:
+		img.fill(Color(0.97, 0.95, 0.86))
+		match kind:
+			0:
+				for i in 48:
+					var a0 := TAU * i / 48.0
+					var a1 := TAU * (i + 1) / 48.0
+					_stroke(img, Vector2(48, 48) + Vector2(cos(a0), sin(a0)) * 34.0, Vector2(48, 48) + Vector2(cos(a1), sin(a1)) * 34.0, ink)
+				_ink(img, 36, 38, 4, ink)
+				_ink(img, 60, 38, 4, ink)
+				for i in 12:  # smirk
+					var t0 := float(i) / 12.0
+					var t1 := float(i + 1) / 12.0
+					_stroke(img, Vector2(30 + 38 * t0, 60 + 12 * sin(t0 * PI) + 6 * t0), Vector2(30 + 38 * t1, 60 + 12 * sin(t1 * PI) + 6 * t1), ink)
+			1:
+				_stroke(img, Vector2(10, 48), Vector2(84, 48), ink)
+				_stroke(img, Vector2(84, 48), Vector2(64, 28), ink)
+				_stroke(img, Vector2(84, 48), Vector2(64, 68), ink)
+			2:
+				for e in [[Vector2(18, 18), Vector2(78, 18)], [Vector2(78, 18), Vector2(78, 78)], [Vector2(78, 78), Vector2(18, 78)], [Vector2(18, 78), Vector2(18, 18)], [Vector2(10, 10), Vector2(86, 86)], [Vector2(86, 10), Vector2(10, 86)]]:
+					_stroke(img, e[0], e[1], ink)
+			_:
+				for i in 5:
+					var a0 := TAU * (i * 2) / 5.0 - PI * 0.5
+					var a1 := TAU * (i * 2 + 2) / 5.0 - PI * 0.5
+					_stroke(img, Vector2(48, 48) + Vector2(cos(a0), sin(a0)) * 38.0, Vector2(48, 48) + Vector2(cos(a1), sin(a1)) * 38.0, ink)
+	var tex := ImageTexture.create_from_image(img)
+	_doodle_cache[kind] = tex
+	return tex
+
 func prop(at: Vector3, index: int) -> void:
 	var color := palette[index % palette.size()]
+	workshop_detail(at, index)
 	match String(cfg.landmark):
 		"chime":
 			rod(at, at + Vector3(0, 3.2, 0), 0.04, palette[1])

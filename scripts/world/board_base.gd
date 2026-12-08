@@ -88,6 +88,7 @@ func setup_world() -> void:
 			debug_menu.autotest.call_deferred()
 	player.died.connect(_on_player_died)
 	player.feedback.connect(hud.flash)
+	player.barked.connect(hud.bark_bubble.bind(player))
 	player.feedback.connect(func(text: String, _c: Color) -> void:
 		if _autotest:
 			_seen.append(text))

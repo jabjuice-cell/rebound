@@ -151,6 +151,9 @@ func _ready() -> void:
 		for t in range(262, 420, 6):  # tap A all the way down: one lands in the perfect window
 			taw_steps.append({"from": t, "to": t + 2, "input": "jump"})
 		player.input_source = ScriptedInputSource.new(taw_steps)
+	elif "--autotest-character" in args:  # babble voices, barks + subtitles, idle animations for all three characters
+		_autotest = true
+		player.input_source = ScriptedInputSource.new([])
 	elif "--autotest-yeoyo" in args:  # Yeo-Yo (Knit's moves, a yo-yo body and cord): run, jump, curl, roll
 		_autotest = true
 		b.block(280.0, 320.0, -1.0, 0.0, 280.0, 320.0, Color(0.6, 0.6, 0.7))
@@ -892,6 +895,36 @@ var _taw_land := -1
 var _taw_p := Vector3.ZERO
 
 
+## --autotest-character: babble is non-empty and deterministic, a death barks (subtitle), and after 6 s idle each character
+## starts its idle animation which any input cancels. Three phases of 900 ticks (7.5 s at 120 Hz), one per character.
+func _character_checks() -> void:
+	var chars := ["knit", "yeoyo", "taw"]
+	if _tick == 2:
+		for c in chars:
+			var a := Babble.pcm(c, "Is this scarf even straight?")
+			check(a.size() > 1000 and a == Babble.pcm(c, "Is this scarf even straight?") and a != Babble.pcm(c, "Boing boing boing."), "%s babble non-empty, same text identical, other text differs (%d bytes)" % [c, a.size()])
+		check(Babble.line("taw", "win", 0) != "" and Babble.line("taw", "win", 0) != Babble.line("taw", "win", 1), "bark lines cycle deterministically")
+	elif _tick == 3:
+		player.die()
+		check(hud.last_bark == Babble.line("knit", "death", 0) and hud.last_bark != "", "death bark subtitle shown (%s)" % hud.last_bark)
+	var phase := _tick / 900
+	var t := _tick % 900
+	if phase >= chars.size():
+		if _tick == 2700:
+			autotest_done()
+		return
+	var c: String = chars[phase]
+	if t == 10:
+		player.set_character(c)
+		player.input_source = ScriptedInputSource.new([])
+	elif t == 600:
+		check(player.character == c and player.idle_anim == "", "%s: no idle animation before 6 s" % c)
+	elif t == 860:
+		check(player.idle_anim != "", "%s: idle animation after 6 s (%s)" % [c, player.idle_anim])
+		player.input_source = ScriptedInputSource.new([{"from": 0, "to": 3, "input": "move", "value": Vector2(1, 0)}])
+	elif t == 870:
+		check(player.idle_anim == "", "%s: input cancels the idle animation" % c)
+
 ## --autotest-yeoyo: the visual is built, the cord follows the body, and the pose sequence (run, jump, curl, roll) works.
 func _yeoyo_checks() -> void:
 	var yarn := player.get("_yarn") as Node3D
@@ -1234,6 +1267,9 @@ func _autotest_tick() -> void:
 			check(dx > 1.2, "pawn en passant side-hop dx=%.2f" % dx)
 		elif _tick == 245:
 			check(player.stamping and player.velocity.y < -20.0, "pawn tap-down stamp vy=%.1f stamping=%s" % [player.velocity.y, player.stamping])
+	if "--autotest-character" in OS.get_cmdline_user_args():
+		_character_checks()
+		return
 	if "--autotest-yeoyo" in OS.get_cmdline_user_args():
 		_yeoyo_checks()
 	if "--autotest-taw" in OS.get_cmdline_user_args():
@@ -1285,7 +1321,7 @@ func _autotest_tick() -> void:
 		_balloon_checks()
 	if "--autotest-knit" in OS.get_cmdline_user_args():
 		_knit_checks()
-	if _tick >= (1960 if "--autotest-yeoyo" in OS.get_cmdline_user_args() else 900) and not "--autotest-balloons" in OS.get_cmdline_user_args() and not "--autotest-taw" in OS.get_cmdline_user_args() and not "--autotest-knit" in OS.get_cmdline_user_args():
+	if _tick >= (1960 if "--autotest-yeoyo" in OS.get_cmdline_user_args() else 900) and not "--autotest-balloons" in OS.get_cmdline_user_args() and not "--autotest-taw" in OS.get_cmdline_user_args() and not "--autotest-knit" in OS.get_cmdline_user_args() and not "--autotest-character" in OS.get_cmdline_user_args():
 		var args := OS.get_cmdline_user_args()
 		if "--autotest" in args:
 			check(player.deaths == 0 and seen("PERFECT"), "move check: no deaths and a PERFECT tap (deaths=%d)" % player.deaths)

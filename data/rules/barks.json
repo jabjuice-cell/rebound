@@ -1,0 +1,26 @@
+{
+  "knit": {
+    "idle": ["Is this scarf even straight?", "Tidy stitches, tidy mind.", "Someone has to be productive.", "Counting stitches. Again.", "Purl, purl, purl. Riveting."],
+    "death": ["That was not in the pattern.", "Dropped a stitch. Fatal.", "I blame the floor.", "Unravelling, but with dignity.", "Please do not tell the others."],
+    "win": ["Finished. Neatly.", "Cast off, and not a loose end.", "Flawless, as usual.", "Pattern complete. You are welcome.", "Hem, and done."],
+    "swap_in": ["About time. Hold my needles.", "Stand back, professionals at work.", "I will fix this.", "Watch and learn, pom-pom.", "Right. Neatly now."],
+    "swap_out": ["Do try not to snag it.", "Mind the yarn!", "Fine. Fine. Do it your way.", "I was nearly finished!", "Do not tangle my stuff."],
+    "robbed": ["I did ALL the work!", "Unbelievable. Frankly.", "Who is knitting the thank-you card?", "Noted. Underlined. Twice.", "Next time I take the flag."]
+  },
+  "yeoyo": {
+    "idle": ["Watch this one! Wait, watch!", "Round the world, no hands!", "I am SO good at this.", "Boing boing boing.", "Anyone looking? Look!"],
+    "death": ["Oopsie doodle!", "That was on purpose!", "Wheeee-ow.", "The floor started it.", "Again again again!"],
+    "win": ["I win! Obviously!", "Easy peasy, yo-yo squeezy!", "Did you see that? I did that.", "Trophy please!", "Best at it. Always was."],
+    "swap_in": ["My turn, my turn!", "Tag! Yoooo!", "Hi hi hi, I am here!", "Hold the string, I got this.", "Finally, the fun part."],
+    "swap_out": ["Aww, I was winning!", "Nooo, five more minutes!", "Fine, you try. Do not touch my string.", "Tag you later!", "Boo."],
+    "robbed": ["That was MY flag!", "Cheating! Probably!", "I demand a rematch!", "I am telling the King.", "Hmph. Hmph hmph."]
+  },
+  "taw": {
+    "idle": ["Waiting. Gleaming. Waiting.", "I am bored. Roll me.", "Admire the shine.", "So much floor. So little glory.", "Ahem. Glass, still gorgeous."],
+    "death": ["Chipped. Offended.", "Do not mention this.", "That floor was unlicensed.", "Smooth, even in defeat.", "I meant to do that."],
+    "win": ["Naturally.", "Perfectly rolled, as foretold.", "Applause is customary.", "A masterpiece in glass.", "Another win. How dull."],
+    "swap_in": ["Finally, some class.", "Step aside, rubber.", "Behold the glass.", "I shall do this slowly. Smugly.", "Shine on."],
+    "swap_out": ["Try not to scratch me.", "Carry on, amateurs.", "I was warming up.", "Mind the sparkle.", "Hmm. Fine."],
+    "robbed": ["The nerve of that string.", "Rigged. Wonderfully rigged.", "I rolled the whole way!", "I shall remember this.", "Unacceptable. Gleaming with rage."]
+  }
+}

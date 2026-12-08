@@ -2276,6 +2276,7 @@ class FinishFlag extends Area3D:
 
 	func _on_body(body: Node3D) -> void:
 		if body is Player:
+			(body as Player).bark("win")
 			level.call_deferred("finish")
 
 

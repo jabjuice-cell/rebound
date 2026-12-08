@@ -69,6 +69,7 @@ func _next_frame() -> InputFrame:
 	var delta := Vector2(pos.x - player.global_position.x, pos.z - player.global_position.z)
 	var distance := delta.length()
 	var mode: String = target.get("mode", "jump")
+	if OS.get_environment("RB_DBG") != "" and age % 20 == 0: print("DBG i=%d mode=%s aa=%d pos=%s tgt=%s floor=%s vel=%s form=%d" % [index, mode, action_age, player.global_position.snapped(Vector3.ONE*0.01), pos.snapped(Vector3.ONE*0.01), player.is_on_floor(), player.velocity.snapped(Vector3.ONE*0.1), player.form])
 	if distance < 0.6 and absf(player.global_position.y - pos.y - 0.85) < 0.5 and player.is_on_floor():
 		if mode == "charge" or (index + 1 < route.size() and route[index + 1].get("mode", "") == "charge"): settle_ticks = 60
 		index += 1
@@ -152,6 +153,10 @@ func _next_frame() -> InputFrame:
 		return f
 	if mode == "roll" or mode == "charge":
 		f.ball_held = true
+		if mode == "roll" and distance < 1.5 and not player.is_on_floor():
+			action_age += 1  # ticks spent bouncing over the target
+			if action_age > 360 and player.velocity.y < 0.0:
+				f.ball_held = false  # a jelly pad would bounce the ball forever: land on feet
 	if mode == "charge":
 		if from_center >= edge - 1.2 and action_age == 0: action_age = 1
 		if action_age > 0:
@@ -160,6 +165,12 @@ func _next_frame() -> InputFrame:
 			f.b_held = action_age >= 3 and action_age < 35
 			f.b_released = action_age == 35
 			if action_age > 35 and player.is_on_floor(): f.ball_held = false
+			if action_age > 35 and not player.is_on_floor():
+				var hv := Vector2(player.velocity.x, player.velocity.z)
+				var fall := maxf(0.0, player.global_position.y - (pos.y + 0.85))
+				var g := Rules.gravity_up * float(Rules.physics.marble.charge_glide.gravity_scale)
+				var t_land := sqrt(2.0 * fall / maxf(g, 0.01))
+				if hv.length() * t_land > distance: f.move = -hv.normalized()  # would overfly the lower pad: brake
 		return f
 	if mode == "swing":
 		f.select_tool = "pins"

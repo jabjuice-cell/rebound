@@ -1,0 +1,6 @@
+{
+  "_doc": "Babble voice profiles. base_hz = centre pitch, range = semitone spread of the random walk, blip = seconds per syllable, gap = seconds between, wave = sine|tri|square, bounce = pitch swing per syllable (semitones), vibrato = hz depth fraction, volume 0..1",
+  "knit":  {"base_hz": 330.0, "range": 5.0, "blip": 0.05, "gap": 0.025, "wave": "tri",    "bounce": 1.0, "vibrato": 0.0,  "volume": 0.5},
+  "yeoyo": {"base_hz": 560.0, "range": 9.0, "blip": 0.075, "gap": 0.03, "wave": "sine",   "bounce": 4.0, "vibrato": 0.02, "volume": 0.5},
+  "taw":   {"base_hz": 140.0, "range": 4.0, "blip": 0.13, "gap": 0.07,  "wave": "sine",   "bounce": -2.0, "vibrato": 0.015, "volume": 0.6}
+}

@@ -94,10 +94,9 @@ func _geometry(spec: Dictionary, previous: Dictionary, angle: float, rise: float
 		if mode == "tape": dist = (float(previous.width) + width) / 2.0 + float(Rules.physics.tape.bridge_range) * float(step[2])
 		if mode == "swing": dist = (float(previous.width) + width) / 2.0 + jump_range * 1.6
 		if mode == "paint":
-			dist = 3.0
-			if int(config.id) in [54, 55]:
-				# Keep the entire primed pad clear of an overhead landing, including diagonals.
-				dist = (width + 3.2) * 0.5 / maxf(absf(heading.x), absf(heading.z)) + Player.MARBLE_RADIUS
+			# Keep the entire primed pad clear of an overhead landing, including diagonals,
+			# or the bounce clips the upper pad's side and is thrown back.
+			dist = (width + 3.2) * 0.5 / maxf(absf(heading.x), absf(heading.z)) + Player.MARBLE_RADIUS
 			dy = float(Rules.physics.surfaces.jelly.min_apex) * 0.7
 	else:
 		var h2 := Vector2(heading.x, heading.z)
@@ -116,6 +115,15 @@ func _place(spec: Dictionary, previous: Dictionary, source: Vector3, rise: float
 		if first.is_empty(): first = g
 		var skip := 3 if spec.mode == "paint" else 1  # the jelly bounce rises past the pads just behind it
 		if not _blocked(pos, r, skip) and not _blocked(source.lerp(pos, 0.5), 1.0, skip): return g
+	if spec.mode in ["roll_down", "walk", "duck"] and not spec.get("fixed", false):
+		# Ground moves don't need a jump, so a longer run-out is still fair: reach past the clutter.
+		for extra in [2.0, 4.0, 6.0, 8.0]:
+			for off in NUDGES:
+				var g := _geometry(spec, previous, float(spec.hdg) + off, rise, jump_range)
+				g.dist += extra
+				var pos: Vector3 = source + g.heading * g.dist + Vector3(0, g.dy, 0)
+				g.pos = pos
+				if not _blocked(pos, r, 1) and not _blocked(source.lerp(pos, 0.5), 1.0, 1): return g
 	overlap_notes += 1
 	print("COURSE_NOTE no clear heading: beat=%s mode=%s at=%s" % [spec.beat, spec.mode, first.pos])
 	return first
