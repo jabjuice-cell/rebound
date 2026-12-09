@@ -6,15 +6,7 @@ extends CanvasLayer
 ## bottom-left = the buttons that matter right now (form + tool), or the full controls card while Help is open.
 ## Help = Start / H toggles the full section explanation and the controls card.
 
-const CONTROLS := "CONTROLS   (gamepad  /  keyboard)
-" 	+ "Move: Left stick / WASD    Camera: Right stick / Arrows    Jump: A / Space (again in the air = double jump)
-" 	+ "Ball: hold RT or LT (Shift / Ctrl), or toggle with RB / Tab.
-" 	+ "ON FOOT:  B / Q = BLINK (the snap).   X / E = use the selected tool (or hang from an overhead pin in mid-air).
-" 	+ "              Y / F in the air = EN PASSANT side-hop (stick held) or TAP DOWN stamp (stick neutral).   Y / F at a dispenser = sticky tape
-" 	+ "AS THE BALL:  A = jump, tap on impact = PERFECT.   Hold B / Q on the ground = CHARGE.   Knit: hold X / E near a pin = swing (Taw / Button: X / E charges too)
-" 	+ "PINS:  X / E = aim,  RT / Shift = fire,  X / E again = stop.   With the pin out, X / E yanks it back
-" 	+ "TOOLS:  hold LB / R = tool wheel (point the stick).   D-pad up / 1 = pins,  right / 2 = spare buttons,  down / 3 = scissors,  left / 4 = tape,  5 = paint brush
-" 	+ "C = yarn colour.     Back / Backspace: restart section     Start / H: help on / off     Esc: quit     Debug menu: click both sticks / F2"
+const CONTROLS := "CONTROLS (gamepad / keyboard)\nMove: Left stick / WASD    Camera: Right stick / arrows    A / Space: jump\nLB / RB: previous / next character (Knit, Yeo-Yo, Taw)\n\nB / Q: blink (all characters).\n\nKNIT: hold ground RT / Shift. Hold FORWARD to advance at fixed speed; release forward to stop. Left/right steers. Release RT to ravel.\nNEEDLECAST: airborne RT / Shift aims in slow motion; release to throw. 8 m arc limit. Knit unravels in flight, then reconstructs at a surface hit.\n\nYEO-YO: X / E swings forward on a string, bashes and swings back. RT hooks; A jumps off while keeping momentum. Press RT again to transfer to the next hook. Release keeps the current hook.\nHold ground RT / Shift for a slow, wobbling roll. Fresh air RT hooks. Hold A / Space to hover on your side.\n\nTAW: always a marble. RT / Shift charges on the ground too; release to launch. A jumps and cancels a ground charge.\nAirborne RT aims in slow motion; release to launch. B never charges.\nAim: Left stick / WASD heading; Right stick up/down / arrows elevation. A on landing = timed combo jump.\n\nBack / Backspace retries. Start / H toggles help. F2 opens the character and level menu."
 
 const C_PANEL := Color(0.08, 0.07, 0.12, 0.72)
 
@@ -120,7 +112,7 @@ func _ready() -> void:
 	_checker_panel.offset_bottom = -24
 	_checker_panel.visible = false
 
-	# the tool wheel (hold LB / R): five tools in a ring, the pointed-at one highlighted
+	# the tool wheel (hold R): five tools in a ring, the pointed-at one highlighted
 	_wheel = Control.new()
 	_wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_wheel)
@@ -195,6 +187,11 @@ func set_status(text: String) -> void:
 
 ## The context prompt (bottom-left): the buttons for the current form and tool.
 func set_prompt(text: String) -> void:
+	# Shared controls follow the character even when a legacy level supplies an old prompt.
+	for node in get_tree().get_nodes_in_group("player"):
+		if node is Player and not node.is_queued_for_deletion() and node.character in ["knit", "yeoyo", "taw"]:
+			text = prompt_for(node)
+			break
 	if _prompt.text != text:
 		_prompt.text = text
 		_apply_help()
@@ -219,6 +216,28 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 
 ## The buttons that matter for this player right now: on foot vs as the ball, the selected tool, swinging.
 static func prompt_for(p: Player) -> String:
+	if p.character == "knit":
+		if p.knit_moves != null and p.knit_moves.state == 7:
+			return "NEEDLECAST ATTACHED   Recreating Knit at the needle   B / Q: blink"
+		if p.knit_moves != null and p.knit_moves.state == 2:
+			return "NEEDLECAST   Yarn-ball flight: Knit unravels until a surface hit; then pauses to reform"
+		if p.knit_moves != null and p.knit_moves.state in [3, 4, 6]:
+			return "UNRAVELLING   Yarn %.1f m   Release RT: ravel   B / Q: blink\nThe large yarn ball stays at the start, spinning and shrinking. Hold FORWARD to move; release forward to stop; release where the bear fits." % maxf(0, p.knit_moves.yarn_left)
+		if p.pin_aiming:
+			return "NEEDLECAST   Right stick / arrows: aim the reticle (8 m arc)   RELEASE RT / Shift: throw   B / Q: blink"
+		return "KNIT   A / Space: jump + double   B / Q: blink\nGround RT: FORWARD moves the needle; release forward to stop; release to ravel. Air RT: hold Needlecast aim; release to throw. 8 m arc limit; surface hits attach."
+	if p.character == "yeoyo":
+		if p.yeoyo_moves != null and p.yeoyo_moves.bashing:
+			return "BASH   Tethered strike: swing forward, hit, and return on the same string"
+		if p.yeoyo_moves != null and p.yeoyo_moves.hooked:
+			return "SWING   Stick / WASD: build momentum and steer sideways   A / Space: jump off\nRT / Shift: transfer to next hook   B / Q: blink"
+		if p.yeoyo_moves != null and p.yeoyo_moves.sleeping:
+			return "HOVER   Hold A / Space: spin and descend slowly   Release A: fall normally   B / Q: blink"
+		return "YEO-YO   RT / Shift: hook; press again for next hook   A / Space: jump off   B / Q: blink\nX / E: forward bash   Ground RT: hold to roll   A / Space: jump; hold while falling to hover on your side"
+	if p.character == "taw":
+		if p.charging:
+			return "TAW   Hold RT / Shift to aim; RELEASE to launch   A never fires the dash\nStick / WASD: direction   Right stick up/down / arrows: angle"
+		return "TAW   Ground or air RT / Shift: hold to charge; release to launch   A / Space: jump\nTime A on landing for a rebound combo. B / Q: blink."
 	var lines: Array[String] = []
 	if p.latched:
 		lines.append("Let go of X / E to fling")
@@ -236,11 +255,11 @@ static func prompt_for(p: Player) -> String:
 				use = "cut along a dotted line"
 			"paint":
 				use = "paint a felt pad into jelly"
-		lines.append("X / E %s    Hold LB / R: tool wheel (%s)" % [use, Player.TOOL_NAMES.get(p.tool, p.tool)])
+		lines.append("X / E %s    Hold R: tool wheel (%s)" % [use, Player.TOOL_NAMES.get(p.tool, p.tool)])
 	else:
 		var x := "    Hold X / E near a pin: swing" if p.can("swing") else "    (X / E charges too)"
-		lines.append("A / Space jump, tap A on impact = PERFECT    Hold B / Q on the ground: charge" + x)
-		lines.append("Let go of RT / Shift to stand up")
+		lines.append("A / Space jump / PERFECT    Ground B / Q: charge    AIR RT / Shift: hold charge, release launch" + x)
+		lines.append("Air aim: move stick / WASD = heading; right stick up-down / arrows = elevation. Ball stays curled until impact after release.")
 	lines.append("Help: Start / H")
 	return "\n".join(lines)
 
@@ -250,6 +269,7 @@ func _apply_help() -> void:
 		return
 	_hint.text = _hint_full if help_open else _hint_short
 	_more.visible = not help_open and _hint_full.contains("\n")
+	(_controls_panel.get_child(0) as Label).text = CONTROLS
 	_controls_panel.visible = help_open
 	_prompt_panel.visible = not help_open and _prompt.text != ""
 

@@ -51,10 +51,14 @@
         "perfect_rebound"
       ],
       "wall_cling": true,
-      "button": "B (hold) as Marble",
+      "button": "Taw: jump first, then press RT; release RT to launch",
       "dash_time": 0.26,
       "dash_exit_mult": 0.6,
-      "aim": "horizontal_only"
+      "aim": "heading_and_elevation",
+      "time_scale": 0.08,
+      "aim_pitch_speed": 1.8,
+      "aim_elevation_limit_deg": 85.0,
+      "_doc": "Airborne Taw: fresh RT after a jump enters 8% time aim; power fills in 0.5 real seconds. Ground RT charges separately without time dilation. Release RT launches either charge; A cancels a ground charge to jump. B only blinks."
     },
     "rebound": {
       "perfect_window": 0.1,
@@ -73,14 +77,14 @@
       "tap_window_after": 0.15
     },
     "steering": {
-      "_doc": "Arcade steering: velocity turns toward the stick, pulling back brakes.",
+      "_doc": "Ground rolling turns freely; airborne steering and braking are deliberately weak. Commit to the launch, then use the next charge or contact to redirect.",
       "turn_rate": 7.0,
       "brake_decel": 60.0,
       "brake_angle_deg": 130.0,
-      "air_control": 1.0,
+      "air_control": 0.18,
       "coast_decel": 4.0
     },
-    "_controls": "A = jump / tap at impact, B (hold) = charge on ground or in air (horizontal only), RT or LT (hold) = curl. Slam removed."
+    "_controls": "Taw: ground RT hold charges, release launches; fresh airborne RT aims and release launches. Yeo-Yo: ground RT rolls, airborne RT hooks, release flings, fresh RT reels once. Knit: ground RT moves the yarn ball and small needle; airborne Needlecast is limited to a 12 m arc and traces that arc after attaching. B blinks for every character."
   },
   "track": {
     "_doc": "Marble-run adhesion physics. See design/08-marble-run.md.",
@@ -185,20 +189,47 @@
     "trail_spacing": 0.22
   },
   "characters": {
-    "_doc": "Multipliers on the Marble's base numbers. Foot movement is shared so jump gaps stay fair for everyone.",
+    "_doc": "Knit yarn and spear, Yeo-Yo hooks with original rolling, Taw committed marble dash; all share blink.",
     "knit": {
-      "role": "fast, long distance: charge, pins, swing",
+      "role": "Ground RT moves a shrinking yarn ball and smaller needle; airborne Needlecast has 12 m arc budget and sends yarn along its recorded arc before reforming at the site",
       "roll_speed_mult": 0.8,
       "roll_accel_mult": 1.1,
       "turn_mult": 1.2,
-      "charge_mult": 1.0
+      "charge_mult": 1.0,
+      "yarn": {
+        "length": 28.0,
+        "idle_drain": 0.8,
+        "spear_speed": 24.0,
+        "spear_gravity": 12.0,
+        "thread_speed": 5.0,
+        "entry_reach": 1.8,
+        "guide_range": 9.0,
+        "horizontal_tolerance": 0.18,
+        "thread_radius": 0.12,
+        "ravel_time": 0.5,
+        "thread_turn_rate": 1.8,
+        "cast_length": 8.0,
+        "needle_scale": 0.35,
+        "trace_speed": 18.0,
+        "reconstruct_time": 0.2,
+        "ground_time_scale": 0.35,
+        "ground_speed": 12.0
+      }
     },
     "taw": {
-      "role": "the old all-rounder, kept to compare",
-      "roll_speed_mult": 1.0,
-      "roll_accel_mult": 1.0,
-      "turn_mult": 1.0,
-      "charge_mult": 1.0
+      "role": "Permanent marble; ground RT charge and release; fresh airborne RT bullet-time charge; dissipative rebound; B blink",
+      "roll_speed_mult": 0.8,
+      "roll_accel_mult": 0.75,
+      "turn_mult": 0.8,
+      "charge_mult": 1.0,
+      "aim_fall_speed": 0.4,
+      "landing_combo_window": 0.15,
+      "physical_rebound": {
+        "perfect_restitution": 0.72,
+        "good_restitution": 0.5,
+        "tangent_keep": 0.94
+      },
+      "ground_aim_turn_rate": 1.1
     },
     "button": {
       "role": "slow and precise: snap, spare buttons; rolls on its edge and wobbles",
@@ -206,6 +237,44 @@
       "roll_accel_mult": 0.8,
       "turn_mult": 1.6,
       "charge_mult": 0.7
+    },
+    "yeoyo": {
+      "role": "Ground RT slow wobbling roll; airborne RT physical hook swing, release flings, fresh RT reels once; held A flat side hover; B blink",
+      "roll_speed_mult": 0.5,
+      "roll_accel_mult": 0.8,
+      "turn_mult": 1.6,
+      "charge_mult": 0.0,
+      "hook_range": 18.0,
+      "cord_speed": 50.0,
+      "pump_accel": 12.0,
+      "fling_mult": 1.0,
+      "reel_height": 2.6,
+      "reel_distance": 2.0,
+      "sleep_time": 1.0,
+      "wobble_angle": 0.0,
+      "wobble_interval": 0.16,
+      "air_control": 1.0,
+      "hover_gravity_scale": 0.22,
+      "hover_max_fall": 3.0,
+      "hover_spin_speed": 36.0,
+      "swing_damping": 0.04,
+      "reel_impulse": 7.0,
+      "hover_face_speed": 8.0,
+      "swing_max_speed": 26.0,
+      "swing_jump_up": 11.0,
+      "swing_jump_bonus": 2.0,
+      "hook_floor_lift": 0.8,
+      "bash": {
+        "speed": 18.0,
+        "up_speed": 3.5,
+        "gravity": 26.0,
+        "duration": 0.26,
+        "cooldown": 0.6,
+        "damage": 1,
+        "knockback": 9.0,
+        "return_speed": 16.0,
+        "reach": 4.2
+      }
     }
   },
   "paint": {
@@ -230,5 +299,26 @@
     "bridge_range": 12.0,
     "launch_frac": 0.55,
     "launch_ramp": 0.6
+  },
+  "game_feel": {
+    "hit_stop": {
+      "jump": 0.025,
+      "curl": 0.035,
+      "charge": 0.045,
+      "perfect": 0.075,
+      "pop": 0.035,
+      "swing": 0.055,
+      "hop": 0.035,
+      "stamp": 0.045,
+      "blink": 0.035,
+      "spear": 0.035,
+      "thread": 0.035,
+      "reel": 0.045,
+      "sleep": 0.025,
+      "smash": 0.065,
+      "hook": 0.04,
+      "bash": 0.035
+    },
+    "_doc": "Real-time global hit-stop on each combo beat. Double jumps never request a freeze. Paused inputs are buffered."
   }
 }

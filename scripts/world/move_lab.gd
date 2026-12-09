@@ -42,6 +42,14 @@ func _ready() -> void:
 	_build_arena()
 	_build_craft_yard()
 	_build_scenery()
+	# Wider hook lane for momentum transfers and sideways pumping.
+	for i in 4:
+		var hook := TraversalAnchor.new()
+		hook.kind = TraversalAnchor.Kind.YOYO_HOOK
+		hook.name = "SwingChainHook%d" % i
+		add_child(hook)
+		hook.position = Vector3(8 + (3 if i % 2 else -3), 9 + i % 2, 18 + i * 12)
+
 	enter_section(0, true)
 	player.respawn(sections[0]["spawn"], 0)
 	rig.snap_to_target()
@@ -253,7 +261,7 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- opening choice
 
-const MENU_TEXT := "REBOUND\n\nA / Space  -  Play Board 1: THE SEWING BOX\nB / Q  -  Practice the moves (Move Lab)\n\n" \
+const MENU_TEXT := "REBOUND\n\nA / Space  -  Play Board 1: THE SEWING BOX\nB / Q  -  Practice the moves (Move Lab)\nX / E  -  NEEDLE RUSH: expert movement course\n\n" \
 	+ "(The Sewing Box door is also in the practice arena.)"
 
 
@@ -283,6 +291,10 @@ func _physics_process(delta: float) -> void:
 			_close_menu()
 			set_physics_process(false)
 			load_board(1)
+		elif Input.is_action_just_pressed("checker"):
+			_close_menu()
+			set_physics_process(false)
+			load_board(2)
 		elif practice:
 			_close_menu()
 		return
@@ -325,7 +337,6 @@ func _exit_arena() -> void:
 func _respawn() -> void:
 	if in_arena:
 		player.respawn(arena_spawn, 0)
-		rig.yaw = PI
 	else:
 		super()
 
@@ -751,6 +762,7 @@ func _start_autotest() -> void:
 		{"from": 346, "to": 372, "input": "b"},              # a short ground charge, launch forward
 		{"from": 399, "to": 400, "input": "jump"},           # tap at impact
 		{"from": 430, "to": 490, "input": "b"},              # charge in the air (hold B), flat dash
+		{"from": 522, "to": 590, "input": "move", "value": Vector2(0, -1)}, # brake the restored air charge onto the arena
 		{"from": 600, "to": 601, "input": "jump"},           # the Marble jumps
 	])
 

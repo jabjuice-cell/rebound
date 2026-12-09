@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 Rules="*res://scripts/core/rules.gd"
 InputSetup="*res://scripts/core/input_setup.gd"
+GameFeel="*res://scripts/core/game_feel.gd"
 
 [display]
 

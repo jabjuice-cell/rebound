@@ -19,7 +19,9 @@ func _ready() -> void:
 	_button("jump", JOY_BUTTON_A, [KEY_SPACE])
 	_button("checker", JOY_BUTTON_X, [KEY_E])  # Pawn: use the selected tool / hang from a pin. Marble: latch the yarn
 	_button("b_action", JOY_BUTTON_B, [KEY_Q])  # Pawn: blink (the snap), always. Marble: charge
-	_button("curl_toggle", JOY_BUTTON_RIGHT_SHOULDER, [KEY_TAB])  # RB: toggle the ball instead of holding RT
+	_button("curl_toggle", JOY_BUTTON_INVALID, [KEY_TAB])  # keyboard-only roll toggle
+	_button("character_previous", JOY_BUTTON_LEFT_SHOULDER, [])
+	_button("character_next", JOY_BUTTON_RIGHT_SHOULDER, [])
 	_button("interact", JOY_BUTTON_Y, [KEY_F])  # tape dispensers
 	_button("yarn_color", JOY_BUTTON_INVALID, [KEY_C])  # Knit: change yarn colour (keyboard)
 	_button("tool_up", JOY_BUTTON_DPAD_UP, [])  # pins
@@ -29,7 +31,7 @@ func _ready() -> void:
 	var digits := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]  # pins, buttons, scissors, tape, paint
 	for i in 5:
 		_button("tool_%d" % (i + 1), JOY_BUTTON_INVALID, [digits[i]])
-	_button("tool_wheel", JOY_BUTTON_LEFT_SHOULDER, [KEY_R])  # hold LB: the tool wheel, point the stick
+	_button("tool_wheel", JOY_BUTTON_INVALID, [KEY_R])  # keyboard-only tool wheel
 	_button("restart", JOY_BUTTON_BACK, [KEY_BACKSPACE])
 	_button("help", JOY_BUTTON_START, [KEY_H, KEY_F1])  # full section explanation + controls card
 	_button("ui_accept", JOY_BUTTON_A, [])  # Godot's menu actions have no A / B by default

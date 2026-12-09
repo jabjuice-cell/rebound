@@ -85,20 +85,21 @@ def flat_mat(name, rgb, rough):
 
 
 # names starting "knit_yarn" / "knit_wound" are tinted by the game with the chosen yarn colour
-M_YARN = yarn_mat("knit_yarn_ply", "ply", 0.8)
-M_BASE = yarn_mat("knit_yarn_base", "gap", 0.3)
-M_WOUND = yarn_mat("knit_wound", "ply", 0.8)
+M_YARN = yarn_mat("knit_yarn_ply", "ply", 0.45)
+M_BASE = yarn_mat("knit_yarn_base", "gap", 0.18)
+M_WOUND = yarn_mat("knit_wound", "ply", 0.45)
 M_BUTTON = flat_mat("knit_button", (0.02, 0.025, 0.045), 0.18)
 M_HOLE = flat_mat("knit_hole", (0.004, 0.004, 0.006), 0.7)
 M_THREAD = flat_mat("knit_thread", (0.97, 0.7, 0.1), 0.8)
-M_STITCH = flat_mat("knit_stitch", (0.1, 0.04, 0.02), 0.9)
+M_STITCH = flat_mat("knit_stitch", (0.13, 0.052, 0.025), 0.9)
 # "knit_muzzle" (muzzle, inner ears, tummy) is tinted by the game with a pale cream version of the yarn colour
-M_MUZZLE = yarn_mat("knit_muzzle_ply", "ply", 0.8)
-M_MUZZLE_BASE = yarn_mat("knit_muzzle_base", "gap", 0.3)
+M_MUZZLE = yarn_mat("knit_muzzle_ply", "ply", 0.45)
+M_MUZZLE_BASE = yarn_mat("knit_muzzle_base", "gap", 0.18)
 M_NOSE = flat_mat("knit_nose", (0.03, 0.018, 0.015), 0.15)
 M_EYE_RED = flat_mat("knit_eye_red", (0.3, 0.035, 0.06), 0.18)
 M_EYE_TEAL = flat_mat("knit_eye_teal", (0.07, 0.26, 0.3), 0.18)
-MATS = [M_YARN, M_BASE, M_WOUND, M_BUTTON, M_HOLE, M_THREAD, M_STITCH, M_MUZZLE, M_MUZZLE_BASE, M_NOSE, M_EYE_RED, M_EYE_TEAL]
+M_GLINT = flat_mat("knit_button_glint", (1.0, 0.94, 0.79), 0.2)
+MATS = [M_GLINT, M_YARN, M_BASE, M_WOUND, M_BUTTON, M_HOLE, M_THREAD, M_STITCH, M_MUZZLE, M_MUZZLE_BASE, M_NOSE, M_EYE_RED, M_EYE_TEAL]
 
 
 # ------------------------------------------------------------------ mesh building (raw lists, Godot space)
@@ -265,11 +266,11 @@ def knit(part, prof, centre, rot, row_h, col_w, around, weight_fn, base_u=1.0, b
 # --- proportions: a teddy bear. Low to the ground, a fat round tummy, a wide squished head with round ears,
 # short stubby legs and chunky arms (volume ~ the ball's)
 HEAD_C = Vector((0.0, 0.2, 0.0))
-HEAD_R = 0.42
+HEAD_R = 0.462
 HEAD_W, HEAD_V, HEAD_D = HEAD_R * 1.1, HEAD_R * 0.8, HEAD_R * 0.98  # half-width (ear to ear), half-height, half-depth
 TORSO_C = -0.31
 NECK_Y = -0.08
-HIP_Y, KNEE_Y, ANKLE_Y = -0.5, -0.6, -0.68
+HIP_Y, KNEE_Y, ANKLE_Y = -0.5, -0.58, -0.65
 HIP_X = 0.18
 SHOULDER = Vector((0.33, -0.2, 0.0))
 ARM_DIR = (0.78, -1.0, 0.12)
@@ -281,15 +282,34 @@ knit(BODY, dome(HEAD_W, HEAD_R, HEAD_W, 16), HEAD_C, head_rot, 0.078, 0.088, Tru
 BODY_FAT = 1.28
 body_prof = [(1e-4, 0.12), (0.12, 0.11), (0.2, 0.07), (0.25, 0.0), (0.285, -0.08), (0.3, -0.16), (0.295, -0.24), (0.27, -0.31), (0.2, -0.37), (0.1, -0.4), (1e-4, -0.41)]
 body_prof = [(x * BODY_FAT if x > 1e-3 else x, y) for x, y in body_prof]
+torso_face_start = len(BODY.f)
 knit(BODY, body_prof, (0, TORSO_C + 0.18, 0), None, 0.075, 0.085, False, rigid("torso"), 1.0, 0.45, 40)
+# The front pouch is knitted into the torso itself: same vertices, normals and skin weights.
+# Recolour complete yarn lobes, not a separate raised oval glued to the belly.
+def in_pouch(point):
+    return point.z > 0 and (point.x / 0.205) ** 2 + ((point.y - TORSO_C) / 0.20) ** 2 <= 1.0
+
+face = torso_face_start
+while face < len(BODY.f):
+    original = BODY.mi[face]
+    count = len(LOBE_F) if original == MATS.index(M_YARN) else 1
+    indices = {index for polygon in BODY.f[face:face + count] for index in polygon}
+    centre = sum((BODY.v[index] for index in indices), Vector()) / len(indices)
+    if in_pouch(centre):
+        replacement = M_MUZZLE if original == MATS.index(M_YARN) else M_MUZZLE_BASE
+        BODY.mi[face:face + count] = [MATS.index(replacement)] * count
+    face += count
+
 # big round teddy ears on the top corners of the head, facing forward, with a pale inner ear
-for sx in (-1, 1):
+ear_centres = {}
+for ear_i, sx in enumerate((-1, 1)):
     ear_dir = Vector((sx * 0.74, 0.67, -0.1)).normalized()
     ear_c = HEAD_C + Vector((ear_dir.x * HEAD_W, ear_dir.y * HEAD_V, ear_dir.z * HEAD_D)) * 0.95
+    ear_centres[ear_i] = ear_c.copy()
     ear_n = Vector((sx * 0.3, 0.15, 1.0)).normalized()
     ear_rot = rot_between((0, 1, 0), ear_n)
-    knit(EARS, dome(0.085, 0.19, 0.085, 8), ear_c, ear_rot, 0.055, 0.065, False, rigid("head"), 0.6, 0.3, 28)
-    knit(EARS, dome(0.035, 0.115, 0.01, 6), ear_c + ear_n * 0.07 + Vector((0, -0.015, 0)), ear_rot, 0.045, 0.055, False, rigid("head"), 0.5, 0.25, 20, True)
+    knit(EARS, dome(0.085, 0.19, 0.085, 8), ear_c, ear_rot, 0.055, 0.065, False, rigid("ear_%d" % ear_i), 0.6, 0.3, 28)
+    knit(EARS, dome(0.035, 0.115, 0.01, 6), ear_c + ear_n * 0.07 + Vector((0, -0.015, 0)), ear_rot, 0.045, 0.055, False, rigid("ear_%d" % ear_i), 0.5, 0.25, 20, True)
 
 
 def leg_weight(side):
@@ -302,8 +322,8 @@ def leg_weight(side):
 
 for side, sx in ((0, -1), (1, 1)):
     knit(BODY, capsule(0.15, 0.145, HIP_Y - ANKLE_Y), (sx * HIP_X, HIP_Y, 0), None, 0.065, 0.075, False, leg_weight(side), 0.6, 0.3, 24)
-    foot_rot = Matrix.Rotation(math.pi * 0.5, 3, "X") @ Matrix.Diagonal((1.0, 1.0, 0.75))
-    knit(BODY, dome(0.13, 0.15, 0.12, 8), (sx * HIP_X, -0.71, 0.07), foot_rot, 0.06, 0.07, False, rigid("shin_%d" % side), 0.6, 0.3, 24)
+    foot_rot = Matrix.Rotation(math.pi * 0.5, 3, "X") @ Matrix.Diagonal((1.0, 1.0, 0.64))
+    knit(BODY, dome(0.15, 0.175, 0.14, 8), (sx * HIP_X, -0.69, 0.085), foot_rot, 0.06, 0.07, False, rigid("shin_%d" % side), 0.6, 0.3, 24)
     arm_dir = Vector((sx * ARM_DIR[0], ARM_DIR[1], ARM_DIR[2])).normalized()
     R = rot_between((0, -1, 0), arm_dir)
     sh = Vector((sx * SHOULDER.x, SHOULDER.y, SHOULDER.z))
@@ -363,8 +383,8 @@ def place(verts, normal, centre, spin=0.0):
 head_w = rigid("head")
 # mismatched button eyes (from the reference sheet): a big burgundy four-hole button sewn on with a yellow X on
 # Knit's right (the viewer's left), a smaller teal two-hole button with one yellow stitch on its left
-for sx, mat, r, holes in ((-1, M_EYE_RED, 0.125, 4), (1, M_EYE_TEAL, 0.098, 2)):
-    c, n = on_head(sx * 32.0, 9.0, 0.035)
+for sx, mat, r, holes in ((-1, M_EYE_RED, 0.136, 4), (1, M_EYE_TEAL, 0.110, 2)):
+    c, n = on_head(sx * 35.0, 3.5, 0.030)
     sc = r / 0.105
     v, f, uv = disc(r, 0.035, 40)
     BODY.add(place(v, n, c), f, uv, mat, head_w)
@@ -379,40 +399,58 @@ for sx, mat, r, holes in ((-1, M_EYE_RED, 0.125, 4), (1, M_EYE_TEAL, 0.098, 2)):
         v, f, uv = disc(0.013, 0.1 * sc, 8)
         v = [Matrix.Rotation(math.pi * 0.5, 3, "X") @ p for p in v]
         BODY.add(place(v, n, c + n * 0.024, a), f, uv, M_THREAD, head_w)
+    # A tiny cream glint gives each button a friendly, lively gaze.
+    v, f, uv = disc(0.012 * sc, 0.008, 12)
+    v = [q + Vector((-0.040 * sc, 0, 0.045 * sc)) for q in v]
+    BODY.add(place(v, n, c + n * 0.035), f, uv, M_GLINT, head_w)
 # the teddy muzzle: a pale knitted snout low on the face, a glossy nose, a stitched line and smile under it
-MZ_R, MZ_SQ, MZ_H = 0.2, 0.74, 0.125  # muzzle half-width, height squash, how far it sticks out
-mz_c, mz_n = on_head(0.0, -19.0, -0.04)
+MZ_R, MZ_SQ, MZ_H = 0.21, 0.80, 0.075  # muzzle half-width, height squash, how far it sticks out
+mz_c, mz_n = on_head(0.0, -20.0, -0.015)
 mz_rot = rot_between((0, 1, 0), mz_n) @ Matrix.Diagonal((1.0, 1.0, MZ_SQ))
 knit(BODY, dome(MZ_H, MZ_R, 0.02, 8), mz_c, mz_rot, 0.05, 0.06, False, head_w, 0.6, 0.3, 36, True)
 mz_up = (Vector((0, 1, 0)) - mz_n * mz_n.y).normalized()
 mz_right = mz_up.cross(mz_n).normalized()
 nose_c = mz_c + mz_n * (MZ_H - 0.012) + mz_up * 0.045
-v, f, uv = lathe(dome(0.04, 0.06, 0.012, 8), (0, 0, 0), 24, 1.0, 1.0)
+v, f, uv = lathe(dome(0.027, 0.046, 0.010, 8), (0, 0, 0), 24, 1.0, 1.0)
 BODY.add(place([Matrix.Diagonal((1.0, 1.0, 0.7)) @ p for p in v], mz_n, nose_c), f, uv, M_NOSE, head_w)
 
 
 def mz_point(dx, dy):
     """A point on the muzzle's front, dx/dy across it (metres), and its normal."""
     q = min((dx / MZ_R) ** 2 + (dy / (MZ_R * MZ_SQ)) ** 2, 1.0)
-    h = MZ_H * math.sqrt(1.0 - q) + 0.012
+    h = MZ_H * math.sqrt(1.0 - q) + 0.026
     nn = (mz_n + mz_right * (dx / MZ_R) * 0.8 + mz_up * (dy / (MZ_R * MZ_SQ)) * 0.8).normalized()
     return mz_c + mz_n * h + mz_right * dx + mz_up * dy, nn
 
 
-for k in range(3):  # the line down from the nose
-    c, n = mz_point(0.0, 0.005 - 0.022 * k)
-    v, f, uv = disc(0.012, 0.03, 8)
-    BODY.add(place(v, n, c, 0.0), f, uv, M_STITCH, head_w)
-for k in range(9):  # the smile
-    t = (k - 4) / 4.0
-    c, n = mz_point(t * 0.08, -0.055 + 0.03 * t * t)
-    v, f, uv = disc(0.012, 0.03, 8)
-    v = [Matrix.Rotation(math.pi * 0.5, 3, "Z") @ p for p in v]
-    BODY.add(place(v, n, c, math.pi * 0.5 + 0.7 * t), f, uv, M_STITCH, head_w)
-# a pale oval tummy patch
-tum_n = Vector((0.0, -0.1, 1.0)).normalized()
-knit(BODY, dome(0.06, 0.23, 0.01, 8), (0.0, TORSO_C + 0.0, 0.34), rot_between((0, 1, 0), tum_n) @ Matrix.Diagonal((0.85, 1.0, 1.15)),
-     0.05, 0.06, False, rigid("torso"), 0.6, 0.3, 32, True)
+# A continuous closed stitched smile: no dark open gaps resembling teeth.
+def face_thread(points, radius=0.0045):
+    verts, faces, uvs = [], [], []
+    for i, (point, normal) in enumerate(points):
+        tangent = (points[min(i + 1, len(points) - 1)][0] - points[max(0, i - 1)][0]).normalized()
+        sideways = tangent.cross(normal).normalized()
+        for j in range(8):
+            angle = j / 8 * math.tau
+            verts.append(point + radius * (normal * math.cos(angle) + sideways * math.sin(angle)))
+            uvs.append((i / len(points), j / 8))
+        if i:
+            for j in range(8):
+                a = (i - 1) * 8 + j
+                b = (i - 1) * 8 + (j + 1) % 8
+                faces.append((a, b, b + 8, a + 8))
+    BODY.add(verts, faces, uvs, M_NOSE, head_w)
+
+face_thread([mz_point(0, 0.026 - k * 0.017) for k in range(5)], 0.007)
+face_thread([mz_point((i / 24 * 2 - 1) * 0.085, -0.042 - 0.042 * (i / 24 * 2 - 1) ** 2) for i in range(25)], 0.0095)
+
+# Preserve the seeded yarn-ball winding after removing the old raised pouch mesh.
+old_pouch_profile = Profile(dome(0.06, 0.23, 0.01, 8))
+old_rows = max(2, round(old_pouch_profile.L / 0.05))
+for row in range(old_rows):
+    radius, _, _, _ = old_pouch_profile.at((row + 0.5) / old_rows * old_pouch_profile.L)
+    if radius >= 0.25 * 0.06:
+        for _ in range(max(3, round(math.tau * radius / 0.06)) * 2):
+            random.random()
 
 # ------------------------------------------------------------------ the wound ball of yarn (its own bone)
 BALL_C = Vector((0.0, 0.25, 0.0))
@@ -484,6 +522,8 @@ for side, sx in ((0, -1), (1, 1)):
     bone("hand_%d" % side, tuple(hand), tuple(hand + ad * 0.12), "arm_%d" % side)
     bone("thigh_%d" % side, (sx * HIP_X, HIP_Y, 0), (sx * HIP_X, KNEE_Y, 0), "root")
     bone("shin_%d" % side, (sx * HIP_X, KNEE_Y, 0), (sx * HIP_X, ANKLE_Y - 0.06, 0), "thigh_%d" % side)
+for i in range(2):
+    bone("ear_%d" % i, tuple(ear_centres[i]), tuple(ear_centres[i] + Vector((0, 0.14, 0))), "head")
 bone("ball", tuple(BALL_C), tuple(BALL_C + Vector((0, 0.3, 0))))
 bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -551,7 +591,9 @@ def idle(t):
     s = math.sin(t * math.tau)
     pose("root", loc=(0, 0.012 * s, 0))
     pose("torso", rx=0.02 * s)
-    pose("head", rz=0.06 * math.sin(t * math.tau + 0.6), rx=-0.03 * s)
+    pose("head", rz=0.095 * math.sin(t * math.tau + 0.6), rx=-0.03 * s)
+    for i in range(2):
+        pose("ear_%d" % i, rz=0.035 * math.sin(t * math.tau + i * 0.7), rx=0.025 * s)
     for i, sx in ((0, -1), (1, 1)):
         pose("arm_%d" % i, rz=sx * (0.05 + 0.04 * s), rx=0.05 * math.sin(t * math.tau + i))
 
@@ -577,6 +619,8 @@ def walk(t):
 def run(t):
     """The big cartoon run: a hard forward lean, high knees, arms pumping wide, a bouncy body and a bobbing head."""
     ph = t * math.tau
+    for i in range(2):
+        pose("ear_%d" % i, rz=0.045 * math.sin(ph + i * 0.6))
     up = abs(math.cos(ph))  # two steps per cycle: up at each push-off
     pose("root", rx=0.34, loc=(0, 0.11 * up - 0.05, 0))
     pose("torso", ry=0.3 * math.sin(ph), rx=0.1, rz=0.06 * math.sin(ph))
@@ -586,7 +630,12 @@ def run(t):
         c = math.cos(ph + math.pi * i)
         pose("thigh_%d" % i, rx=-1.35 * s, rz=sx * 0.08)
         pose("shin_%d" % i, rx=0.3 + 1.7 * max(0.0, -s) + 0.5 * max(0.0, c))
-        pose("arm_%d" % i, rx=1.45 * s, rz=sx * (0.4 + 0.25 * abs(s)))
+        # Aim both arm bones behind the torso, with a tiny running bob.
+        arm = "arm_%d" % i
+        rest_dir = Vector((sx * ARM_DIR[0], ARM_DIR[1], ARM_DIR[2])).normalized()
+        tucked = Vector((-sx * 0.45, -0.35, -0.8 + 0.025 * s)).normalized()
+        basis = rest_basis(arm)
+        pbones[arm].rotation_quaternion = (basis.inverted() @ rot_between(rest_dir, tucked) @ basis).to_quaternion()
 
 
 def jump(t):

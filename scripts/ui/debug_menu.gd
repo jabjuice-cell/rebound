@@ -81,7 +81,7 @@ func _is_toggle(event: InputEvent) -> bool:
 func open() -> void:
 	if _closing:
 		return
-	get_tree().paused = true
+	GameFeel.set_menu_paused(true)
 	visible = true
 	for id: String in Player.CHARACTER_NAMES:
 		_mark("char:" + id, id == level.player.character)
@@ -99,7 +99,7 @@ func close() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_closing = false
-	get_tree().paused = false
+	GameFeel.set_menu_paused(false)
 
 
 func _pick_character(id: String) -> void:
@@ -112,7 +112,7 @@ func _pick_level(n: int) -> void:
 		return
 	visible = false
 	_closing = true
-	get_tree().paused = false
+	GameFeel.set_menu_paused(false)
 	BoardBase.carried_character = level.player.character
 	if n == 0:
 		level.load_move_lab()

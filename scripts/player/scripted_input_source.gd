@@ -24,10 +24,18 @@ func sample() -> InputFrame:
 			"move":
 				if held:
 					f.move = s["value"]
+			"look":
+				if held: f.aim_look = s["value"]
+			"pitch":
+				if held: f.charge_pitch = float(s["value"])
 			"jump":
 				f.jump_pressed = f.jump_pressed or tick == a
 				f.jump_held = f.jump_held or held
 				f.jump_released = f.jump_released or tick == b
+			"character_next":
+				if tick == a: f.character_cycle += 1
+			"character_previous":
+				if tick == a: f.character_cycle -= 1
 			"curl_toggle":
 				f.curl_toggle_pressed = f.curl_toggle_pressed or tick == a
 			"curl":
