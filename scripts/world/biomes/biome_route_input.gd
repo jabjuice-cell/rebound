@@ -69,7 +69,6 @@ func _next_frame() -> InputFrame:
 	var delta := Vector2(pos.x - player.global_position.x, pos.z - player.global_position.z)
 	var distance := delta.length()
 	var mode: String = target.get("mode", "jump")
-	if OS.get_environment("RB_DBG") != "" and age % 20 == 0: print("DBG i=%d mode=%s aa=%d pos=%s tgt=%s floor=%s vel=%s form=%d" % [index, mode, action_age, player.global_position.snapped(Vector3.ONE*0.01), pos.snapped(Vector3.ONE*0.01), player.is_on_floor(), player.velocity.snapped(Vector3.ONE*0.1), player.form])
 	if distance < 0.6 and absf(player.global_position.y - pos.y - 0.85) < 0.5 and player.is_on_floor():
 		if mode == "charge" or (index + 1 < route.size() and route[index + 1].get("mode", "") == "charge"): settle_ticks = 60
 		index += 1

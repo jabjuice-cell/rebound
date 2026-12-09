@@ -788,7 +788,8 @@ func camera_zone(center: Vector3, size: Vector3, yaw: float, pitch: float, dista
 
 
 func finish(pos: Vector3, level: Node) -> void:
-	block(pos.x - 0.08, pos.x + 0.08, pos.y, pos.y + 3.5, pos.z - 0.08, pos.z + 0.08, Color(0.9, 0.9, 0.9), [], LAYER_THIN)
+	var pole := block(pos.x - 0.08, pos.x + 0.08, pos.y, pos.y + 3.5, pos.z - 0.08, pos.z + 0.08, Color(0.9, 0.9, 0.9), [], LAYER_THIN)
+	pole.collision_layer = 0  # visual only: a ball landing on its tip would bounce there forever
 	var flag := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(1.4, 0.9, 0.05)

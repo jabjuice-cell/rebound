@@ -115,9 +115,11 @@ func _place(spec: Dictionary, previous: Dictionary, source: Vector3, rise: float
 		if first.is_empty(): first = g
 		var skip := 3 if spec.mode == "paint" else 1  # the jelly bounce rises past the pads just behind it
 		if not _blocked(pos, r, skip) and not _blocked(source.lerp(pos, 0.5), 1.0, skip): return g
-	if spec.mode in ["roll_down", "walk", "duck"] and not spec.get("fixed", false):
-		# Ground moves don't need a jump, so a longer run-out is still fair: reach past the clutter.
-		for extra in [2.0, 4.0, 6.0, 8.0]:
+	if spec.mode in ["roll", "roll_down", "walk", "duck"] and not spec.get("fixed", false):
+		# Reach past the clutter. Ground moves need no jump, so they may reach far;
+		# a rolled gap jump only a little further.
+		var extras: Array = [0.75, 1.5] if spec.mode == "roll" else [2.0, 4.0, 6.0, 8.0]
+		for extra in extras:
 			for off in NUDGES:
 				var g := _geometry(spec, previous, float(spec.hdg) + off, rise, jump_range)
 				g.dist += extra
